@@ -33,6 +33,8 @@ namespace MarketCrash.EditorTools
             ["colorYellow"] = Rgb(246, 200, 66),
         };
 
+        private static readonly HashSet<string> Leafy = new HashSet<string> { "grass", "leafsGreen", "leafsDark", "leafsFall", "_defaultMat", "colorRed", "colorPurple", "colorYellow" };
+
         private static readonly string[] Clips = { "Idle", "Walking_A", "Cheer", "Interact", "Sit_Floor_Idle" };
 
         public static GameObject Model(string path) =>
@@ -41,10 +43,12 @@ namespace MarketCrash.EditorTools
         public static AnimationClip Clip(string name) =>
             AssetDatabase.LoadAllAssetsAtPath(AnimationSource).OfType<AnimationClip>().First(clip => clip.name == name);
 
-        public static Material Color(string name) => MeshFactory.Paint("Palette-" + name, Palette[name]);
+        public static Material Color(string name) => Leafy.Contains(name) ? MeshFactory.Leaf("Palette-" + name, Palette[name]) : MeshFactory.Paint("Palette-" + name, Palette[name]);
 
+        /// <summary>Sets up imported models. Refreshes every palette material, so none keeps a link to an old shader, which shows as pink.</summary>
         public static void Apply()
         {
+            foreach (var name in Palette.Keys) Color(name);
             foreach (var path in Directory.GetFiles(Art + "Nature", "*.fbx")) UsePalette(path);
             foreach (var path in Directory.GetFiles(Art + "Characters", "*.fbx")) SetUpCharacter(path);
         }

@@ -15,8 +15,11 @@ namespace MarketCrash.World
         private const float RefreshSeconds = 1f;
         private const float SproutGrowth = 0.25f;
         private const int GrowthSteps = 8;
+        private const int MorningHour = 6;
         private const int NoonHour = 11;
         private const int SunsetHour = 17;
+        private const int NightHour = 19;
+        private const int FollowClock = -1;
 
         [SerializeField] private Village village;
         [SerializeField] private CameraRig rig;
@@ -26,13 +29,16 @@ namespace MarketCrash.World
         [SerializeField] private VillageScreen screen;
         [Tooltip("Relative to a farm: its forward axis points to the square.")]
         [SerializeField] private CameraRig.Shot farmShot;
+        [SerializeField] private NightLights nightLights;
+        [Tooltip("To try out a time of day: 0 to 23. -1 follows the clock.")]
+        [SerializeField] private int fixedHour = FollowClock;
 
         private PartyClient client;
         private float nextRefresh;
 
         private bool IsOpen => client.Room == null && client.Village != null;
 
-        public void Configure(Village worldVillage, CameraRig cameraRig, Daylight light, Weather sky, NameTags nameTags, VillageScreen villageScreen, CameraRig.Shot farm)
+        public void Configure(Village worldVillage, CameraRig cameraRig, Daylight light, Weather sky, NameTags nameTags, VillageScreen villageScreen, CameraRig.Shot farm, NightLights lanterns)
         {
             village = worldVillage;
             rig = cameraRig;
@@ -41,6 +47,7 @@ namespace MarketCrash.World
             tags = nameTags;
             screen = villageScreen;
             farmShot = farm;
+            nightLights = lanterns;
         }
 
         private void Start()
@@ -76,6 +83,7 @@ namespace MarketCrash.World
             if (!IsOpen)
             {
                 weather.Show(null, Vector3.zero);
+                nightLights.Show(false, Vector3.zero);
                 foreach (var farm in village.Farms) farm.Estate.ShowPlain();
                 return;
             }
@@ -103,9 +111,11 @@ namespace MarketCrash.World
         private void ShowNow()
         {
             var now = client.ServerNowMs;
-            weather.Show(client.Village.WeatherFrom(now).FirstOrDefault()?.Kind, village.Farms[screen.Visiting].transform.position);
-            var hour = DateTime.Now.Hour;
-            daylight.Set(weather.Under(hour < NoonHour ? daylight.Morning : hour < SunsetHour ? daylight.Noon : daylight.Sunset));
+            var place = village.Farms[screen.Visiting].transform.position;
+            var hour = fixedHour == FollowClock ? DateTime.Now.Hour : fixedHour;
+            weather.Show(client.Village.WeatherFrom(now).FirstOrDefault()?.Kind, place);
+            daylight.Set(weather.Under(MoodAt(hour)));
+            nightLights.Show(IsNight(hour), place);
             var farms = client.Village.MineFirst;
             foreach (var resident in village.Residents)
             {
@@ -114,6 +124,11 @@ namespace MarketCrash.World
                 resident.Farm.Estate.Show(farm.Estate.House, farm.Estate.Barn, farm.Estate.Tools, farm.Estate.Animals.Select(animal => (animal.Kind, animal.IsReady(now))).ToList());
             }
         }
+
+        private Daylight.Mood MoodAt(int hour) =>
+            IsNight(hour) ? daylight.Night : hour < NoonHour ? daylight.Morning : hour < SunsetHour ? daylight.Noon : daylight.Sunset;
+
+        private static bool IsNight(int hour) => hour < MorningHour || hour >= NightHour;
 
         /// <summary>Plants grow in visible steps, from a sprout to full size only when ripe.</summary>
         private static float GrowthOf(Planting planting, long now) =>

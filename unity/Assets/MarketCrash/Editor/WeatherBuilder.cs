@@ -21,10 +21,11 @@ namespace MarketCrash.EditorTools
             var weather = root.gameObject.AddComponent<Weather>();
             weather.Configure(new[]
             {
-                Look("cloudy", 0.55f, 0.85f, Rgb(176, 186, 196), 0.45f),
-                Look("rain", 0.3f, 0.7f, Rgb(138, 152, 168), 0.7f, rain: 0.6f),
-                Look("storm", 0.22f, 0.55f, Rgb(112, 124, 146), 0.8f, rain: 1f, lightning: true),
-                Look("heat", 1.25f, 1.1f, Rgb(255, 188, 104), 0.6f),
+                Look("sunny", 1f, 1f, Color.white, 0f),
+                Look("cloudy", 0.55f, 0.85f, Rgb(176, 186, 196), 0.45f, wind: 1.3f),
+                Look("rain", 0.3f, 0.7f, Rgb(138, 152, 168), 0.7f, rain: 0.6f, wind: 1.7f),
+                Look("storm", 0.22f, 0.55f, Rgb(112, 124, 146), 0.8f, rain: 1f, lightning: true, wind: 3f),
+                Look("heat", 1.25f, 1.1f, Rgb(255, 188, 104), 0.6f, wind: 0.5f),
             }, new[] { Drops(root, water), Splashes(root, water) }, Lightning(root));
             return weather;
         }
@@ -103,8 +104,8 @@ namespace MarketCrash.EditorTools
             return MeshFactory.Save(water, "Water.mat");
         }
 
-        private static Weather.Look Look(string kind, float sun, float exposure, Color tint, float tintAmount, float rain = 0f, bool lightning = false) =>
-            new Weather.Look { kind = kind, sun = sun, exposure = exposure, tint = tint, tintAmount = tintAmount, rain = rain, lightning = lightning };
+        private static Weather.Look Look(string kind, float sun, float exposure, Color tint, float tintAmount, float rain = 0f, bool lightning = false, float wind = 1f) =>
+            new Weather.Look { kind = kind, sun = sun, exposure = exposure, tint = tint, tintAmount = tintAmount, rain = rain, lightning = lightning, wind = wind };
 
         private static Color Rgb(int r, int g, int b) => new Color(r / 255f, g / 255f, b / 255f);
     }

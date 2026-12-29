@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace MarketCrash.World
 {
-    /// <summary>Shows a kind of weather: changes the light, and adds rain and lightning.</summary>
+    /// <summary>Shows a kind of weather: changes the light and the wind, and adds rain and lightning.</summary>
     public class Weather : MonoBehaviour
     {
         [Serializable]
@@ -21,7 +21,14 @@ namespace MarketCrash.World
             [Tooltip("Share of the full rain. 0 is dry.")]
             [Range(0f, 1f)] public float rain;
             public bool lightning;
+            [Tooltip("How far plants bend. 1 is a breeze.")]
+            public float wind;
         }
+
+        private const float Breeze = 1f;
+        private const float WindChangeSeconds = 2f;
+        private const float DaySky = 0.9f;
+        private static readonly int Wind = Shader.PropertyToID("_Wind");
 
         private const float FlashSeconds = 0.5f;
         private const float MinFlashGap = 6f;
@@ -35,6 +42,8 @@ namespace MarketCrash.World
         private float[] fullRates;
         private Look current;
         private float nextFlash;
+        private float wind = Breeze;
+        private float windTime;
 
         public void Configure(Look[] weatherLooks, ParticleSystem[] rainParts, Light lightningLight)
         {
@@ -62,11 +71,12 @@ namespace MarketCrash.World
         public Daylight.Mood Under(Daylight.Mood mood)
         {
             if (current.kind == null) return mood;
+            var tint = current.tint * Mathf.Min(1f, mood.sky.maxColorComponent / DaySky);
             mood.sunIntensity *= current.sun;
             mood.exposure *= current.exposure;
             mood.sun = Color.Lerp(mood.sun, current.tint, current.tintAmount);
-            mood.sky = Color.Lerp(mood.sky, current.tint, current.tintAmount);
-            mood.horizon = Color.Lerp(mood.horizon, current.tint, current.tintAmount);
+            mood.sky = Color.Lerp(mood.sky, tint, current.tintAmount);
+            mood.horizon = Color.Lerp(mood.horizon, tint, current.tintAmount);
             return mood;
         }
 
@@ -83,6 +93,9 @@ namespace MarketCrash.World
 
         private void Update()
         {
+            wind = Mathf.MoveTowards(wind, current.kind == null ? Breeze : current.wind, Time.deltaTime / WindChangeSeconds);
+            windTime += Time.deltaTime * (0.8f + 0.6f * wind);
+            Shader.SetGlobalVector(Wind, new Vector4(wind, windTime));
             var sinceFlash = Time.time - nextFlash;
             lightning.enabled = current.lightning && sinceFlash >= 0f && sinceFlash < FlashSeconds;
             if (lightning.enabled) lightning.intensity = lightningIntensity * (1f - sinceFlash / FlashSeconds);

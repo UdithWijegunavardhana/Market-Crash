@@ -106,7 +106,7 @@ An animal starts its next product when you collect the last one. The shop buys a
 
 There are no accounts yet. A farm belongs to the device that made it, through a secret key stored there. Deleting the app's data loses access to the farm.
 
-Still to come: a more natural look.
+The light on your farm follows your own clock: morning, noon, evening and night, with lanterns and fireflies after dark. Plants sway in the wind, more in a storm. This is only for looks and doesn't change growth.
 
 ## How a quick match plays
 

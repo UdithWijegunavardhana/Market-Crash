@@ -75,7 +75,7 @@ namespace MarketCrash.EditorTools
         {
             var barn = Group(parent, $"Barn {level}", new Vector3(2.45f, 0f, -5.5f));
             barn.localScale = Vector3.one * scale;
-            var red = ArtImport.Color("colorRed");
+            var red = MeshFactory.Paint("BarnRed", new Color(0.84f, 0.26f, 0.23f));
             var white = MeshFactory.Paint("BarnTrim", new Color(0.95f, 0.92f, 0.86f));
             var roof = ArtImport.Color("woodDark");
             Solid(barn, "Walls", MeshFactory.Extrude("BarnWalls", BarnDepth, BarnOutline), red, Vector3.zero);
@@ -106,7 +106,7 @@ namespace MarketCrash.EditorTools
         private static void Hen(Transform body)
         {
             var white = MeshFactory.Paint("HenFeathers", new Color(0.97f, 0.95f, 0.9f));
-            var red = ArtImport.Color("colorRed");
+            var red = MeshFactory.Paint("BarnRed", new Color(0.84f, 0.26f, 0.23f));
             var orange = MeshFactory.Paint("HenBeak", new Color(0.95f, 0.62f, 0.16f));
             Ball(body, white, new Vector3(0f, 0.27f, 0f), new Vector3(0.3f, 0.3f, 0.4f));
             Ball(body, white, new Vector3(0f, 0.4f, -0.19f), new Vector3(0.1f, 0.26f, 0.16f), -35f);

@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace MarketCrash.World
 {
-    /// <summary>One plot of a farm: grass until owned, then soil with whatever is planted in it.</summary>
+    /// <summary>One plot of a farm: wild grass until owned, then soil with whatever is planted in it.</summary>
     public class PlotView : MonoBehaviour
     {
         private const float PlantArea = 1.15f;
@@ -15,6 +15,7 @@ namespace MarketCrash.World
         private const float RipeBounceSpeed = 4f;
 
         [SerializeField] private GameObject soil;
+        [SerializeField] private GameObject wild;
         [SerializeField] private CropCatalog catalog;
 
         private Transform plants;
@@ -24,13 +25,18 @@ namespace MarketCrash.World
         private float elapsed = GrowSeconds;
         private bool beckons;
 
-        public void Configure(GameObject soilObject, CropCatalog cropCatalog)
+        public void Configure(GameObject soilObject, GameObject wildGrass, CropCatalog cropCatalog)
         {
             soil = soilObject;
+            wild = wildGrass;
             catalog = cropCatalog;
         }
 
-        public void SetOwned(bool owned) => soil.SetActive(owned);
+        public void SetOwned(bool owned)
+        {
+            soil.SetActive(owned);
+            wild.SetActive(!owned);
+        }
 
         /// <summary>Whether a ray hits this plot, plants included, and how far away.</summary>
         public bool IsHit(Ray ray, out float distance)
