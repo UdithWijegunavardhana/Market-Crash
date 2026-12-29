@@ -279,22 +279,67 @@
     -unity-text-align: middle-center;
 }
 
-.shop-button {
-    width: 236px;
+.tile--locked .icon {
+    opacity: 0.35;
+}
+
+.tile-icons {
+    flex-direction: row;
+    justify-content: center;
+}
+
+.tile-strip {
+    margin: -14px -4px 0 -4px;
+}
+
+.tile-strip .unity-scroll-view__content-container {
+    flex-direction: row;
+    padding: 14px 4px 0 4px;
+}
+
+.tile-strip .tile {
+    width: 156px;
+    flex-shrink: 0;
+    margin-right: 10px;
+}
+
+.tile-strip--wide .tile {
+    width: 326px;
+}
+
+.tab {
+    margin: 0 10px 0 0;
+    border-color: var(--color-inset-edge);
+    background-color: var(--color-inset);
+}
+
+.tab--open {
+    border-color: var(--color-sun-edge);
+    background-color: var(--color-sun);
+}
+
+.tab .icon {
+    width: 66px;
+    height: 66px;
+}
+
+.side-button {
+    width: 168px;
     height: 104px;
-    margin: 0 14px 0 0;
+    margin: 0 10px 0 0;
+    padding: 0;
 }
 
-.shop-button--icon {
-    padding: 0 26px 0 16px;
-    -unity-text-align: middle-right;
+.level-track {
+    width: 70px;
+    height: 16px;
+    margin-left: 12px;
+    border-radius: 8px;
+    background-color: var(--color-inset-edge);
 }
 
-.tiles--seven .tile {
-    width: 13.8%;
-}
-
-.tiles--seven .tile .icon {
-    width: 92px;
-    height: 92px;
+.level-bar {
+    height: 100%;
+    border-radius: 8px;
+    background-color: var(--color-go);
 }

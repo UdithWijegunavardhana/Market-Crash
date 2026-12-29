@@ -18,6 +18,9 @@ namespace MarketCrash.Net
         public const string BuyAnimal = "village:buyAnimal";
         public const string SellAnimal = "village:sellAnimal";
         public const string Collect = "village:collect";
+        public const string Sell = "village:sell";
+        public const string Deliver = "village:deliver";
+        public const string Decline = "village:decline";
         /// <summary>Server to client.</summary>
         public const string State = "village:state";
     }
@@ -40,10 +43,24 @@ namespace MarketCrash.Net
         public List<WeatherSpell> Weather { get; set; } = new List<WeatherSpell>();
         public List<VillageCrop> Crops { get; set; } = new List<VillageCrop>();
         public VillageShop Shop { get; set; } = new VillageShop();
+        /// <summary>What only you may know about your farm.</summary>
+        public OwnFarm Own { get; set; } = new OwnFarm();
         public List<VillageFarm> Farms { get; set; } = new List<VillageFarm>();
 
         /// <summary>The spell going on now, then the ones after it.</summary>
         public List<WeatherSpell> WeatherFrom(long now) => Weather.Where(spell => spell.Until > now).ToList();
+
+        /// <summary>The crop that makes the soil better for the next one.</summary>
+        public const string SoilFeeder = "beans";
+
+        public VillageCrop CropOf(string id) => Crops.First(crop => crop.Id == id);
+
+        /// <summary>What an animal makes, such as "Eggs".</summary>
+        public string ProductOf(Animal animal)
+        {
+            var product = Shop.Animals.First(offer => offer.Kind == animal.Kind).Product;
+            return char.ToUpperInvariant(product[0]) + product.Substring(1);
+        }
 
         public VillageFarm Mine => Farms.First(farm => farm.Id == You);
 
@@ -63,9 +80,19 @@ namespace MarketCrash.Net
     {
         public string Id { get; set; }
         public string Name { get; set; }
+        /// <summary>Farmer level that may plant it.</summary>
+        public int Level { get; set; }
         public int SeedCost { get; set; }
-        /// <summary>With the bonus of your house.</summary>
+        /// <summary>For your next crate, with the bonus of your house.</summary>
         public int Price { get; set; }
+        /// <summary>The same on an ordinary day.</summary>
+        public int UsualPrice { get; set; }
+        /// <summary>For all crates in your store, sold at once.</summary>
+        public int StoreWorth { get; set; }
+        /// <summary>How often one planting can be harvested.</summary>
+        public int Pickings { get; set; } = 1;
+        /// <summary>From one harvest to the next, in ordinary weather with your tools.</summary>
+        public int RegrowMinutes { get; set; }
         /// <summary>From seed to harvest in ordinary weather, with your tools.</summary>
         public int GrowMinutes { get; set; }
         /// <summary>The same for a seed planted now, in the weather to come.</summary>
@@ -74,12 +101,57 @@ namespace MarketCrash.Net
         public Dictionary<string, float> Growth { get; set; } = new Dictionary<string, float>();
     }
 
+    public class OwnFarm
+    {
+        public int Coins { get; set; }
+        public int Xp { get; set; }
+        /// <summary>Experience at which your level began.</summary>
+        public int LevelXp { get; set; }
+        public int NextLevelXp { get; set; }
+        /// <summary>Crates by crop.</summary>
+        public Dictionary<string, int> Store { get; set; } = new Dictionary<string, int>();
+        /// <summary>Crates that fit in all.</summary>
+        public int StoreRoom { get; set; }
+        /// <summary>What each plot grew last, null for nothing yet.</summary>
+        public List<string> Soil { get; set; } = new List<string>();
+        public List<Order> Orders { get; set; } = new List<Order>();
+
+        public int Stored => Store.Values.Sum();
+
+        /// <summary>How far you are through your level, from 0 to 1.</summary>
+        public float LevelProgress => NextLevelXp > LevelXp ? System.Math.Min(1f, (float)(Xp - LevelXp) / (NextLevelXp - LevelXp)) : 1f;
+
+        public int CratesOf(string cropId) => Store.TryGetValue(cropId, out var crates) ? crates : 0;
+
+        public bool CanFill(Order order, long now) => order.IsOpen(now) && order.Wants.All(want => CratesOf(want.Crop) >= want.Crates);
+    }
+
+    /// <summary>A customer who wants crops from your store.</summary>
+    public class Order
+    {
+        public int Id { get; set; }
+        public string Customer { get; set; }
+        public List<OrderItem> Wants { get; set; } = new List<OrderItem>();
+        public int Pays { get; set; }
+        public int Xp { get; set; }
+        /// <summary>When the customer comes by.</summary>
+        public long From { get; set; }
+
+        public bool IsOpen(long now) => now >= From;
+    }
+
+    public class OrderItem
+    {
+        public string Crop { get; set; }
+        public int Crates { get; set; }
+    }
+
     public class VillageFarm
     {
         public string Id { get; set; }
         public string Name { get; set; }
         public bool Online { get; set; }
-        public int Coins { get; set; }
+        public int Level { get; set; } = 1;
         /// <summary>One entry per owned plot, null when nothing is planted.</summary>
         public List<Planting> Plots { get; set; } = new List<Planting>();
         /// <summary>Price of the next plot, or null when the farm is full size.</summary>
@@ -146,14 +218,30 @@ namespace MarketCrash.Net
 
     public class Planting
     {
+        /// <summary>Stands for a neighbour's crop, which is secret.</summary>
+        public const string Covered = "covered";
+
+        private const float RegrowsFrom = 0.6f;
+
         public string Crop { get; set; }
+        /// <summary>When it was planted, or last harvested.</summary>
         public long PlantedAt { get; set; }
         public long ReadyAt { get; set; }
+        public int Crates { get; set; } = 4;
+        /// <summary>How often it has been harvested already.</summary>
+        public int Picked { get; set; }
 
-        public bool IsRipe(long now) => now >= ReadyAt;
+        public bool IsCovered => Crop == Covered;
 
-        /// <summary>From 0 when planted to 1 when ripe.</summary>
-        public float Progress(long now) =>
-            IsRipe(now) ? 1f : System.Math.Max(0f, (float)(now - PlantedAt) / (ReadyAt - PlantedAt));
+        public bool IsRipe(long now) => !IsCovered && now >= ReadyAt;
+
+        /// <summary>From 0 when planted to 1 when ripe. A plant that bears again only grows new fruit.</summary>
+        public float Progress(long now)
+        {
+            if (IsRipe(now)) return 1f;
+            var start = Picked > 0 ? RegrowsFrom : 0f;
+            var passed = IsCovered ? 0f : System.Math.Max(0f, (float)(now - PlantedAt) / (ReadyAt - PlantedAt));
+            return start + (1f - start) * passed;
+        }
     }
 }

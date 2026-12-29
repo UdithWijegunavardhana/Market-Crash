@@ -28,6 +28,9 @@ namespace MarketCrash.UI
             return minutes % 60 == 0 ? $"{minutes / 60} h" : $"{minutes / 60} h {minutes % 60} min";
         }
 
+        /// <param name="until">Server time in ms, like now.</param>
+        public static string TimeLeft(long until, long now) => Duration((int)System.Math.Max(0, (until - now + 999) / 1000));
+
         /// <summary>First letter in upper case.</summary>
         public static string Title(string text) => Initial(text) + text.Substring(1);
 

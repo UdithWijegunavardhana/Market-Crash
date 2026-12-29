@@ -2,13 +2,20 @@
     <ui:Style src="Game.uss" />
     <ui:VisualElement class="screen game" picking-mode="Ignore">
         <ui:VisualElement class="row" picking-mode="Ignore">
-            <ui:VisualElement class="pill">
+            <ui:VisualElement name="coins-pill" class="pill">
                 <ui:VisualElement class="icon icon--coin" />
                 <ui:Label name="coins-label" class="pill-text" />
             </ui:VisualElement>
             <ui:VisualElement class="pill">
                 <ui:VisualElement class="icon icon--land" />
                 <ui:Label name="plots-label" class="pill-text" />
+            </ui:VisualElement>
+            <ui:VisualElement name="level-pill" class="pill">
+                <ui:VisualElement class="icon icon--star" picking-mode="Ignore" />
+                <ui:Label name="level-label" class="pill-text" picking-mode="Ignore" />
+                <ui:VisualElement name="level-track" class="level-track" picking-mode="Ignore">
+                    <ui:VisualElement name="level-bar" class="level-bar" />
+                </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement class="fill" picking-mode="Ignore" />
             <ui:Button name="copy-button" class="button button--sky button--round">
@@ -40,17 +47,37 @@
         <ui:VisualElement class="sheet game-sheet">
             <ui:Label name="hint-label" class="seed-hint" />
             <ui:VisualElement name="own-tools">
-                <ui:VisualElement name="seed-list" class="tiles" />
-                <ui:VisualElement name="shop-list" class="tiles tiles--seven" />
+                <ui:ScrollView name="seed-list" mode="Horizontal" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Hidden" class="tile-strip" />
+                <ui:ScrollView name="market-list" mode="Horizontal" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Hidden" class="tile-strip" />
+                <ui:ScrollView name="orders-list" mode="Horizontal" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Hidden" class="tile-strip tile-strip--wide" />
+                <ui:ScrollView name="shop-list" mode="Horizontal" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Hidden" class="tile-strip" />
                 <ui:VisualElement class="row actions">
-                    <ui:Button name="shop-button" class="button shop-button shop-button--icon">
-                        <ui:VisualElement name="shop-icon" class="icon" picking-mode="Ignore" />
+                    <ui:Button name="seed-tab" class="button button--round tab">
+                        <ui:VisualElement class="icon icon--seeds" picking-mode="Ignore" />
+                    </ui:Button>
+                    <ui:Button name="market-tab" class="button button--round tab">
+                        <ui:VisualElement class="icon icon--basket" picking-mode="Ignore" />
+                    </ui:Button>
+                    <ui:Button name="orders-tab" class="button button--round tab">
+                        <ui:VisualElement class="icon icon--order" picking-mode="Ignore" />
+                        <ui:Label name="orders-count" class="tile-count hidden" picking-mode="Ignore" />
+                    </ui:Button>
+                    <ui:Button name="shop-tab" class="button button--round tab">
+                        <ui:VisualElement class="icon icon--shop" picking-mode="Ignore" />
                     </ui:Button>
                     <ui:VisualElement name="seed-row" class="row fill">
                         <ui:Button name="harvest-button" class="button button--go lock-button" />
                     </ui:VisualElement>
+                    <ui:VisualElement name="market-row" class="row fill">
+                        <ui:Button name="sell-few-button" class="button side-button" />
+                        <ui:Button name="sell-all-button" class="button button--go lock-button" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="orders-row" class="row fill">
+                        <ui:Button name="decline-button" class="button button--stop side-button" text="No" />
+                        <ui:Button name="deliver-button" class="button button--go lock-button" />
+                    </ui:VisualElement>
                     <ui:VisualElement name="shop-row" class="row fill">
-                        <ui:Button name="sell-button" class="button button--stop shop-button hidden" />
+                        <ui:Button name="sell-button" class="button button--stop side-button hidden" />
                         <ui:Button name="buy-button" class="button button--go lock-button" />
                     </ui:VisualElement>
                 </ui:VisualElement>

@@ -16,6 +16,8 @@ namespace MarketCrash.World
             [Tooltip("Ridges of the plot that are planted: 1 is only the middle one.")]
             public int rows = 3;
             public int plantsPerRow = 3;
+            [Tooltip("Whether all stand the same way, along the ridges.")]
+            public bool aligned;
         }
 
         [SerializeField] private List<Entry> entries = new List<Entry>();

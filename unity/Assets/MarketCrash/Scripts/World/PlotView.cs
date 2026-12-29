@@ -89,6 +89,11 @@ namespace MarketCrash.World
                 var row = i % entry.rows - (entry.rows - 1) / 2f;
                 var along = i / entry.rows - (entry.plantsPerRow - 1) / 2f;
                 var plant = Instantiate(entry.plant, bed).transform;
+                if (entry.aligned)
+                {
+                    plants.Add((plant.GetComponent<PlantGrowth>(), 1f));
+                    continue;
+                }
                 plant.localPosition = new Vector3(row * RowSpacing + Random.Range(-Stray, Stray), 0f, along * RowLength / entry.plantsPerRow + Random.Range(-Stray, Stray));
                 plant.localRotation = Quaternion.Euler(Random.Range(-Lean, Lean), Random.Range(0f, 360f), Random.Range(-Lean, Lean));
                 plant.localScale *= Random.Range(0.88f, 1.12f);

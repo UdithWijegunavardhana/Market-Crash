@@ -158,6 +158,28 @@ namespace MarketCrash.EditorTools
             }
         }
 
+        /// <summary>Cloth tunnels over the ridges, which keep a neighbour's crops secret.</summary>
+        private static IEnumerable<PlantGrowth.Stage> RowCovers(Bed bed)
+        {
+            yield return bed.Stage("Covers", 0f, PlantGrowth.Always, 1f, part =>
+            {
+                foreach (var x in new[] { -0.66f, 0f, 0.66f })
+                {
+                    Shape(part, MeshFactory.Extrude("RowCover", 1.8f, Arch(0.27f, 0.4f)), Paint("RowCover", Rgb(236, 232, 214), 0.05f), new Vector3(x, -0.05f, 0f), Quaternion.identity);
+                    foreach (var z in new[] { -0.88f, -0.3f, 0.3f, 0.88f })
+                        Shape(part, MeshFactory.Extrude("RowHoop", 0.05f, Arch(0.285f, 0.42f)), ArtImport.Color("wood"), new Vector3(x, -0.05f, z), Quaternion.identity);
+                }
+            });
+        }
+
+        private static Vector2[] Arch(float halfWidth, float height)
+        {
+            const int steps = 10;
+            var points = new Vector2[steps + 1];
+            for (var i = 0; i <= steps; i++) points[i] = new Vector2(Mathf.Cos(Mathf.PI * i / steps) * halfWidth, Mathf.Sin(Mathf.PI * i / steps) * height);
+            return points;
+        }
+
         private static void Blossom(Transform part, string petalName, float petal, Color color, Vector3 place)
         {
             for (var i = 0; i < 5; i++) Leaf(part, petalName, petal, petal * 0.7f, 0f, color, place, i * 72f, 24f);

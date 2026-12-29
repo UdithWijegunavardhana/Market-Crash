@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using MarketCrash.Games.Farming;
+using MarketCrash.Net;
 using MarketCrash.World;
 using UnityEngine;
 
@@ -34,15 +35,16 @@ namespace MarketCrash.EditorTools
                 Entry("strawberry", 3, 4, Strawberry),
                 Entry("eggplant", 3, 2, Eggplant),
                 Entry("watermelon", 1, 2, Watermelon),
+                Entry(Planting.Covered, 1, 1, RowCovers, true),
             });
             return MeshFactory.Save(catalog, "CropCatalog.asset");
         }
 
-        private static CropCatalog.Entry Entry(string cropId, int rows, int plantsPerRow, Func<Bed, IEnumerable<PlantGrowth.Stage>> build)
+        private static CropCatalog.Entry Entry(string cropId, int rows, int plantsPerRow, Func<Bed, IEnumerable<PlantGrowth.Stage>> build, bool aligned = false)
         {
             var root = new GameObject(cropId);
             root.AddComponent<PlantGrowth>().Configure(build(new Bed(cropId, root.transform)).ToArray());
-            return new CropCatalog.Entry { cropId = cropId, rows = rows, plantsPerRow = plantsPerRow, plant = PrefabFactory.SavePrefab(root) };
+            return new CropCatalog.Entry { cropId = cropId, rows = rows, plantsPerRow = plantsPerRow, aligned = aligned, plant = PrefabFactory.SavePrefab(root) };
         }
 
         private static IEnumerable<PlantGrowth.Stage> Beans(Bed bed)

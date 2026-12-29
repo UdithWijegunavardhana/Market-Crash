@@ -116,7 +116,7 @@ namespace MarketCrash.World
         /// <summary>Sends the farmer to the plot that was just planted or harvested.</summary>
         private void SendToWork(Village.Resident resident, VillageFarm farm)
         {
-            var crops = farm.Plots.Select(planting => planting?.Crop).ToArray();
+            var crops = farm.Plots.Select(planting => planting == null ? null : planting.Crop + planting.Picked).ToArray();
             var changed = lastCrops.TryGetValue(farm.Id, out var before)
                 ? Enumerable.Range(0, Math.Min(crops.Length, before.Length)).Where(i => crops[i] != before[i]).DefaultIfEmpty(-1).Last()
                 : -1;

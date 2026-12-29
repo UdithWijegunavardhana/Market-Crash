@@ -57,7 +57,6 @@ namespace MarketCrash.UI
                 phaseSeq = phase.Seq;
                 changedSinceSent = false;
                 plan.Reset(view, sent ? phase.YourMove.ToObject<PlantMove>() : null);
-                seeds.Build(view.Crops.Select(crop => (crop.Id, crop.Name, crop.SeedCost.ToString())));
             }
             Refresh();
         }
@@ -82,13 +81,13 @@ namespace MarketCrash.UI
 
         private void Refresh()
         {
+            seeds.Show(view.Crops.Select(crop => new PickTiles.Tile { Id = crop.Id, Name = crop.Name, Caption = crop.SeedCost.ToString(), Count = plan.PlotsOf(crop) }).ToList());
             if (view.Me == null)
             {
                 lockButton.SetEnabled(false);
                 return;
             }
 
-            foreach (var crop in view.Crops) seeds.SetCount(crop.Id, plan.PlotsOf(crop));
             var seed = view.Crops.First(crop => crop.Id == seeds.PickedId);
             seedHint.text = $"{seed.Name}: costs {seed.SeedCost}, sells for about {seed.BasePrice}. Tap your plots.";
             landStepper.Set(plan.BuyLand, canAct && plan.BuyLand > 0, canAct && plan.CanAddLand(view));

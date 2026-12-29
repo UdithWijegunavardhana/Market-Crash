@@ -114,7 +114,7 @@ namespace MarketCrash.EditorTools
                 GameObjectUtility.SetStaticEditorFlags(part.gameObject, StaticEditorFlags.BatchingStatic);
 
             var spot = Group(farm, "Farmer Spot");
-            spot.localPosition = new Vector3(-2.2f, 0f, 5.6f);
+            spot.localPosition = new Vector3(-2.2f, 0f, 6.7f);
             var sign = PrefabFactory.Part(farm, "Nature/sign", new Vector3(0f, 0f, 5.6f), 2.6f);
 
             var result = farm.gameObject.AddComponent<Farm>();

@@ -17,6 +17,7 @@ namespace MarketCrash.EditorTools
     public static partial class IconBuilder
     {
         private const string Folder = "Assets/MarketCrash/UI/Icons/";
+        private const string StyleSheet = "Assets/MarketCrash/UI/Icons.uss";
         private const int PhotoSize = 512;
         private const int IconSize = 256;
         private const int OutlineWidth = 9;
@@ -45,6 +46,7 @@ namespace MarketCrash.EditorTools
                 Photograph(camera, subject, view, Folder + name + ".png");
                 Object.DestroyImmediate(subject);
             }
+            AssetDatabase.ImportAsset(StyleSheet, ImportAssetOptions.ForceUpdate);
             AssetDatabase.SaveAssets();
         }
 

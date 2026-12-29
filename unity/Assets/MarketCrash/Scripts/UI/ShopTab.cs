@@ -7,54 +7,40 @@ using UnityEngine.UIElements;
 namespace MarketCrash.UI
 {
     /// <summary>What your coins can buy: land, a better house, tools and barn, and animals. Pick a tile, then buy.</summary>
-    public class ShopPanel
+    public class ShopTab : VillageTab
     {
         private const string LandId = "land";
 
-        private readonly PickTiles tiles;
         private readonly Button buyButton;
         private readonly Button sellButton;
 
-        /// <param name="act">Runs an action and shows what went wrong.</param>
-        /// <param name="picked">Called after another tile is picked.</param>
-        public ShopPanel(VisualElement root, Action<Task> act, Action picked)
+        public ShopTab(VisualElement root, IVillageDesk desk, Action<VillageTab> opened) : base(root, "shop", desk, opened)
         {
-            tiles = new PickTiles(root.Q("shop-list"), picked);
             buyButton = root.Q<Button>("buy-button");
             sellButton = root.Q<Button>("sell-button");
-            buyButton.clicked += () => act(Buy());
-            sellButton.clicked += () => act(Client.SellAnimal(tiles.PickedId));
+            buyButton.clicked += () => Desk.Act(Buy());
+            sellButton.clicked += () => Desk.Act(Client.SellAnimal(Tiles.PickedId));
         }
 
-        /// <summary>One line about the picked tile.</summary>
-        public string Hint { get; private set; } = "";
-
-        private static PartyClient Client => PartyClient.Instance;
-        private static VillageSnapshot Village => Client.Village;
         private static VillageFarm Mine => Village.Mine;
 
-        private UpgradeOffer PickedUpgrade => Village.Shop.Upgrades.FirstOrDefault(offer => offer.Id == tiles.PickedId);
-        private AnimalOffer PickedAnimal => Village.Shop.Animals.FirstOrDefault(offer => offer.Kind == tiles.PickedId);
+        private UpgradeOffer PickedUpgrade => Village.Shop.Upgrades.FirstOrDefault(offer => offer.Id == Tiles.PickedId);
+        private AnimalOffer PickedAnimal => Village.Shop.Animals.FirstOrDefault(offer => offer.Kind == Tiles.PickedId);
 
-        /// <summary>Rebuilds the tiles from the newest snapshot.</summary>
-        public void Build()
+        public override void Refresh()
         {
             var land = (id: LandId, name: "Land", price: Mine.LandPrice, owned: Mine.Plots.Count);
             var upgrades = Village.Shop.Upgrades.Select(offer => (id: offer.Id, name: offer.Name, price: Next(offer)?.Price, owned: Mine.Estate.LevelOf(offer.Id)));
             var animals = Village.Shop.Animals.Select(offer => (id: offer.Kind, name: offer.Name, price: (int?)offer.Price, owned: Mine.Estate.CountOf(offer.Kind)));
-            var offers = upgrades.Prepend(land).Concat(animals).ToList();
-
-            tiles.Build(offers.Select(offer => (offer.id, offer.name, offer.price?.ToString() ?? "Max")));
-            foreach (var offer in offers)
+            Tiles.Show(upgrades.Prepend(land).Concat(animals).Select(offer => new PickTiles.Tile
             {
-                tiles.SetCount(offer.id, offer.owned);
-                if (Mine.Coins >= offer.price) tiles.ToneCaption(offer.id, true);
-            }
-            Refresh();
-        }
+                Id = offer.id,
+                Name = offer.name,
+                Caption = offer.price?.ToString() ?? "Max",
+                CaptionTone = Own.Coins >= offer.price ? PickTiles.Tone.Good : PickTiles.Tone.Plain,
+                Count = offer.owned,
+            }).ToList());
 
-        public void Refresh()
-        {
             sellButton.EnableInClassList("hidden", PickedAnimal == null || Mine.Estate.CountOf(PickedAnimal.Kind) == 0);
             if (PickedAnimal != null)
             {

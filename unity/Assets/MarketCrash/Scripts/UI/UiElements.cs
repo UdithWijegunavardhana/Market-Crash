@@ -29,6 +29,13 @@ namespace MarketCrash.UI
             icon.AddToClassList(IconClass(id));
         }
 
+        /// <summary>A number in the corner of something. Zero hides it.</summary>
+        public static void SetBadge(Label badge, int count)
+        {
+            badge.text = count.ToString();
+            badge.EnableInClassList("hidden", count == 0);
+        }
+
         /// <summary>Disc with a player's initial, in the color of that farmer's hat ribbon.</summary>
         /// <param name="seat">Place in the room, which also decides the ribbon.</param>
         public static Label Avatar(string playerName, int seat) => Text(UiText.Initial(playerName), "avatar", $"avatar--{seat}");
