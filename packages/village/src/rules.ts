@@ -1,5 +1,6 @@
 import { cleanName, RoomError } from '@party/engine';
 import { cropById, CROPS, type CropId, landPrice, MAX_PLOTS, START_MONEY, START_PLOTS } from '@party/farming';
+import { type Estate, estateOf, growTime, salePrice } from './estate';
 import { ripeAt } from './weather';
 
 export const MAX_FARMS = 8;
@@ -28,6 +29,8 @@ export interface VillageFarm {
   coins: number;
   /** One entry per owned plot, null when nothing is planted. */
   plots: (Planting | null)[];
+  /** Missing on farms saved before there was anything to build. Read it with estateOf. */
+  estate?: Estate;
 }
 
 export interface Village {
@@ -62,7 +65,7 @@ export function plant(village: Village, farmId: string, plot: unknown, crop: unk
     if (!seed) throw new RoomError('bad_request', 'Unknown crop');
     if (farm.plots[index]) throw new RoomError('bad_move', 'Something is already growing there');
     if (farm.coins < seed.seedCost) throw new RoomError('bad_move', `Not enough coins for ${seed.name}`);
-    const readyAt = ripeAt(village.id, seed.id, GROW_MINUTES[seed.id] * MINUTE_MS, now, speed);
+    const readyAt = ripeAt(village.id, seed.id, growTime(estateOf(farm), GROW_MINUTES[seed.id] * MINUTE_MS), now, speed);
     return {
       ...farm,
       coins: farm.coins - seed.seedCost,
@@ -81,25 +84,29 @@ export function harvest(village: Village, farmId: string, rawPlots: unknown, now
       const planting = farm.plots[index];
       if (!planting) throw new RoomError('bad_move', 'Nothing is planted there');
       if (planting.readyAt > now) throw new RoomError('bad_move', `${cropById(planting.crop).name} is not ripe yet`);
-      coins += cropById(planting.crop).basePrice;
+      coins += salePrice(estateOf(farm), cropById(planting.crop).basePrice);
     }
     return { ...farm, coins, plots: farm.plots.map((planting, index) => (picked.has(index) ? null : planting)) };
   });
 }
 
-/** Buys the next plot. It always leaves enough for one seed, so nobody can get stuck without coins. */
+/** Buys the next plot. */
 export function buyLand(village: Village, farmId: string): Village {
   return updateFarm(village, farmId, (farm) => {
     if (farm.plots.length >= MAX_PLOTS) throw new RoomError('bad_move', `A farm can have at most ${MAX_PLOTS} plots`);
-    const price = landPrice(farm.plots.length);
-    if (farm.coins < price + CHEAPEST_SEED) {
-      throw new RoomError('bad_move', `You need ${price + CHEAPEST_SEED} coins: ${price} for land and ${CHEAPEST_SEED} for seed`);
-    }
-    return { ...farm, coins: farm.coins - price, plots: [...farm.plots, null] };
+    return { ...spend(farm, landPrice(farm.plots.length), 'land'), plots: [...farm.plots, null] };
   });
 }
 
-function updateFarm(village: Village, farmId: string, change: (farm: VillageFarm) => VillageFarm): Village {
+/** Pays for something. It always leaves enough for one seed, so nobody can get stuck without coins. */
+export function spend(farm: VillageFarm, price: number, what: string): VillageFarm {
+  if (farm.coins < price + CHEAPEST_SEED) {
+    throw new RoomError('bad_move', `You need ${price + CHEAPEST_SEED} coins: ${price} for ${what} and ${CHEAPEST_SEED} for seed`);
+  }
+  return { ...farm, coins: farm.coins - price };
+}
+
+export function updateFarm(village: Village, farmId: string, change: (farm: VillageFarm) => VillageFarm): Village {
   if (!village.farms.some((farm) => farm.id === farmId)) throw new RoomError('not_found', 'Farm not found');
   return { ...village, farms: village.farms.map((farm) => (farm.id === farmId ? change(farm) : farm)) };
 }

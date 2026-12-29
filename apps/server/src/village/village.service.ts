@@ -2,13 +2,17 @@ import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { RoomError } from '@party/engine';
 import {
   addFarm,
+  buyAnimal,
   buyLand,
+  collect,
   type FarmKey,
   harvest,
   msToNextSpell,
   newVillage,
   plant,
+  sellAnimal,
   snapshotFor,
+  upgrade,
   type Village,
   VillageEvents,
 } from '@party/village';
@@ -80,6 +84,22 @@ export class VillageService implements OnModuleInit, OnModuleDestroy {
 
   buyLand(socket: Socket) {
     this.change(socket, buyLand);
+  }
+
+  upgrade(socket: Socket, what: unknown) {
+    this.change(socket, (village, farmId) => upgrade(village, farmId, what));
+  }
+
+  buyAnimal(socket: Socket, kind: unknown) {
+    this.change(socket, (village, farmId, now) => buyAnimal(village, farmId, kind, now, this.speed));
+  }
+
+  sellAnimal(socket: Socket, kind: unknown) {
+    this.change(socket, (village, farmId) => sellAnimal(village, farmId, kind));
+  }
+
+  collect(socket: Socket) {
+    this.change(socket, (village, farmId, now) => collect(village, farmId, now, this.speed));
   }
 
   /** Sends everyone a fresh forecast whenever the weather may change. */
