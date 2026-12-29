@@ -10,6 +10,9 @@ const { io } = require('socket.io-client');
 const { AppModule } = require('../dist/app.module');
 
 const TIMEOUT_MS = 5000;
+const sockets = [];
+
+test.afterEach(() => sockets.splice(0).forEach((socket) => socket.close()));
 
 async function startServer() {
   const app = await NestFactory.create(AppModule, { logger: false });
@@ -19,6 +22,7 @@ async function startServer() {
 
 function connect(url) {
   const socket = io(url, { transports: ['websocket'], forceNew: true });
+  sockets.push(socket);
   const player = { socket, state: null };
   socket.on('village:state', (state) => (player.state = state));
   player.send = async (event, body = {}) => {
@@ -58,14 +62,16 @@ test('a saved farm keeps growing while everyone is away', async () => {
     await bob.until(() => bob.state.farms[0].plots[0]?.crop === 'beans' && bob.state.farms[0].online);
     assert.ok(!JSON.stringify(bob.state).includes(key), 'keys are never shown to others');
     assert.equal(alice.me().coins, 100 - 8 - 32);
+    assert.deepEqual(alice.state.weather.map((spell) => spell.kind), bob.state.weather.map((spell) => spell.kind), 'the village shares its weather');
 
+    const ripeAt = alice.me().plots[0].readyAt;
     alice.socket.close();
     await bob.until(() => !bob.state.farms[0].online);
     bob.socket.close();
     await server.app.close();
     assert.ok(!readFileSync(process.env.VILLAGE_DB).includes(key), 'only a hash of the key is saved');
 
-    await new Promise((resolve) => setTimeout(resolve, 1600));
+    await new Promise((resolve) => setTimeout(resolve, Math.max(0, ripeAt - Date.now())));
     server = await startServer();
     const back = connect(server.url);
     await assert.rejects(back.send('village:open', { key: 'wrong' }), /does not know your farm/);
@@ -85,5 +91,25 @@ test('a saved farm keeps growing while everyone is away', async () => {
     delete process.env.VILLAGE_DB;
     delete process.env.VILLAGE_SPEED;
     rmSync(folder, { recursive: true, force: true });
+  }
+});
+
+test('everyone is told when the weather moves on, without doing anything', async () => {
+  process.env.VILLAGE_DB = ':memory:';
+  process.env.VILLAGE_SPEED = '7200';
+  const server = await startServer();
+  try {
+    const alice = connect(server.url);
+    await alice.send('village:found', { name: 'Alice' });
+    await alice.until(() => true);
+    const { from } = alice.state.weather[0];
+    await alice.until(() => alice.state.weather[0].from > from);
+    const [current] = alice.state.weather;
+    assert.ok(current.from <= alice.state.serverTime && alice.state.serverTime < current.until);
+    alice.socket.close();
+  } finally {
+    await server.app.close();
+    delete process.env.VILLAGE_DB;
+    delete process.env.VILLAGE_SPEED;
   }
 });

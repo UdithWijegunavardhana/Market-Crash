@@ -1,9 +1,11 @@
 import { CROP_IDS, cropById } from '@party/farming';
 import { describe, expect, it } from 'vitest';
-import { addFarm, buyLand, GROW_MINUTES, harvest, MAX_FARMS, newVillage, plant, snapshotFor, type Village } from '../src';
+import { addFarm, buyLand, GROW_MINUTES, harvest, MAX_FARMS, newVillage, plant, snapshotFor, type Village, weatherAt } from '../src';
 
 const MINUTE = 60_000;
-const NOW = 1_000_000;
+const HOUR = 60 * MINUTE;
+/** The start of two hours of ordinary weather, so growth times are the plain ones. */
+const NOW = Array.from({ length: 1000 }, (_, i) => i * HOUR).find((t) => [t, t + HOUR].every((h) => weatherAt('v1', h) === 'cloudy'))!;
 const start = () => addFarm(newVillage('v1', 'ABCDE', NOW), 'f1', '  Udith ');
 const farmOf = (village: Village) => village.farms[0];
 const withCoins = (village: Village, coins: number): Village => ({ ...village, farms: [{ ...farmOf(village), coins }] });
