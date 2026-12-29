@@ -1,0 +1,53 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Style src="Game.uss" />
+    <ui:VisualElement class="screen game" picking-mode="Ignore">
+        <ui:VisualElement class="card header row">
+            <ui:VisualElement class="row-text">
+                <ui:Label name="phase-label" class="phase" />
+                <ui:Label name="stats-label" class="stats" />
+            </ui:VisualElement>
+            <ui:Label name="timer-label" class="timer" />
+            <ui:Button name="skip-button" text="Skip" class="button button--small header-button hidden" />
+            <ui:Button name="leave-button" text="Leave" class="button button--small header-button" />
+        </ui:VisualElement>
+        <ui:VisualElement name="forecast-card" class="forecast">
+            <ui:Label name="forecast-label" class="forecast-text" />
+        </ui:VisualElement>
+
+        <ui:VisualElement class="fill" picking-mode="Ignore" />
+
+        <ui:VisualElement class="sheet game-sheet">
+            <ui:VisualElement name="talk-panel" class="hidden">
+                <ui:VisualElement name="standings" class="standings" />
+                <ui:ScrollView name="chat-list" class="chat-list" />
+                <ui:VisualElement class="row">
+                    <ui:TextField name="chat-field" max-length="200" class="field chat-field" />
+                    <ui:Button name="send-button" text="Send" class="button send-button" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <ui:VisualElement name="plant-panel" class="hidden">
+                <ui:Label name="seed-hint" class="seed-hint" />
+                <ui:VisualElement name="crop-list" class="tiles" />
+                <ui:VisualElement class="row">
+                    <ui:VisualElement name="land-row" class="land row">
+                        <ui:Label name="land-caption" class="land-caption" />
+                    </ui:VisualElement>
+                    <ui:Button name="lock-button" class="button button--primary lock-button" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <ui:VisualElement name="harvest-panel" class="hidden">
+                <ui:VisualElement class="row">
+                    <ui:Label name="profit-label" class="profit" />
+                    <ui:Button name="details-button" class="button button--small" />
+                </ui:VisualElement>
+                <ui:Label name="surprise-label" class="muted surprise hidden" />
+                <ui:VisualElement name="price-list" class="tiles" />
+                <ui:ScrollView name="harvest-list" class="harvest-list hidden" />
+            </ui:VisualElement>
+
+            <ui:Label name="error-label" class="error hidden" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

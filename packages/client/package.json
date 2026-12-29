@@ -1,0 +1,23 @@
+{
+  "name": "@party/client",
+  "version": "0.1.0",
+  "private": true,
+  "description": "TypeScript reference client for the party server: actions, auto-resume after reconnects, server clock sync. Used by the server's end-to-end test and handy for bots, load tests or a web client.",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist",
+    "src"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@party/engine": "workspace:*",
+    "socket.io-client": "^4.8.4"
+  },
+  "devDependencies": {
+    "typescript": "~5.9.3"
+  }
+}

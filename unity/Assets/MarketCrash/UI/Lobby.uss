@@ -1,0 +1,11 @@
+.room-code {
+    font-size: 80px;
+    letter-spacing: 16px;
+    -unity-font-style: bold;
+    color: var(--color-accent);
+}
+
+.player-list {
+    max-height: 440px;
+    margin-bottom: 8px;
+}

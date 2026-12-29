@@ -1,0 +1,15 @@
+{
+  "name": "party-games",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "scripts": {
+    "build": "pnpm -r run build",
+    "test": "pnpm -r run test",
+    "typecheck": "pnpm -r run typecheck",
+    "server": "pnpm --filter @party/server start",
+    "dev": "pnpm build && pnpm server"
+  },
+  "devDependencies": {
+    "typescript": "~5.9.3"
+  }
+}

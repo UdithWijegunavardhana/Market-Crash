@@ -1,0 +1,106 @@
+# Party Games
+
+Multiplayer party games played on phones. The first game is **Market Crash**, a farming game where everyone plants in secret and crowded crops crash in price.
+
+The project has two halves:
+
+- a **TypeScript server** that owns every room and runs every rule (NestJS + Socket.IO), and
+- a **Unity game client** with realistic 3D visuals that only renders and sends actions.
+
+## Layout
+
+```
+apps/
+  server/          NestJS server. Hosts the engine over Socket.IO. This is what you run.
+packages/
+  engine/          Room engine: join codes, host, ready check, timed phases, secret moves,
+                   voting, chat, bots, reconnects. Pure TypeScript, no network code.
+  farming/         Market Crash rules (a game module for the engine). All balance numbers live here.
+  client/          TypeScript reference client. Used by the server's end-to-end test; handy for bots,
+                   load tests or a future web client.
+unity/             Unity 6 (URP) game client. See unity/README.md.
+docs/
+  protocol.md      Socket event contract between the server and any client. Start here for client work.
+```
+
+Where things go:
+
+| Change | Where |
+| --- | --- |
+| Game rules, prices, events, bots | `packages/farming/src/rules.ts` |
+| Rooms, phases, timers, reconnects | `packages/engine/src` |
+| Socket events | `packages/engine/src/protocol.ts` + `apps/server/src/rooms/rooms.gateway.ts`, then `docs/protocol.md` and `unity/Assets/MarketCrash/Scripts/Net/Protocol.cs` |
+| What players see on screen | `unity/` |
+| A new game | see "Adding the next game" below |
+
+## Run the server
+
+Requirements: Node 22+ and pnpm 10 (`corepack enable`).
+
+```bash
+pnpm install
+pnpm dev          # builds the packages and starts the server on http://0.0.0.0:3000
+```
+
+Check it's up: open `http://localhost:3000/health`. Set `PORT` to use another port.
+
+Other commands:
+
+```bash
+pnpm test         # engine and rules unit tests, plus a full game over real sockets against NestJS
+pnpm typecheck
+pnpm build        # compile everything to dist/
+pnpm server       # start the already-built server
+```
+
+To play with friends, run the server on a laptop everyone's phones can reach (same Wi-Fi), or deploy `apps/server` anywhere that runs Node (Render, Railway, Fly.io), behind HTTPS for anything public.
+
+## Run the game client
+
+See [unity/README.md](unity/README.md): Unity 6000.7.1f1 with URP, SocketIOUnity for networking, and a test screen that plays a full game against your local server before any art exists.
+
+## How Market Crash plays
+
+Each season has three phases:
+
+1. **Market talk** (20s). A forecast is announced, such as a festival, an export order, a drought or pests. Chat is open for bluffing.
+2. **Plant in secret** (40s). You split your plots across 6 crops and can buy more land. Others only see that you've locked in.
+3. **Harvest** (15s). Prices are revealed, along with who planted what, so bluffs get caught.
+
+Price per plot = base price × expected supply ÷ actual supply, kept between 0.25× and 2.2×, then adjusted by events. Expected supply assumes all plots are spread evenly over the crops. Sometimes a surprise storm hits at harvest. The richest farmer after 10 seasons wins, where net worth = cash + 20 per plot. Players who go broke get a small seed grant, so nobody is knocked out.
+
+In bot-only simulations, spreading across crops beats chasing last season's best crop by a wide margin, which shows the boom-and-bust cycle works. Spreading may turn out too strong with humans, so watch for it in playtests.
+
+## Architecture
+
+**Server-authoritative.** The server holds the only copy of each game. Clients send actions and receive a snapshot filtered for that player, so hidden moves never reach other phones. This is also why the Unity client needs no rules code: swapping the client from React Native to Unity changed nothing on the server.
+
+**Why NestJS gateways with our own engine, not Colyseus?** Colyseus wants to own the server, the room lifecycle and the state sync. Our games are turn-based and depend on hidden information, so the core need is simple: one server-owned state, filtered for each player. That makes the engine a small, pure TypeScript package, unit-testable with a fake clock. NestJS only wires it to Socket.IO. If it is ever outgrown, the engine can be wrapped in another transport without touching game rules.
+
+**Game module contract** (`packages/engine/src/types.ts`). A game implements:
+
+| Function | Purpose |
+| --- | --- |
+| `setup` | Initial state from players and config |
+| `phase(state)` | Current phase: `secret` (hidden moves), `vote`, `timed` or `end`, with its duration and whether chat is open |
+| `parseMove` | Validate an untrusted move |
+| `resolve` | Close the phase with everyone's moves or votes and return the next state |
+| `view(state, player)` | What one player may see. This is where secrets are kept |
+| `result` | Final ranking |
+| `botMove`, `botVote`, `botChat`, `timeoutMove` | Optional bots and timeout behaviour |
+
+The engine handles everything else: codes, host migration, the ready check, timers, ending a phase early once everyone has acted, autopilot for players who leave, reconnecting with a token, chat, rematches and idle-room cleanup.
+
+**Adding the next game** (for example, the party deduction game):
+
+1. `packages/deduction/` exports a `GameModule`. Roles are private state returned only by `view(state, viewer)`, and ejections use a `vote` phase.
+2. Add one `register()` line in `apps/server/src/games.ts`.
+3. Document its view and move in `docs/protocol.md`.
+4. In Unity, add `unity/Assets/MarketCrash/Scripts/Games/<Game>/` with C# types for its view and move, plus its scenes and UI. Lobby, chat and reconnects come from `PartyClient`.
+
+## Known gaps (prototype)
+
+- Rooms live in server memory. A restart ends running games. Postgres or Redis comes later, together with accounts and stats.
+- No accounts, matchmaking or push notifications yet.
+- The Unity client has networking and a test screen only. The 3D farm, art and real UI are next.
+- The C# scripts compile against SocketIOUnity's source but have not yet been opened in the Unity editor.

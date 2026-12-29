@@ -1,0 +1,137 @@
+# Socket protocol (server ⇄ game client)
+
+This is the contract between `apps/server` and any client (the Unity game in `unity/`, the TypeScript client in `packages/client`, or a test bot). The TypeScript source of truth is `packages/engine/src/protocol.ts` and, for Market Crash, `packages/farming/src/index.ts` (`FarmingView`) and `packages/farming/src/rules.ts`. The C# mirror lives in `unity/Assets/MarketCrash/Scripts/Net/`.
+
+If you change one side, change the other in the same commit.
+
+## Transport
+
+- Socket.IO v4 (Engine.IO 4) on the server's port, default `3000`, path `/socket.io/`.
+- Use the WebSocket transport. No auth or query parameters are needed.
+- All JSON keys are **camelCase**.
+- HTTP extras: `GET /health` → `{ "ok": true, "rooms": 0 }`, `GET /games` → list of games the server hosts.
+
+## The model
+
+The server owns all game state. Clients never compute results, they only:
+
+1. send **actions** (each one is answered with an acknowledgement), and
+2. render the latest **`room:state` snapshot**, which is pushed to every seat whenever anything changes and is already filtered for that player (secrets of other players are never sent).
+
+Do not try to apply actions locally. Send the action, show a pending state if you like, and wait for the next snapshot.
+
+## Acknowledgements
+
+Every client → server event takes one JSON object as its payload (send `{}` when there is nothing to say) and an ack callback. The ack is:
+
+```json
+{ "ok": true, "data": <result or null> }
+{ "ok": false, "error": "You cannot move right now", "code": "bad_state" }
+```
+
+`error` is a human-readable message you can show as-is. `code` is optional and machine-readable (for example `not_found`, `bad_state`, `full`, `not_host`).
+
+## Client → server events
+
+| Event | Payload | Ack `data` | Who |
+| --- | --- | --- | --- |
+| `room:create` | `{ "gameId": "farming", "name": "Udith" }` | `JoinResponse` | anyone |
+| `room:join` | `{ "code": "DAZD", "name": "Ann" }` | `JoinResponse` | anyone |
+| `room:resume` | `{ "code": "DAZD", "token": "k0tp…" }` | `JoinResponse` | a player who reconnects |
+| `room:leave` | `{}` | `null` | in a room |
+| `room:ready` | `{ "ready": true }` | `null` | in lobby |
+| `room:config` | `{ "config": { "seasons": 8 } }` (partial patch) | `null` | host, in lobby |
+| `room:addBot` | `{}` | `null` | host, in lobby |
+| `room:kick` | `{ "playerId": "p3ciy3" }` | `null` | host |
+| `room:start` | `{}` | `null` | host, everyone ready |
+| `room:skip` | `{}` | `null` | host, ends the current phase now |
+| `room:rematch` | `{}` | `null` | host, after the game ends |
+| `game:move` | `{ "move": <game-specific> }` | `null` | when `phase.canAct` |
+| `game:vote` | `{ "option": "…" }` | `null` | in a `vote` phase |
+| `chat:send` | `{ "text": "rice is going to crash" }` | `null` | when `phase.chat` (or in lobby) |
+
+`JoinResponse`:
+
+```json
+{ "code": "DAZD", "playerId": "p1jv18", "token": "k0tp7blmlm6mexca" }
+```
+
+Save `code` and `token` on the device (for example `PlayerPrefs`). After any reconnect, send `room:resume` with them to take your seat back. If resume fails, forget them and go back to the home screen.
+
+## Server → client events
+
+| Event | Payload |
+| --- | --- |
+| `room:state` | `RoomSnapshot`, filtered for the receiving player |
+
+`RoomSnapshot`:
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `code` | string | 4-letter room code |
+| `gameId`, `gameTitle` | string | `"farming"`, `"Market Crash"` |
+| `status` | `"lobby" \| "playing" \| "finished"` | |
+| `hostId` | string \| null | |
+| `you` | string \| null | your player id |
+| `serverTime` | number (ms since epoch) | use `serverTime - localNow` as a clock offset for countdowns |
+| `minPlayers`, `maxPlayers` | number | |
+| `config` | object | game config, for Market Crash see below |
+| `players` | `PlayerSummary[]` | |
+| `phase` | `PhaseSummary \| null` | null in the lobby |
+| `game` | object \| null | the game's own view, for Market Crash a `FarmingView` |
+| `result` | `GameResult \| null` | set when the game ends |
+| `chat` | `ChatMessage[]` | recent messages, oldest first |
+
+`PlayerSummary`: `id`, `name`, `isBot`, `isHost`, `ready`, `connected`, `autopilot` (left mid-game, a bot plays for them), `submitted` (has acted this phase, never reveals what).
+
+`PhaseSummary`: `seq` (increments every phase), `id` (game-specific, such as `"plant"`), `kind` (`secret`, `vote`, `timed`, `end`), `label` (show it as the phase title), `startedAt`, `deadline` (ms, or null), `chat` (chat open), `options` (vote options), `canAct` (you should act now), `yourMove`, `yourVote` (what you already sent, so you can show it back after a reconnect).
+
+`GameResult`: `ranking` (`[{ "playerId", "score" }]`, best first), `winners` (player ids), `summary`.
+
+`ChatMessage`: `id`, `at`, `playerId` (null for system lines), `name`, `text`, `system`.
+
+## Market Crash (`gameId: "farming"`)
+
+### Config (`room:config`)
+
+| Key | Default | Range |
+| --- | --- | --- |
+| `seasons` | 10 | 3 to 20 |
+| `talkSeconds` | 20 | 0 to 120 (0 skips talk) |
+| `plantSeconds` | 40 | 10 to 180 |
+| `harvestSeconds` | 15 | 5 to 60 |
+
+### Phases
+
+Each season runs `talk` (timed, chat open) → `plant` (secret, send a move) → `harvest` (timed, results shown). After the last season the phase is `end`.
+
+### Move (`game:move` in the `plant` phase)
+
+```json
+{ "move": { "plant": { "carrot": 2, "rice": 1 }, "buyLand": 0 } }
+```
+
+- `plant`: plots per crop. Crop ids: `beans`, `carrot`, `rice`, `tomato`, `chili`, `pumpkin`. Whole numbers, total at most your `plots`.
+- `buyLand`: extra plots to buy now, ready next season. A farm has at most `maxPlots` plots.
+- Total seed cost plus land cost must be at most your `money`. The server re-checks everything and rejects bad moves through the ack.
+- You can send a new move to replace the old one until the phase ends.
+
+### `game` view (`FarmingView`)
+
+```json
+{
+  "season": 1, "seasons": 10, "stage": "plant",
+  "crops": [{ "id": "carrot", "name": "Carrot", "emoji": "🥕", "seedCost": 10, "basePrice": 24 }],
+  "forecast": { "kind": "export", "crop": "rice", "title": "…", "description": "…", "priceFactor": 1.5 },
+  "standings": [{ "playerId": "p1", "name": "Udith", "money": 100, "plots": 3, "netWorth": 160 }],
+  "history": [ HarvestReport, … ],
+  "me": { "money": 100, "plots": 3, "landPrice": 70, "maxPlots": 12, "landValue": 20 }
+}
+```
+
+- `stage`: `talk`, `plant`, `harvest` or `end`.
+- `forecast.kind`: `festival`, `export`, `drought`, `pests`, `bumper`, `calm`, `storm`. `crop` is missing when it affects every crop. `priceFactor` and `yieldFactor` are optional multipliers.
+- `history`: most recent harvest first. A `HarvestReport` is `{ season, prices: { cropId: int }, supply: { cropId: int }, forecast, surprise (event or null), farmers: [{ playerId, plant, landBought, seedCost, landCost, revenue, profit, grant }] }`. Everyone's plantings become public at harvest, which is how bluffs get caught.
+- `me` is null for spectators.
+
+All money and plot numbers are whole numbers. Event factors are decimals.

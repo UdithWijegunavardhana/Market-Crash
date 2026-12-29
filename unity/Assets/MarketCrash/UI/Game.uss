@@ -1,0 +1,224 @@
+.game {
+    padding: 16px;
+}
+
+.header {
+    padding: 12px 16px 12px 24px;
+    border-radius: 28px;
+}
+
+.header-button {
+    margin-left: 12px;
+    padding: 0 20px;
+    font-size: 26px;
+}
+
+.phase {
+    font-size: 32px;
+    -unity-font-style: bold;
+    color: var(--color-text);
+}
+
+.stats {
+    font-size: 26px;
+    color: var(--color-text-muted);
+}
+
+.timer {
+    font-size: 56px;
+    -unity-font-style: bold;
+    color: var(--color-accent);
+    -unity-text-align: middle-right;
+    min-width: 80px;
+}
+
+.forecast {
+    align-self: flex-start;
+    flex-shrink: 0;
+    margin-top: 8px;
+    padding: 8px 20px;
+    border-radius: 20px;
+    background-color: var(--color-sheet);
+}
+
+.forecast-text {
+    font-size: 26px;
+    color: var(--color-text);
+    white-space: normal;
+}
+
+.game-sheet {
+    padding: 16px;
+    border-radius: 28px;
+}
+
+.chat-list {
+    height: 200px;
+}
+
+.harvest-list {
+    height: 560px;
+    margin-top: 12px;
+}
+
+.tiles {
+    flex-direction: row;
+    justify-content: space-between;
+}
+
+.tile {
+    width: 16%;
+    align-items: center;
+    padding: 10px 0;
+    border-width: 4px;
+    border-color: transparent;
+    border-radius: 20px;
+    background-color: var(--color-surface);
+}
+
+.tile--picked {
+    border-color: var(--color-accent);
+}
+
+.tile .avatar {
+    width: 64px;
+    height: 64px;
+    margin: 0;
+    font-size: 32px;
+}
+
+.tile-title {
+    font-size: 24px;
+    -unity-font-style: bold;
+    color: var(--color-text);
+}
+
+.tile-caption {
+    font-size: 24px;
+    color: var(--color-text-muted);
+}
+
+.tile-number {
+    font-size: 36px;
+    -unity-font-style: bold;
+    color: var(--color-text);
+}
+
+.tile-change {
+    font-size: 24px;
+    -unity-font-style: bold;
+}
+
+.tile-count {
+    position: absolute;
+    top: 4px;
+    right: 8px;
+    min-width: 40px;
+    padding: 2px 8px;
+    border-radius: 20px;
+    font-size: 24px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    color: var(--color-accent-text);
+    background-color: var(--color-accent);
+}
+
+.seed-hint {
+    font-size: 28px;
+    color: var(--color-text);
+    -unity-text-align: middle-center;
+    white-space: normal;
+    margin-bottom: 10px;
+}
+
+.land {
+    margin-right: 16px;
+}
+
+.land-caption {
+    margin-right: 12px;
+    font-size: 26px;
+    color: var(--color-text);
+}
+
+.land .stepper-button {
+    width: 72px;
+    height: 72px;
+}
+
+.land .stepper-value {
+    width: 52px;
+    font-size: 34px;
+}
+
+.lock-button {
+    flex-grow: 1;
+    flex-basis: 0;
+    height: 88px;
+    margin-bottom: 0;
+}
+
+.standings {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+}
+
+.chat-bubble {
+    align-self: flex-start;
+    max-width: 85%;
+    background-color: var(--color-surface);
+    border-radius: 20px;
+    padding: 14px 22px;
+    margin-bottom: 10px;
+}
+
+.chat-bubble--mine {
+    align-self: flex-end;
+    background-color: var(--color-surface-raised);
+}
+
+.chat-name {
+    font-size: 24px;
+    color: var(--color-accent);
+}
+
+.chat-text {
+    font-size: 32px;
+    color: var(--color-text);
+    white-space: normal;
+}
+
+.chat-system {
+    font-size: 26px;
+    color: var(--color-text-muted);
+    -unity-text-align: middle-center;
+    margin-bottom: 10px;
+    white-space: normal;
+}
+
+.chat-field {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin-right: 16px;
+}
+
+.chat-field .unity-base-text-field__input {
+    background-color: var(--color-surface);
+}
+
+.send-button {
+    width: 200px;
+}
+
+.profit {
+    flex-grow: 1;
+    font-size: 52px;
+    -unity-font-style: bold;
+    color: var(--color-text);
+}
+
+.surprise {
+    margin-bottom: 8px;
+    white-space: normal;
+}

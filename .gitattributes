@@ -1,0 +1,10 @@
+* text=auto eol=lf
+
+*.fbx binary
+*.png binary
+*.ttf binary
+
+*.unity text merge=unityyamlmerge
+*.prefab text merge=unityyamlmerge
+*.asset text merge=unityyamlmerge
+*.mat text merge=unityyamlmerge

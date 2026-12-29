@@ -1,0 +1,31 @@
+{
+  "name": "@party/server",
+  "version": "0.1.0",
+  "private": true,
+  "description": "NestJS game server. Hosts the party engine over Socket.IO.",
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/main.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --test test/*.test.cjs"
+  },
+  "dependencies": {
+    "@nestjs/common": "^12.7.0",
+    "@nestjs/core": "^12.7.0",
+    "@nestjs/platform-express": "^12.7.0",
+    "@nestjs/platform-socket.io": "^12.7.0",
+    "@nestjs/websockets": "^12.7.0",
+    "@party/engine": "workspace:*",
+    "@party/farming": "workspace:*",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
+    "socket.io": "^4.8.4"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "socket.io-client": "^4.8.4",
+    "typescript": "~5.9.3",
+    "@party/client": "workspace:*"
+  }
+}

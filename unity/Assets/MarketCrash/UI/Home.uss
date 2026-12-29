@@ -1,0 +1,17 @@
+.home-divider {
+    margin: 16px 0 0 0;
+}
+
+.code-field {
+    flex-grow: 1;
+    margin-right: 16px;
+}
+
+.code-field .unity-base-text-field__input {
+    -unity-text-align: middle-center;
+    letter-spacing: 8px;
+}
+
+.join-button {
+    width: 220px;
+}

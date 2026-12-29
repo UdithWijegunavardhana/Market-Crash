@@ -1,0 +1,20 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Style src="Home.uss" />
+    <ui:VisualElement class="screen" picking-mode="Ignore">
+        <ui:Label text="Market Crash" class="title title--world" picking-mode="Ignore" />
+        <ui:Label text="Plant smart. Outwit the market." class="subtitle subtitle--world" picking-mode="Ignore" />
+        <ui:VisualElement class="fill" picking-mode="Ignore" />
+        <ui:VisualElement class="sheet">
+            <ui:TextField name="name-field" label="Your name" max-length="20" class="field" />
+            <ui:Button name="host-button" text="Host a new game" class="button button--primary" />
+            <ui:Label text="or join with a room code" class="muted home-divider" />
+            <ui:VisualElement class="row">
+                <ui:TextField name="code-field" max-length="4" class="field code-field" />
+                <ui:Button name="join-button" text="Join" class="button join-button" />
+            </ui:VisualElement>
+            <ui:Label name="error-label" class="error hidden" />
+            <ui:TextField name="server-field" label="Server" is-delayed="true" class="field" />
+            <ui:Label name="connection-label" class="muted hint" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>
