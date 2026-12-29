@@ -1,0 +1,21 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "rootDir": "..",
+    "baseUrl": ".",
+    "paths": {
+      "@party/engine": [
+        "../engine/src/index.ts"
+      ],
+      "@party/farming": [
+        "../farming/src/index.ts"
+      ]
+    }
+  },
+  "include": [
+    "src",
+    "test",
+    "../engine/src/globals.d.ts"
+  ]
+}

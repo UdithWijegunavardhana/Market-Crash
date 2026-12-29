@@ -35,6 +35,9 @@ importers:
       '@party/farming':
         specifier: workspace:*
         version: link:../../packages/farming
+      '@party/village':
+        specifier: workspace:*
+        version: link:../../packages/village
       reflect-metadata:
         specifier: ^0.2.2
         version: 0.2.2
@@ -85,6 +88,22 @@ importers:
       '@party/engine':
         specifier: workspace:*
         version: link:../engine
+    devDependencies:
+      typescript:
+        specifier: ~5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@22.20.8)(vite@8.4.4(@types/node@22.20.8)(terser@5.51.4)(yaml@2.9.1))
+
+  packages/village:
+    dependencies:
+      '@party/engine':
+        specifier: workspace:*
+        version: link:../engine
+      '@party/farming':
+        specifier: workspace:*
+        version: link:../farming
     devDependencies:
       typescript:
         specifier: ~5.9.3

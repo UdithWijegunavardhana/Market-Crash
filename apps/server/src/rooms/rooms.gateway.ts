@@ -8,6 +8,7 @@ import {
 } from '@nestjs/websockets';
 import { type Ack, Events, type JoinResponse, type Room, RoomError } from '@party/engine';
 import type { Socket } from 'socket.io';
+import { answer } from '../answer';
 import { RoomsService } from './rooms.service';
 
 type Body = Record<string, unknown> | undefined;
@@ -28,7 +29,7 @@ export class RoomsGateway implements OnGatewayDisconnect {
 
   @SubscribeMessage(Events.Create)
   create(@ConnectedSocket() socket: Socket, @MessageBody() body: Body): Ack<JoinResponse> {
-    return this.run(() => {
+    return answer(() => {
       const { room, player } = this.rooms.manager.create(body?.gameId, body?.name);
       this.rooms.attach(socket, room, player.id);
       this.log.log(`room ${room.code} created (${room.game.id})`);
@@ -38,7 +39,7 @@ export class RoomsGateway implements OnGatewayDisconnect {
 
   @SubscribeMessage(Events.Join)
   join(@ConnectedSocket() socket: Socket, @MessageBody() body: Body): Ack<JoinResponse> {
-    return this.run(() => {
+    return answer(() => {
       const { room, player } = this.rooms.manager.join(body?.code, body?.name);
       this.rooms.attach(socket, room, player.id);
       return { code: room.code, playerId: player.id, token: player.token };
@@ -47,7 +48,7 @@ export class RoomsGateway implements OnGatewayDisconnect {
 
   @SubscribeMessage(Events.Resume)
   resume(@ConnectedSocket() socket: Socket, @MessageBody() body: Body): Ack<JoinResponse> {
-    return this.run(() => {
+    return answer(() => {
       const { room, player } = this.rooms.manager.resume(body?.code, body?.token);
       this.rooms.attach(socket, room, player.id);
       return { code: room.code, playerId: player.id, token: player.token };
@@ -113,21 +114,11 @@ export class RoomsGateway implements OnGatewayDisconnect {
   }
 
   private inRoom(socket: Socket, fn: (room: Room, playerId: string) => void): Ack {
-    return this.run(() => {
+    return answer(() => {
       const seat = this.rooms.seatOf(socket);
       if (!seat) throw new RoomError('not_found', 'Join a room first');
       fn(this.rooms.manager.get(seat.code), seat.playerId);
       return null;
     });
-  }
-
-  private run<T>(fn: () => T): Ack<T> {
-    try {
-      return { ok: true, data: fn() };
-    } catch (e) {
-      if (e instanceof RoomError) return { ok: false, error: e.message, code: e.code };
-      this.log.error(e);
-      return { ok: false, error: 'Something went wrong' };
-    }
   }
 }

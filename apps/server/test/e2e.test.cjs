@@ -1,5 +1,6 @@
 // End-to-end: real NestJS server, real Socket.IO clients, a full short game with a server bot,
 // a mid-game disconnect + resume, chat, and secrecy checks. Run `pnpm build` first.
+process.env.VILLAGE_DB = ':memory:';
 require('reflect-metadata');
 const test = require('node:test');
 const assert = require('node:assert');
