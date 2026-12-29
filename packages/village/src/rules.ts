@@ -1,10 +1,11 @@
 import { cleanName, RoomError } from '@party/engine';
 import { cropById, CROPS, type CropId, landPrice, MAX_PLOTS, START_MONEY, START_PLOTS } from '@party/farming';
+import { ripeAt } from './weather';
 
 export const MAX_FARMS = 8;
-const MINUTE_MS = 60_000;
+export const MINUTE_MS = 60_000;
 
-/** How long each crop takes from seed to harvest. Slow crops earn more per visit, quick ones more per hour. */
+/** How long each crop takes from seed to harvest in ordinary weather. Slow crops earn more per visit, quick ones more per hour. */
 export const GROW_MINUTES: Record<CropId, number> = {
   beans: 5,
   carrot: 15,
@@ -53,7 +54,7 @@ export function addFarm(village: Village, farmId: string, rawName: unknown): Vil
   return { ...village, farms: [...village.farms, farm] };
 }
 
-/** @param speed Crops grow this many times faster. For testing. */
+/** @param speed Time in the village, weather included, runs this many times faster. For testing. */
 export function plant(village: Village, farmId: string, plot: unknown, crop: unknown, now: number, speed = 1): Village {
   return updateFarm(village, farmId, (farm) => {
     const index = ownedPlot(farm, plot);
@@ -61,7 +62,7 @@ export function plant(village: Village, farmId: string, plot: unknown, crop: unk
     if (!seed) throw new RoomError('bad_request', 'Unknown crop');
     if (farm.plots[index]) throw new RoomError('bad_move', 'Something is already growing there');
     if (farm.coins < seed.seedCost) throw new RoomError('bad_move', `Not enough coins for ${seed.name}`);
-    const readyAt = now + Math.round((GROW_MINUTES[seed.id] * MINUTE_MS) / speed);
+    const readyAt = ripeAt(village.id, seed.id, GROW_MINUTES[seed.id] * MINUTE_MS, now, speed);
     return {
       ...farm,
       coins: farm.coins - seed.seedCost,

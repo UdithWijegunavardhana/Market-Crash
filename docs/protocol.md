@@ -106,17 +106,18 @@ Separate from rooms. A village is saved on disk and never ends. The source of tr
 
 `FarmKey` is `{ "code", "farmId", "key" }`. Save it on the device: the server keeps only a hash of `key`, so a lost key cannot be recovered. Village codes have 5 letters and room codes have 4.
 
-After every change the server sends `village:state` with a `VillageSnapshot` to everyone who has the village open:
+After every change, and whenever the weather may change (every hour), the server sends `village:state` with a `VillageSnapshot` to everyone who has the village open:
 
 | Field | Notes |
 | --- | --- |
 | `serverTime` | ms since epoch, for the clock offset |
 | `code`, `you` | village code and your farm id |
 | `maxPlots` | most plots a farm can have |
-| `crops` | `id`, `name`, `seedCost`, `price`, `growMinutes` |
+| `weather` | the next 12 hours as `{ "kind", "from", "until" }`, current spell first. `kind` is `sunny`, `cloudy`, `rain`, `storm` or `heat` |
+| `crops` | `id`, `name`, `seedCost`, `price`, `growMinutes` (ordinary weather), `growMinutesNow` (planted now, with the weather to come), `growth` (speed by kind of weather, 1 is ordinary) |
 | `farms` | `id`, `name`, `online`, `coins`, `plots`, `landPrice` (null at full size) |
 
-A plot is `null` when bare, otherwise `{ "crop", "plantedAt", "readyAt" }` in ms. No event is sent when a crop ripens: compare `readyAt` with the server's clock.
+A plot is `null` when bare, otherwise `{ "crop", "plantedAt", "readyAt" }` in ms. No event is sent when a crop ripens: compare `readyAt` with the server's clock. `readyAt` already includes the weather until then, so it never moves.
 
 ## Market Crash (`gameId: "farming"`)
 

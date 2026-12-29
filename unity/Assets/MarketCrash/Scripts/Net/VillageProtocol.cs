@@ -32,13 +32,26 @@ namespace MarketCrash.Net
         public string Code { get; set; }
         public string You { get; set; }
         public int MaxPlots { get; set; }
+        /// <summary>The weather now and in the next hours, as of ServerTime.</summary>
+        public List<WeatherSpell> Weather { get; set; } = new List<WeatherSpell>();
         public List<VillageCrop> Crops { get; set; } = new List<VillageCrop>();
         public List<VillageFarm> Farms { get; set; } = new List<VillageFarm>();
+
+        /// <summary>The spell going on now, then the ones after it.</summary>
+        public List<WeatherSpell> WeatherFrom(long now) => Weather.Where(spell => spell.Until > now).ToList();
 
         public VillageFarm Mine => Farms.First(farm => farm.Id == You);
 
         /// <summary>Your farm, then the neighbours in the order they settled.</summary>
         public List<VillageFarm> MineFirst => Farms.OrderBy(farm => farm.Id == You ? 0 : 1).ToList();
+    }
+
+    public class WeatherSpell
+    {
+        /// <summary>sunny, cloudy, rain, storm or heat.</summary>
+        public string Kind { get; set; }
+        public long From { get; set; }
+        public long Until { get; set; }
     }
 
     public class VillageCrop
@@ -47,7 +60,12 @@ namespace MarketCrash.Net
         public string Name { get; set; }
         public int SeedCost { get; set; }
         public int Price { get; set; }
+        /// <summary>From seed to harvest in ordinary weather.</summary>
         public int GrowMinutes { get; set; }
+        /// <summary>The same for a seed planted now, in the weather to come.</summary>
+        public int GrowMinutesNow { get; set; }
+        /// <summary>Growing speed by kind of weather, 1 is ordinary.</summary>
+        public Dictionary<string, float> Growth { get; set; } = new Dictionary<string, float>();
     }
 
     public class VillageFarm

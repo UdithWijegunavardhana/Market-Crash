@@ -19,7 +19,7 @@ packages/
   engine/          Room engine: join codes, host, ready check, timed phases, secret moves,
                    voting, chat, bots, reconnects. Pure TypeScript, no network code.
   farming/         Market Crash rules (a game module for the engine). All balance numbers live here.
-  village/         Saved-farm rules: growth times, planting, harvest, land. Pure TypeScript.
+  village/         Saved-farm rules: growth times, planting, harvest, land, weather. Pure TypeScript.
   client/          TypeScript reference client. Used by the server's end-to-end test; handy for bots,
                    load tests or a future web client.
 unity/             Unity 6 (URP) game client. See unity/README.md.
@@ -33,6 +33,7 @@ Where things go:
 | --- | --- |
 | Game rules, prices, events, bots | `packages/farming/src/rules.ts` |
 | Saved farms: growth times, starting coins | `packages/village/src/rules.ts` |
+| Village weather: how often each kind comes, how crops react | `packages/village/src/weather.ts` |
 | Rooms, phases, timers, reconnects | `packages/engine/src` |
 | Socket events | `packages/engine/src/protocol.ts` + `apps/server/src/rooms/rooms.gateway.ts`, then `docs/protocol.md` and `unity/Assets/MarketCrash/Scripts/Net/Protocol.cs` |
 | What players see on screen | `unity/` |
@@ -53,7 +54,7 @@ Check it's up: open `http://localhost:3000/health`.
 | --- | --- | --- |
 | `PORT` | `3000` | Port to listen on |
 | `VILLAGE_DB` | `apps/server/data/village.db` | SQLite file with every saved farm. To back it up, stop the server and copy the `data` folder |
-| `VILLAGE_SPEED` | `1` | Speeds up growth for testing: `VILLAGE_SPEED=100` ripens beans in 3 seconds |
+| `VILLAGE_SPEED` | `1` | Speeds up growth and weather for testing: `VILLAGE_SPEED=100` ripens beans in 3 seconds |
 
 Node prints an "SQLite is an experimental feature" warning at start. It is harmless.
 
@@ -76,9 +77,19 @@ See [unity/README.md](unity/README.md): Unity 6000.7.1f1 with URP, SocketIOUnity
 
 A new farm starts with 100 coins and 3 plots. Seeds cost coins, crops ripen after 5 minutes (beans) to 8 hours (pumpkin), and harvests pay a fixed price per crop. Ripe crops wait for you and never rot. More land costs more each time, up to 12 plots. Up to 8 farms share a village, and friends join with its 5-letter code.
 
+Everyone in a village has the same weather, which can change every hour: sun, clouds, rain, storms and heat. It speeds growth up or slows it down, differently for each crop. Rice loves rain and chili loves heat, so the 12-hour forecast helps you choose. Weather never destroys crops.
+
+| Growing speed | Sunny | Cloudy | Rain | Storm | Heat |
+| --- | --- | --- | --- | --- | --- |
+| Beans, pumpkin | 1 | 1 | 1.25 | 1.25 | 0.75 |
+| Carrot | 1 | 1 | 1.5 | 1 | 0.75 |
+| Rice | 1 | 1 | 2 | 2 | 0.5 |
+| Tomato | 1.25 | 1 | 1 | 0.75 | 1 |
+| Chili | 1 | 1 | 0.75 | 0.75 | 2 |
+
 There are no accounts yet. A farm belongs to the device that made it, through a secret key stored there. Deleting the app's data loses access to the farm.
 
-Still to come, in this order: weather, spending wealth (houses, animals, tools, barns), and a more natural look.
+Still to come, in this order: spending wealth (houses, animals, tools, barns), and a more natural look.
 
 ## How a quick match plays
 

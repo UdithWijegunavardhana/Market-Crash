@@ -20,13 +20,14 @@ namespace MarketCrash.UI
         private Label statsLabel;
         private Label visitLabel;
         private Label hintLabel;
-        private VisualElement header;
+        private VisualElement chips;
         private VisualElement visitRow;
         private VisualElement sheet;
         private VisualElement ownTools;
         private Button landButton;
         private Button harvestButton;
         private SeedTiles seeds;
+        private WeatherChip weather;
         private float nextRefresh;
         private string message;
         private float messageUntil;
@@ -42,7 +43,7 @@ namespace MarketCrash.UI
 
         protected override void Bind()
         {
-            header = Root.Q(className: "header");
+            chips = Root.Q("chips");
             sheet = Root.Q(className: "sheet");
             titleLabel = Root.Q<Label>("title-label");
             statsLabel = Root.Q<Label>("stats-label");
@@ -53,6 +54,7 @@ namespace MarketCrash.UI
             landButton = Root.Q<Button>("land-button");
             harvestButton = Root.Q<Button>("harvest-button");
             seeds = new SeedTiles(Root.Q("seed-list"), () => Say(null));
+            weather = new WeatherChip(Root.Q("weather-chip"));
 
             landButton.clicked += () => Act(Client.BuyLand());
             harvestButton.clicked += () => Act(Client.HarvestPlots(RipePlots()));
@@ -66,7 +68,7 @@ namespace MarketCrash.UI
         public bool TryGetFreeArea(out Vector2 area)
         {
             area = default;
-            return IsShown && UiElements.TryGetGap(visitRow.ClassListContains("hidden") ? header : visitRow, sheet, out area);
+            return IsShown && UiElements.TryGetGap(chips, sheet, out area);
         }
 
         /// <summary>One of your plots was tapped in the 3D world.</summary>
@@ -83,7 +85,9 @@ namespace MarketCrash.UI
         protected override void Render(RoomSnapshot room)
         {
             Visiting = Mathf.Min(Visiting, Village.Farms.Count - 1);
-            seeds.Build(Village.Crops.Select(crop => (crop.Id, crop.Name, UiText.Duration(crop.GrowMinutes * 60))));
+            seeds.Build(Village.Crops.Select(crop => (crop.Id, crop.Name, UiText.Duration(crop.GrowMinutesNow * 60))));
+            foreach (var crop in Village.Crops.Where(crop => crop.GrowMinutesNow != crop.GrowMinutes))
+                seeds.ToneCaption(crop.Id, crop.GrowMinutesNow < crop.GrowMinutes);
             Refresh();
         }
 
@@ -99,6 +103,7 @@ namespace MarketCrash.UI
             var farm = Village.MineFirst[Visiting];
             titleLabel.text = $"Village {Village.Code}";
             statsLabel.text = $"{farm.Coins} coins | {farm.Plots.Count}/{Village.MaxPlots} plots | {UiText.Plural(Village.Farms.Count, "farm")}";
+            weather.Show(Village.WeatherFrom(Client.ServerNowMs), Client.ServerNowMs);
             visitRow.EnableInClassList("hidden", Village.Farms.Count < 2);
             visitLabel.text = Visiting == 0 ? "Your farm" : $"{UiText.Plain(farm.Name)}'s farm";
             ownTools.EnableInClassList("hidden", Visiting != 0);
@@ -115,7 +120,14 @@ namespace MarketCrash.UI
         private string SeedHint()
         {
             var seed = CropOf(seeds.PickedId);
-            return $"{seed.Name}: costs {seed.SeedCost}, sells for {seed.Price}. Tap a bare plot.";
+            return $"{seed.Name}: costs {seed.SeedCost}, sells for {seed.Price}. {Taste(seed)}";
+        }
+
+        private static string Taste(VillageCrop seed)
+        {
+            var likes = seed.Growth.Where(growth => growth.Value > 1f).Select(growth => growth.Key).ToList();
+            var dislikes = seed.Growth.Where(growth => growth.Value < 1f).Select(growth => growth.Key).ToList();
+            return $"Likes {string.Join(" and ", likes)}, not {string.Join(" or ", dislikes)}.";
         }
 
         private string NextHarvest(VillageFarm farm)

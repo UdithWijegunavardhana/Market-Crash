@@ -1,10 +1,11 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { RoomError } from '@party/engine';
 import {
   addFarm,
   buyLand,
   type FarmKey,
   harvest,
+  msToNextSpell,
   newVillage,
   plant,
   snapshotFor,
@@ -18,17 +19,30 @@ import { type FarmOwner, VillageStore } from './village.store';
 // No I, O, 0 or 1 so codes are easy to read out loud. One letter longer than room codes, so clients can tell them apart.
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 const CODE_LENGTH = 5;
+/** Timers may fire a moment early, so the new spell has surely begun. */
+const WEATHER_MARGIN_MS = 50;
 
 const hash = (key: string) => createHash('sha256').update(key).digest('hex');
 
 /** Applies the village rules, saves every change at once and shows it to everyone looking at that village. */
 @Injectable()
-export class VillageService {
-  /** Crops grow this many times faster. For testing. */
+export class VillageService implements OnModuleInit, OnModuleDestroy {
+  /** Time in the village runs this many times faster. For testing. */
   private readonly speed = Math.max(1, Number(process.env.VILLAGE_SPEED) || 1);
   private readonly viewers = new Map<string, Set<Socket>>();
+  private weatherTimer?: NodeJS.Timeout;
 
   constructor(private readonly store: VillageStore) {}
+
+  onModuleInit() {
+    this.awaitWeather();
+  }
+
+  /** The store closes too, so players dropped by the shutdown must not trigger another broadcast. */
+  onModuleDestroy() {
+    clearTimeout(this.weatherTimer);
+    this.viewers.clear();
+  }
 
   found(socket: Socket, name: unknown): FarmKey {
     return this.settle(socket, newVillage(randomUUID(), this.newCode(), Date.now()), name);
@@ -68,6 +82,14 @@ export class VillageService {
     this.change(socket, buyLand);
   }
 
+  /** Sends everyone a fresh forecast whenever the weather may change. */
+  private awaitWeather() {
+    this.weatherTimer = setTimeout(() => {
+      for (const villageId of this.viewers.keys()) this.broadcast(villageId);
+      this.awaitWeather();
+    }, msToNextSpell(Date.now(), this.speed) + WEATHER_MARGIN_MS);
+  }
+
   private settle(socket: Socket, village: Village, name: unknown): FarmKey {
     const farmId = randomUUID();
     const key = randomBytes(32).toString('base64url');
@@ -98,7 +120,7 @@ export class VillageService {
     const online = new Set(viewers.flatMap((viewer) => ownerOf(viewer)?.farmId ?? []));
     for (const viewer of viewers) {
       const owner = ownerOf(viewer);
-      if (owner) viewer.emit(VillageEvents.State, snapshotFor(village, owner.farmId, online, Date.now()));
+      if (owner) viewer.emit(VillageEvents.State, snapshotFor(village, owner.farmId, online, Date.now(), this.speed));
     }
   }
 
