@@ -34,7 +34,7 @@ namespace MarketCrash.UI
         {
             this.planChanged = planChanged;
             seedHint = root.Q<Label>("seed-hint");
-            seeds = new PickTiles(root.Q("crop-list"), "crop--", Refresh);
+            seeds = new PickTiles(root.Q("crop-list"), Refresh);
             landCaption = root.Q<Label>("land-caption");
             lockButton = root.Q<Button>("lock-button");
             landStepper = new Stepper(step => Change(() => plan.ChangeLand(step)));

@@ -10,21 +10,18 @@ namespace MarketCrash.UI
     {
         private readonly Dictionary<string, VisualElement> tiles = new Dictionary<string, VisualElement>();
         private readonly VisualElement row;
-        private readonly string colorPrefix;
         private readonly Action picked;
 
-        /// <param name="colorPrefix">With an id behind it, the class that colors a tile's token.</param>
         /// <param name="picked">Called after the player picks another tile.</param>
-        public PickTiles(VisualElement row, string colorPrefix, Action picked)
+        public PickTiles(VisualElement row, Action picked)
         {
             this.row = row;
-            this.colorPrefix = colorPrefix;
             this.picked = picked;
         }
 
         public string PickedId { get; private set; }
 
-        /// <summary>Rebuilds the row, keeping the picked tile if it is still there.</summary>
+        /// <summary>Rebuilds the row, with the icon of each id, keeping the picked tile if it is still there.</summary>
         public void Build(IEnumerable<(string id, string name, string caption)> options)
         {
             row.Clear();
@@ -32,7 +29,7 @@ namespace MarketCrash.UI
             foreach (var (id, name, caption) in options)
             {
                 var tile = UiElements.Box("tile");
-                tile.Add(UiElements.Token(name, colorPrefix + id));
+                tile.Add(UiElements.Icon(id));
                 tile.Add(UiElements.Text(name, "tile-title"));
                 tile.Add(UiElements.Text(caption, "tile-caption"));
                 tile.Add(UiElements.Text("", "tile-count", "hidden"));

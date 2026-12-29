@@ -71,7 +71,7 @@ namespace MarketCrash.EditorTools
             return mill;
         }
 
-        private static GameObject Barn(Transform parent, int level, float scale)
+        public static GameObject Barn(Transform parent, int level, float scale)
         {
             var barn = Group(parent, $"Barn {level}", new Vector3(2.45f, 0f, -5.5f));
             barn.localScale = Vector3.one * scale;

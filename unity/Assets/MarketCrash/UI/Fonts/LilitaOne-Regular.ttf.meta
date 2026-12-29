@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: 70e4f352e7cca4bb7a893a80b3e29b74
+guid: 145bb11c5252e40c5908189b4230aa5a
 TrueTypeFontImporter:
   externalObjects: {}
   serializedVersion: 4
@@ -9,7 +9,7 @@ TrueTypeFontImporter:
   characterPadding: 1
   includeFontData: 1
   fontNames:
-  - Lato
+  - Lilita One
   fallbackFontReferences: []
   customCharacters: 
   fontRenderingMode: 0

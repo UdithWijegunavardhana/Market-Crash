@@ -1,18 +1,23 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
     <ui:Style src="Lobby.uss" />
     <ui:VisualElement class="screen" picking-mode="Ignore">
-        <ui:VisualElement class="card row">
-            <ui:VisualElement class="fill">
-                <ui:Label name="game-title" class="muted" />
-                <ui:Label name="room-code" class="room-code" />
+        <ui:VisualElement class="row" picking-mode="Ignore">
+            <ui:Button name="leave-button" class="button button--stop button--round">
+                <ui:VisualElement class="icon icon--back" picking-mode="Ignore" />
+            </ui:Button>
+            <ui:VisualElement class="fill" picking-mode="Ignore">
+                <ui:VisualElement class="sheet room-sign">
+                    <ui:Label name="game-title" class="muted" />
+                    <ui:Label name="room-code" class="room-code" />
+                </ui:VisualElement>
             </ui:VisualElement>
-            <ui:Button name="copy-button" text="Copy" class="button button--small" />
+            <ui:Button name="copy-button" text="Copy" class="button button--sky button--small" />
         </ui:VisualElement>
         <ui:VisualElement class="fill" picking-mode="Ignore" />
         <ui:VisualElement class="sheet">
             <ui:Label name="players-heading" class="section-heading" />
-            <ui:ScrollView name="player-list" class="player-list" />
-            <ui:VisualElement name="seasons-row" class="list-row hidden">
+            <ui:VisualElement name="player-list" class="player-list" />
+            <ui:VisualElement name="seasons-row" class="list-row seasons hidden">
                 <ui:Label text="Seasons" class="row-text row-title" />
             </ui:VisualElement>
             <ui:Label name="hint-label" class="muted hint" />
@@ -20,9 +25,8 @@
             <ui:Button name="ready-button" class="button hidden" />
             <ui:VisualElement class="row">
                 <ui:Button name="add-bot-button" text="Add bot" class="button half half--first hidden" />
-                <ui:Button name="start-button" text="Start game" class="button button--primary half hidden" />
+                <ui:Button name="start-button" text="Start game" class="button button--go half hidden" />
             </ui:VisualElement>
-            <ui:Button name="leave-button" text="Leave room" class="button" />
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

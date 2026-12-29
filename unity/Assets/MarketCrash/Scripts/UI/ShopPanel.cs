@@ -19,7 +19,7 @@ namespace MarketCrash.UI
         /// <param name="picked">Called after another tile is picked.</param>
         public ShopPanel(VisualElement root, Action<Task> act, Action picked)
         {
-            tiles = new PickTiles(root.Q("shop-list"), "shop--", picked);
+            tiles = new PickTiles(root.Q("shop-list"), picked);
             buyButton = root.Q<Button>("buy-button");
             sellButton = root.Q<Button>("sell-button");
             buyButton.clicked += () => act(Buy());

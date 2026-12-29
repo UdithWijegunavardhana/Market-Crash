@@ -1,23 +1,37 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
     <ui:Style src="Game.uss" />
     <ui:VisualElement class="screen game" picking-mode="Ignore">
-        <ui:VisualElement class="card header row">
-            <ui:VisualElement class="row-text">
-                <ui:Label name="title-label" class="phase" />
-                <ui:Label name="stats-label" class="stats" />
+        <ui:VisualElement class="row" picking-mode="Ignore">
+            <ui:VisualElement class="pill">
+                <ui:VisualElement class="icon icon--coin" />
+                <ui:Label name="coins-label" class="pill-text" />
             </ui:VisualElement>
-            <ui:Button name="copy-button" text="Copy code" class="button button--small header-button" />
-            <ui:Button name="home-button" text="Home" class="button button--small header-button" />
+            <ui:VisualElement class="pill">
+                <ui:VisualElement class="icon icon--land" />
+                <ui:Label name="plots-label" class="pill-text" />
+            </ui:VisualElement>
+            <ui:VisualElement class="fill" picking-mode="Ignore" />
+            <ui:Button name="copy-button" class="button button--sky button--round">
+                <ui:VisualElement class="icon icon--friends" picking-mode="Ignore" />
+            </ui:Button>
+            <ui:Button name="home-button" class="button button--stop button--round">
+                <ui:VisualElement class="icon icon--back" picking-mode="Ignore" />
+            </ui:Button>
         </ui:VisualElement>
         <ui:VisualElement name="chips" class="chips" picking-mode="Ignore">
-            <ui:VisualElement name="weather-chip" class="forecast weather-chip hidden">
-                <ui:Label name="weather-label" class="forecast-text" />
-                <ui:Label name="forecast-label" class="forecast forecast-text weather-ahead hidden" />
+            <ui:VisualElement name="weather-chip" class="pill weather-chip hidden">
+                <ui:VisualElement name="weather-icon" class="icon" />
+                <ui:Label name="weather-label" class="weather-text" />
+                <ui:VisualElement name="forecast" class="weather-ahead hidden" />
             </ui:VisualElement>
-            <ui:VisualElement name="visit-row" class="forecast row hidden">
-                <ui:Button name="previous-button" text="&lt;" class="button button--small visit-button" />
+            <ui:VisualElement name="visit-row" class="pill visit-row hidden">
+                <ui:Button name="previous-button" class="button button--round visit-button">
+                    <ui:VisualElement class="icon icon--back" picking-mode="Ignore" />
+                </ui:Button>
                 <ui:Label name="visit-label" class="visit-label" />
-                <ui:Button name="next-button" text="&gt;" class="button button--small visit-button" />
+                <ui:Button name="next-button" class="button button--round visit-button">
+                    <ui:VisualElement class="icon icon--next" picking-mode="Ignore" />
+                </ui:Button>
             </ui:VisualElement>
         </ui:VisualElement>
 
@@ -28,14 +42,16 @@
             <ui:VisualElement name="own-tools">
                 <ui:VisualElement name="seed-list" class="tiles" />
                 <ui:VisualElement name="shop-list" class="tiles tiles--seven" />
-                <ui:VisualElement class="row">
-                    <ui:Button name="shop-button" class="button shop-button" />
+                <ui:VisualElement class="row actions">
+                    <ui:Button name="shop-button" class="button shop-button shop-button--icon">
+                        <ui:VisualElement name="shop-icon" class="icon" picking-mode="Ignore" />
+                    </ui:Button>
                     <ui:VisualElement name="seed-row" class="row fill">
-                        <ui:Button name="harvest-button" class="button button--primary lock-button" />
+                        <ui:Button name="harvest-button" class="button button--go lock-button" />
                     </ui:VisualElement>
                     <ui:VisualElement name="shop-row" class="row fill">
-                        <ui:Button name="sell-button" class="button shop-button hidden" />
-                        <ui:Button name="buy-button" class="button button--primary lock-button" />
+                        <ui:Button name="sell-button" class="button button--stop shop-button hidden" />
+                        <ui:Button name="buy-button" class="button button--go lock-button" />
                     </ui:VisualElement>
                 </ui:VisualElement>
             </ui:VisualElement>

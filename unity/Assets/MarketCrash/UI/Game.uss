@@ -2,43 +2,22 @@
     padding: 16px;
 }
 
-.header {
-    padding: 12px 16px 12px 24px;
-    border-radius: 28px;
-}
-
-.header-button {
-    margin-left: 12px;
-    padding: 0 20px;
-    font-size: 26px;
+.banner {
+    align-self: flex-start;
+    flex-shrink: 0;
+    max-width: 100%;
+    margin-top: 10px;
+    padding: 6px 24px 8px 24px;
+    border-width: 4px;
+    border-color: var(--color-panel-edge);
+    border-radius: 30px;
+    background-color: var(--color-panel);
 }
 
 .phase {
-    font-size: 32px;
-    -unity-font-style: bold;
+    -unity-font-definition: url("Fonts/LilitaOne-Regular.ttf");
+    font-size: 34px;
     color: var(--color-text);
-}
-
-.stats {
-    font-size: 26px;
-    color: var(--color-text-muted);
-}
-
-.timer {
-    font-size: 56px;
-    -unity-font-style: bold;
-    color: var(--color-accent);
-    -unity-text-align: middle-right;
-    min-width: 80px;
-}
-
-.forecast {
-    align-self: flex-start;
-    flex-shrink: 0;
-    margin-top: 8px;
-    padding: 8px 20px;
-    border-radius: 20px;
-    background-color: var(--color-sheet);
 }
 
 .forecast-text {
@@ -47,9 +26,12 @@
     white-space: normal;
 }
 
+.timer {
+    min-width: 50px;
+}
+
 .game-sheet {
-    padding: 16px;
-    border-radius: 28px;
+    padding: 14px;
 }
 
 .chat-list {
@@ -69,31 +51,37 @@
 .tile {
     width: 16%;
     align-items: center;
-    padding: 10px 0;
-    border-width: 4px;
-    border-color: transparent;
-    border-radius: 20px;
-    background-color: var(--color-surface);
+    padding: 6px 0;
+    border-width: 5px;
+    border-color: var(--color-inset-edge);
+    border-radius: 28px;
+    background-color: var(--color-inset);
+    transition-property: translate, scale;
+    transition-duration: 120ms;
+}
+
+.tile:active {
+    scale: 0.94;
 }
 
 .tile--picked {
-    border-color: var(--color-accent);
+    translate: 0 -10px;
+    border-color: var(--color-sun);
+    background-color: var(--color-field);
 }
 
-.tile .avatar {
-    width: 64px;
-    height: 64px;
-    margin: 0;
-    font-size: 32px;
+.tile .icon {
+    width: 100px;
+    height: 100px;
 }
 
 .tile-title {
-    font-size: 24px;
-    -unity-font-style: bold;
+    font-size: 25px;
     color: var(--color-text);
 }
 
 .tile-caption {
+    margin-top: -6px;
     font-size: 24px;
     color: var(--color-text-muted);
 }
@@ -107,122 +95,125 @@
 }
 
 .tile-number {
-    font-size: 36px;
-    -unity-font-style: bold;
+    -unity-font-definition: url("Fonts/LilitaOne-Regular.ttf");
+    font-size: 40px;
     color: var(--color-text);
 }
 
 .tile-change {
+    margin-top: -6px;
     font-size: 24px;
-    -unity-font-style: bold;
 }
 
 .tile-count {
     position: absolute;
-    top: 4px;
-    right: 8px;
-    min-width: 40px;
-    padding: 2px 8px;
-    border-radius: 20px;
-    font-size: 24px;
-    -unity-font-style: bold;
+    top: -10px;
+    right: -8px;
+    min-width: 46px;
+    padding: 1px 10px;
+    border-width: 4px;
+    border-color: var(--color-panel);
+    border-radius: 24px;
+    background-color: var(--color-stop);
+    -unity-font-definition: url("Fonts/LilitaOne-Regular.ttf");
+    font-size: 26px;
+    color: var(--color-text-light);
     -unity-text-align: middle-center;
-    color: var(--color-accent-text);
-    background-color: var(--color-accent);
 }
 
 .seed-hint {
+    margin: 0 8px 18px 8px;
     font-size: 28px;
     color: var(--color-text);
     -unity-text-align: middle-center;
     white-space: normal;
-    margin-bottom: 10px;
 }
 
 .land {
-    margin-right: 16px;
+    margin-right: 14px;
 }
 
 .land-caption {
-    margin-right: 12px;
+    margin-right: 10px;
     font-size: 26px;
     color: var(--color-text);
 }
 
 .land .stepper-button {
     width: 72px;
-    height: 72px;
+    height: 76px;
 }
 
 .land .stepper-value {
     width: 52px;
-    font-size: 34px;
+}
+
+.actions {
+    margin-top: 10px;
 }
 
 .lock-button {
     flex-grow: 1;
     flex-basis: 0;
-    height: 88px;
-    margin-bottom: 0;
+    height: 104px;
+    margin: 0;
 }
 
 .standings {
     flex-direction: row;
     flex-wrap: wrap;
-    margin-bottom: 8px;
 }
 
 .chat-bubble {
     align-self: flex-start;
     max-width: 85%;
-    background-color: var(--color-surface);
-    border-radius: 20px;
-    padding: 14px 22px;
-    margin-bottom: 10px;
+    margin-bottom: 8px;
+    padding: 8px 22px 12px 22px;
+    border-radius: 28px;
+    background-color: var(--color-inset);
 }
 
 .chat-bubble--mine {
     align-self: flex-end;
-    background-color: var(--color-surface-raised);
+    background-color: var(--color-field);
 }
 
 .chat-name {
     font-size: 24px;
-    color: var(--color-accent);
+    color: var(--color-stop);
 }
 
 .chat-text {
+    margin-top: -6px;
     font-size: 32px;
     color: var(--color-text);
     white-space: normal;
 }
 
 .chat-system {
+    margin-bottom: 8px;
     font-size: 26px;
     color: var(--color-text-muted);
     -unity-text-align: middle-center;
-    margin-bottom: 10px;
     white-space: normal;
 }
 
 .chat-field {
     flex-grow: 1;
     flex-shrink: 1;
-    margin-right: 16px;
-}
-
-.chat-field .unity-base-text-field__input {
-    background-color: var(--color-surface);
+    margin-right: 14px;
 }
 
 .send-button {
     width: 200px;
+    height: 92px;
 }
 
 .profit {
     flex-grow: 1;
-    font-size: 52px;
-    -unity-font-style: bold;
+    margin-left: 8px;
+    -unity-font-definition: url("Fonts/LilitaOne-Regular.ttf");
+    font-size: 60px;
     color: var(--color-text);
 }
 
@@ -234,68 +225,76 @@
 .chips {
     flex-direction: row;
     justify-content: space-between;
+    margin-top: 10px;
 }
 
 .weather-chip {
-    height: 80px;
-    justify-content: center;
+    margin: 0;
+}
+
+.weather-text {
+    font-size: 28px;
+    color: var(--color-text);
 }
 
 .weather-ahead {
     position: absolute;
-    top: 80px;
-    left: 0;
+    top: 84px;
+    left: -4px;
+    padding: 12px 28px 12px 16px;
+    border-width: 4px;
+    border-color: var(--color-panel-edge);
+    border-radius: 30px;
+    background-color: var(--color-panel);
 }
 
-.visit-button {
-    width: 72px;
-    height: 64px;
+.weather-row {
+    height: 60px;
+}
+
+.visit-row {
+    margin: 0;
     padding: 0;
 }
 
+.visit-button {
+    width: 68px;
+    height: 68px;
+    margin: 0;
+    border-bottom-width: 7px;
+    border-radius: 34px;
+}
+
+.visit-button .icon {
+    width: 36px;
+    height: 36px;
+    margin: 0;
+}
+
 .visit-label {
-    min-width: 260px;
-    padding: 0 16px;
+    min-width: 230px;
+    padding: 0 12px;
     font-size: 28px;
-    -unity-font-style: bold;
     color: var(--color-text);
     -unity-text-align: middle-center;
 }
 
 .shop-button {
-    width: 200px;
-    height: 88px;
-    margin: 8px 16px 0 0;
+    width: 236px;
+    height: 104px;
+    margin: 0 14px 0 0;
+}
+
+.shop-button--icon {
+    padding: 0 26px 0 16px;
+    -unity-text-align: middle-right;
 }
 
 .tiles--seven .tile {
     width: 13.8%;
 }
 
-.shop--land {
-    background-color: var(--color-shop-land);
-}
-
-.shop--house {
-    background-color: var(--color-shop-house);
-}
-
-.shop--tools {
-    background-color: var(--color-shop-tools);
-}
-
-.shop--barn {
-    background-color: var(--color-shop-barn);
-}
-
-.shop--hen {
-    background-color: var(--color-shop-hen);
-}
-
-.shop--sheep {
-    background-color: var(--color-shop-sheep);
-}
-
-.shop--cow {
-    background-color: var(--color-shop-cow);
+.tiles--seven .tile .icon {
+    width: 92px;
+    height: 92px;
 }

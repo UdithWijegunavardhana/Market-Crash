@@ -17,8 +17,8 @@ namespace MarketCrash.UI
         private const float RefreshSeconds = 0.5f;
         private const float MessageSeconds = 4f;
 
-        private Label titleLabel;
-        private Label statsLabel;
+        private Label coinsLabel;
+        private Label plotsLabel;
         private Label visitLabel;
         private Label hintLabel;
         private VisualElement chips;
@@ -28,6 +28,7 @@ namespace MarketCrash.UI
         private VisualElement[] seedParts;
         private VisualElement[] shopParts;
         private Button shopButton;
+        private VisualElement shopIcon;
         private Button harvestButton;
         private PickTiles seeds;
         private ShopPanel shop;
@@ -50,8 +51,8 @@ namespace MarketCrash.UI
         {
             chips = Root.Q("chips");
             sheet = Root.Q(className: "sheet");
-            titleLabel = Root.Q<Label>("title-label");
-            statsLabel = Root.Q<Label>("stats-label");
+            coinsLabel = Root.Q<Label>("coins-label");
+            plotsLabel = Root.Q<Label>("plots-label");
             visitRow = Root.Q("visit-row");
             visitLabel = Root.Q<Label>("visit-label");
             hintLabel = Root.Q<Label>("hint-label");
@@ -59,8 +60,9 @@ namespace MarketCrash.UI
             seedParts = new[] { Root.Q("seed-list"), Root.Q("seed-row") };
             shopParts = new[] { Root.Q("shop-list"), Root.Q("shop-row") };
             shopButton = Root.Q<Button>("shop-button");
+            shopIcon = Root.Q("shop-icon");
             harvestButton = Root.Q<Button>("harvest-button");
-            seeds = new PickTiles(Root.Q("seed-list"), "crop--", () => Say(null));
+            seeds = new PickTiles(Root.Q("seed-list"), () => Say(null));
             shop = new ShopPanel(Root, Act, () => Say(null));
             weather = new WeatherChip(Root.Q("weather-chip"));
 
@@ -119,8 +121,8 @@ namespace MarketCrash.UI
         private void Refresh()
         {
             var farm = Village.MineFirst[Visiting];
-            titleLabel.text = $"Village {Village.Code}";
-            statsLabel.text = $"{farm.Coins} coins | {farm.Plots.Count}/{Village.MaxPlots} plots | {UiText.Plural(Village.Farms.Count, "farm")}";
+            coinsLabel.text = farm.Coins.ToString();
+            plotsLabel.text = $"{farm.Plots.Count}/{Village.MaxPlots}";
             weather.Show(Village.WeatherFrom(Client.ServerNowMs), Client.ServerNowMs);
             visitRow.EnableInClassList("hidden", Village.Farms.Count < 2);
             visitLabel.text = Visiting == 0 ? "Your farm" : $"{UiText.Plain(farm.Name)}'s farm";
@@ -128,6 +130,7 @@ namespace MarketCrash.UI
             foreach (var part in seedParts) part.EnableInClassList("hidden", shopping);
             foreach (var part in shopParts) part.EnableInClassList("hidden", !shopping);
             shopButton.text = shopping ? "Seeds" : "Shop";
+            UiElements.SetIcon(shopIcon, shopping ? "seeds" : "shop");
             shop.Refresh();
             hintLabel.text = message != null && Time.time < messageUntil ? message : Visiting != 0 ? NextHarvest(farm) : shopping ? shop.Hint : SeedHint();
 
@@ -196,7 +199,7 @@ namespace MarketCrash.UI
         private void CopyCode()
         {
             GUIUtility.systemCopyBuffer = Village.Code;
-            Say($"Copied {Village.Code}. Friends can join with it.");
+            Say($"Copied your village code {Village.Code}. Friends can join with it.");
         }
 
         private void Act(Task action)

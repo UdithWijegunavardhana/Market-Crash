@@ -1,0 +1,124 @@
+.icon {
+    width: 72px;
+    height: 72px;
+    flex-shrink: 0;
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
+}
+
+.icon--back {
+    background-image: url("Icons/back.png");
+}
+
+.icon--barn {
+    background-image: url("Icons/barn.png");
+}
+
+.icon--basket {
+    background-image: url("Icons/basket.png");
+}
+
+.icon--beans {
+    background-image: url("Icons/beans.png");
+}
+
+.icon--carrot {
+    background-image: url("Icons/carrot.png");
+}
+
+.icon--chili {
+    background-image: url("Icons/chili.png");
+}
+
+.icon--clock {
+    background-image: url("Icons/clock.png");
+}
+
+.icon--close {
+    background-image: url("Icons/close.png");
+}
+
+.icon--cloudy {
+    background-image: url("Icons/cloudy.png");
+}
+
+.icon--coin {
+    background-image: url("Icons/coin.png");
+}
+
+.icon--cow {
+    background-image: url("Icons/cow.png");
+}
+
+.icon--friends {
+    background-image: url("Icons/friends.png");
+}
+
+.icon--heat {
+    background-image: url("Icons/heat.png");
+}
+
+.icon--hen {
+    background-image: url("Icons/hen.png");
+}
+
+.icon--house {
+    background-image: url("Icons/house.png");
+}
+
+.icon--land {
+    background-image: url("Icons/land.png");
+}
+
+.icon--next {
+    background-image: url("Icons/next.png");
+}
+
+.icon--pumpkin {
+    background-image: url("Icons/pumpkin.png");
+}
+
+.icon--rain {
+    background-image: url("Icons/rain.png");
+}
+
+.icon--rice {
+    background-image: url("Icons/rice.png");
+}
+
+.icon--seeds {
+    background-image: url("Icons/seeds.png");
+}
+
+.icon--settings {
+    background-image: url("Icons/settings.png");
+}
+
+.icon--sheep {
+    background-image: url("Icons/sheep.png");
+}
+
+.icon--shop {
+    background-image: url("Icons/shop.png");
+}
+
+.icon--storm {
+    background-image: url("Icons/storm.png");
+}
+
+.icon--sunny {
+    background-image: url("Icons/sunny.png");
+}
+
+.icon--tomato {
+    background-image: url("Icons/tomato.png");
+}
+
+.icon--tools {
+    background-image: url("Icons/tools.png");
+}
+
+.icon--trophy {
+    background-image: url("Icons/trophy.png");
+}

@@ -17,7 +17,7 @@ namespace MarketCrash.UI
         private Label roomCode;
         private Label playersHeading;
         private Label hintLabel;
-        private ScrollView playerList;
+        private VisualElement playerList;
         private VisualElement seasonsRow;
         private Stepper seasonsStepper;
         private Button copyButton;
@@ -35,7 +35,7 @@ namespace MarketCrash.UI
             roomCode = Root.Q<Label>("room-code");
             playersHeading = Root.Q<Label>("players-heading");
             hintLabel = Root.Q<Label>("hint-label");
-            playerList = Root.Q<ScrollView>("player-list");
+            playerList = Root.Q("player-list");
             seasonsRow = Root.Q("seasons-row");
             copyButton = Root.Q<Button>("copy-button");
             readyButton = Root.Q<Button>("ready-button");
@@ -59,7 +59,7 @@ namespace MarketCrash.UI
             playersHeading.text = $"Players {room.Players.Count}/{room.MaxPlayers}";
 
             playerList.Clear();
-            foreach (var player in room.Players) playerList.Add(BuildRow(player, room));
+            foreach (var player in room.Players) playerList.Add(BuildTile(player, room.Players.IndexOf(player), room));
 
             RenderControls(room, FindMe(room));
         }
@@ -68,7 +68,7 @@ namespace MarketCrash.UI
         {
             var ready = me != null && me.Ready;
             readyButton.EnableInClassList("hidden", room.IsHost || me == null);
-            readyButton.EnableInClassList("button--primary", !ready);
+            readyButton.EnableInClassList("button--go", !ready);
             readyButton.text = ready ? "Not ready" : "I'm ready";
 
             addBotButton.EnableInClassList("hidden", !room.IsHost);
@@ -84,25 +84,21 @@ namespace MarketCrash.UI
             else hintLabel.text = ready ? "Waiting for the host to start" : "Tap I'm ready when you are set";
         }
 
-        private VisualElement BuildRow(PlayerSummary player, RoomSnapshot room)
+        private VisualElement BuildTile(PlayerSummary player, int seat, RoomSnapshot room)
         {
             var playerName = UiText.Plain(player.Name);
-            var row = UiElements.Box("list-row");
-            row.Add(UiElements.Text(UiText.Initial(playerName), "avatar"));
-            row.Add(UiElements.Text(player.Id == room.You ? $"{playerName} (you)" : playerName, "row-text", "row-title"));
-            if (player.IsBot) row.Add(UiElements.Text("BOT", "chip"));
-
             var (status, modifier) = StatusOf(player);
-            row.Add(UiElements.Text(status, "status", modifier));
+            var tile = UiElements.Box("player");
+            tile.Add(UiElements.Avatar(playerName, seat));
+            tile.Add(UiElements.Text(player.Id == room.You ? "You" : playerName, "player-name"));
+            tile.Add(UiElements.Text(player.IsBot ? "Bot" : status, "status", "player-status", modifier));
+            if (!room.IsHost || player.Id == room.You) return tile;
 
-            if (room.IsHost && player.Id != room.You)
-            {
-                var remove = new Button(() => Run(Client.Kick(player.Id))) { text = "Remove" };
-                remove.AddToClassList("button");
-                remove.AddToClassList("button--small");
-                row.Add(remove);
-            }
-            return row;
+            var remove = new Button(() => Run(Client.Kick(player.Id)));
+            foreach (var style in new[] { "button", "button--stop", "button--round", "remove-button" }) remove.AddToClassList(style);
+            remove.Add(UiElements.Icon("close"));
+            tile.Add(remove);
+            return tile;
         }
 
         private static (string text, string modifier) StatusOf(PlayerSummary player)
