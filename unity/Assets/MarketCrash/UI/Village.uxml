@@ -9,10 +9,16 @@
             <ui:Button name="copy-button" text="Copy code" class="button button--small header-button" />
             <ui:Button name="home-button" text="Home" class="button button--small header-button" />
         </ui:VisualElement>
-        <ui:VisualElement name="visit-row" class="forecast row hidden">
-            <ui:Button name="previous-button" text="&lt;" class="button button--small visit-button" />
-            <ui:Label name="visit-label" class="visit-label" />
-            <ui:Button name="next-button" text="&gt;" class="button button--small visit-button" />
+        <ui:VisualElement name="chips" class="chips" picking-mode="Ignore">
+            <ui:VisualElement name="weather-chip" class="forecast weather-chip hidden">
+                <ui:Label name="weather-label" class="forecast-text" />
+                <ui:Label name="forecast-label" class="forecast forecast-text weather-ahead hidden" />
+            </ui:VisualElement>
+            <ui:VisualElement name="visit-row" class="forecast row hidden">
+                <ui:Button name="previous-button" text="&lt;" class="button button--small visit-button" />
+                <ui:Label name="visit-label" class="visit-label" />
+                <ui:Button name="next-button" text="&gt;" class="button button--small visit-button" />
+            </ui:VisualElement>
         </ui:VisualElement>
 
         <ui:VisualElement class="fill" picking-mode="Ignore" />

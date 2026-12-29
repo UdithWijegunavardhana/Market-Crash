@@ -98,6 +98,14 @@
     color: var(--color-text-muted);
 }
 
+.tile-caption--good {
+    color: var(--color-positive);
+}
+
+.tile-caption--bad {
+    color: var(--color-danger);
+}
+
 .tile-number {
     font-size: 36px;
     -unity-font-style: bold;
@@ -221,6 +229,22 @@
 .surprise {
     margin-bottom: 8px;
     white-space: normal;
+}
+
+.chips {
+    flex-direction: row;
+    justify-content: space-between;
+}
+
+.weather-chip {
+    height: 80px;
+    justify-content: center;
+}
+
+.weather-ahead {
+    position: absolute;
+    top: 80px;
+    left: 0;
 }
 
 .visit-button {

@@ -20,12 +20,14 @@ unity/
           RoomScreen.cs        Base class: shows, hides and redraws a screen from RoomSnapshot
           HomeScreen.cs, LobbyScreen.cs, GameScreen.cs, ResultsScreen.cs
           VillageScreen.cs     The saved farm: plant, harvest, buy land, visit neighbours
+          WeatherChip.cs       Weather now and next, with a forecast that opens on tap
           SeedTiles.cs         Seed picker shared by VillageScreen and PlantPanel
           UiWarmUp.cs          Works around a Unity startup race that scrambled the UI
           TalkPanel.cs, PlantPanel.cs, HarvestPanel.cs   One per stage, inside GameScreen
         World/
           WorldDirector.cs     Turns each RoomSnapshot into a scene: farmers, crops, camera, time of day
           VillageDirector.cs   Does the same for each VillageSnapshot
+          Weather.cs           Light, rain and lightning for each kind of weather
           Village.cs, Farm.cs, PlotView.cs, Farmer.cs, CropCatalog.cs
           WorldTaps.cs         Tap a plot to plant the picked seed, tap a farmer to say hello
           CameraGestures.cs    Drag to rotate, pinch or scroll to zoom, twist to turn
@@ -33,7 +35,7 @@ unity/
       UI/                    UI Toolkit layouts (.uxml), styles (.uss) and PanelSettings
       Editor/
         ProjectSetup.cs      "Market Crash" menu: scene setup, Mac and Android builds
-        VillageBuilder.cs    Builds the World object (PrefabFactory, MeshFactory and ArtImport help it)
+        VillageBuilder.cs    Builds the World object (PrefabFactory, MeshFactory, WeatherBuilder and ArtImport help it)
       Art/                   Model packs (see Art/CREDITS.md) and Generated/ meshes and materials
       Prefabs/               Crops and farmers, made by PrefabFactory
   README.md

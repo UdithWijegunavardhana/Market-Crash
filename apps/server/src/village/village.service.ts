@@ -38,8 +38,10 @@ export class VillageService implements OnModuleInit, OnModuleDestroy {
     this.awaitWeather();
   }
 
+  /** The store closes too, so players dropped by the shutdown must not trigger another broadcast. */
   onModuleDestroy() {
     clearTimeout(this.weatherTimer);
+    this.viewers.clear();
   }
 
   found(socket: Socket, name: unknown): FarmKey {

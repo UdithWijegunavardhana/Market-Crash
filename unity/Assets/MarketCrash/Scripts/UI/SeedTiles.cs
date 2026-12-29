@@ -44,6 +44,10 @@ namespace MarketCrash.UI
             Pick(PickedId != null && tiles.ContainsKey(PickedId) ? PickedId : tiles.Keys.First());
         }
 
+        /// <summary>Colors a seed's caption as good or bad news.</summary>
+        public void ToneCaption(string id, bool good) =>
+            tiles[id].Q<Label>(className: "tile-caption").AddToClassList(good ? "tile-caption--good" : "tile-caption--bad");
+
         /// <summary>Badge on a seed. Zero hides it.</summary>
         public void SetCount(string id, int count)
         {

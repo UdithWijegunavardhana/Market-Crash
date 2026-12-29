@@ -28,6 +28,9 @@ namespace MarketCrash.UI
             return minutes % 60 == 0 ? $"{minutes / 60} h" : $"{minutes / 60} h {minutes % 60} min";
         }
 
+        /// <summary>First letter in upper case.</summary>
+        public static string Title(string text) => Initial(text) + text.Substring(1);
+
         public static string JoinOr(IReadOnlyCollection<string> parts, string fallback) =>
             parts.Count > 0 ? string.Join(", ", parts) : fallback;
     }

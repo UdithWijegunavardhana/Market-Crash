@@ -21,6 +21,7 @@ namespace MarketCrash.World
         [SerializeField] private Village village;
         [SerializeField] private CameraRig rig;
         [SerializeField] private Daylight daylight;
+        [SerializeField] private Weather weather;
         [SerializeField] private NameTags tags;
         [SerializeField] private VillageScreen screen;
         [Tooltip("Relative to a farm: its forward axis points to the square.")]
@@ -31,11 +32,12 @@ namespace MarketCrash.World
 
         private bool IsOpen => client.Room == null && client.Village != null;
 
-        public void Configure(Village worldVillage, CameraRig cameraRig, Daylight light, NameTags nameTags, VillageScreen villageScreen, CameraRig.Shot farm)
+        public void Configure(Village worldVillage, CameraRig cameraRig, Daylight light, Weather sky, NameTags nameTags, VillageScreen villageScreen, CameraRig.Shot farm)
         {
             village = worldVillage;
             rig = cameraRig;
             daylight = light;
+            weather = sky;
             tags = nameTags;
             screen = villageScreen;
             farmShot = farm;
@@ -66,12 +68,16 @@ namespace MarketCrash.World
             rig.Frame(village.Farms[screen.Visiting].ToWorld(farmShot));
             if (Time.time < nextRefresh) return;
             nextRefresh = Time.time + RefreshSeconds;
-            ShowGrowth();
+            ShowNow();
         }
 
         private void Render()
         {
-            if (!IsOpen) return;
+            if (!IsOpen)
+            {
+                weather.Show(null, Vector3.zero);
+                return;
+            }
             var state = client.Village;
             var gone = village.SetPlayers(state.Farms.Select(farm => new PlayerSummary { Id = farm.Id, Name = farm.Name }).ToList(), state.You);
             foreach (var id in gone) tags.Remove(id);
@@ -89,14 +95,15 @@ namespace MarketCrash.World
                 resident.Farmer.GoTo(resident.Farm.FarmerPosition, resident.Farm.Facing, farm.Online ? Farmer.Mood.Work : Farmer.Mood.Idle);
                 tags.Set(farm.Id, resident.Farmer, UiText.Plain(farm.Name), farm.Online ? "" : "Away", "status--waiting");
             }
-            ShowGrowth();
+            ShowNow();
         }
 
-        private void ShowGrowth()
+        private void ShowNow()
         {
-            var hour = DateTime.Now.Hour;
-            daylight.Set(hour < NoonHour ? daylight.Morning : hour < SunsetHour ? daylight.Noon : daylight.Sunset);
             var now = client.ServerNowMs;
+            weather.Show(client.Village.WeatherFrom(now).FirstOrDefault()?.Kind, village.Farms[screen.Visiting].transform.position);
+            var hour = DateTime.Now.Hour;
+            daylight.Set(weather.Under(hour < NoonHour ? daylight.Morning : hour < SunsetHour ? daylight.Noon : daylight.Sunset));
             var farms = client.Village.MineFirst;
             foreach (var resident in village.Residents)
                 resident.Farm.Show(farms[resident.Index].Plots.Select(planting => (planting?.Crop, GrowthOf(planting, now))).ToList());

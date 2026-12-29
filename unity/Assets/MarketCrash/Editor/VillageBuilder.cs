@@ -229,7 +229,7 @@ namespace MarketCrash.EditorTools
             SetUpGrading(world);
 
             var farmShot = Shot(new Vector3(0f, 0f, 0.3f), new Vector3(0f, 0.82f, 1f), 9f, height: 4.8f);
-            director.AddComponent<VillageDirector>().Configure(village, rig, daylight, tags, document.GetComponent<VillageScreen>(), farmShot);
+            director.AddComponent<VillageDirector>().Configure(village, rig, daylight, WeatherBuilder.Build(world), tags, document.GetComponent<VillageScreen>(), farmShot);
             director.AddComponent<WorldDirector>().Configure(village, rig, daylight, tags, document.GetComponent<GameScreen>(), crops,
                 home: Shot(new Vector3(0f, 1f, 0f), new Vector3(0f, 0.5f, -1f), 25f, 0.1f),
                 square: Shot(new Vector3(0f, 0.9f, -3.2f), new Vector3(0f, 0.36f, -1f), 5.4f, 0.14f),
