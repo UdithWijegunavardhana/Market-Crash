@@ -1,10 +1,10 @@
 import { landPrice, MAX_PLOTS } from '@party/farming';
-import { VILLAGE_CROPS, type VillageCropDef, type VillageCropId } from './crops';
+import { CRATES, VILLAGE_CROPS, type VillageCropDef, type VillageCropId } from './crops';
 import { type AnimalDef, type AnimalKind, ANIMALS, type Estate, estateOf, growTime, refundOf, salePrice, storeRoom, type UpgradeDef, type UpgradeId, UPGRADES } from './estate';
 import { xpFor } from './level';
 import { cratePrices } from './market';
 import type { Order } from './orders';
-import { farmIn, farmLevel, MINUTE_MS, ordersOf, type Planting, type Store, storeOf, type Village, type VillageFarm } from './rules';
+import { farmIn, farmLevel, MINUTE_MS, ordersOf, type Planting, seedCost, type Store, storeOf, type Village, type VillageFarm, xpOf } from './rules';
 import { forecast, growthOf, ripeAt, type WeatherKind, type WeatherSpell } from './weather';
 
 /** Client to server unless noted. Every client message is answered with an Ack, like the room events. */
@@ -47,6 +47,7 @@ export interface VillageSnapshot {
     name: string;
     /** Farmer level that may plant it. */
     level: number;
+    /** For you, now: the cheapest seed never costs more than you have. */
     seedCost: number;
     /** What you get for the next crate, with the bonus of your house. */
     price: number;
@@ -54,6 +55,8 @@ export interface VillageSnapshot {
     usualPrice: number;
     /** What you get for all crates in your store, sold at once. */
     storeWorth: number;
+    /** Crates per harvest on fresh soil. */
+    crates: number;
     /** How often one planting can be harvested, and the time between harvests in ordinary weather. */
     pickings: number;
     regrowMinutes: number;
@@ -129,7 +132,7 @@ export function snapshotFor(village: Village, farmId: string, online: ReadonlySe
 }
 
 function cropFor(village: Village, farm: VillageFarm, crop: VillageCropDef, now: number, speed: number): VillageSnapshot['crops'][number] {
-  const { id, name, level, seedCost, pickings } = crop;
+  const { id, name, level, pickings } = crop;
   const estate = estateOf(farm);
   const growMs = growTime(estate, crop.growMinutes * MINUTE_MS);
   const have = storeOf(farm)[id] ?? 0;
@@ -138,10 +141,11 @@ function cropFor(village: Village, farm: VillageFarm, crop: VillageCropDef, now:
     id,
     name,
     level,
-    seedCost,
+    seedCost: seedCost(farm, crop),
     price: prices[0],
     usualPrice: Math.round(salePrice(estate, crop.price)),
     storeWorth: have === 0 ? 0 : prices.reduce((sum, price) => sum + price, 0),
+    crates: CRATES,
     pickings,
     regrowMinutes: Math.ceil(growTime(estate, crop.regrowMinutes)),
     growMinutes: Math.ceil(growMs / MINUTE_MS),
@@ -154,7 +158,7 @@ function ownSide(farm: VillageFarm): VillageSnapshot['own'] {
   const level = farmLevel(farm);
   return {
     coins: farm.coins,
-    xp: farm.xp ?? 0,
+    xp: xpOf(farm),
     levelXp: xpFor(level),
     nextLevelXp: xpFor(level + 1),
     store: storeOf(farm),

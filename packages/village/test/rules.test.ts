@@ -14,7 +14,7 @@ const growOnce = (village: Village, crop: string, plot = 0) => harvest(plant(vil
 
 describe('village farms', () => {
   it('starts with coins and bare plots', () => {
-    expect(farmOf(start())).toEqual({ id: 'f1', name: 'Udith', coins: 100, plots: [null, null, null] });
+    expect(farmOf(start())).toEqual({ id: 'f1', name: 'Udith', coins: 100, plots: [null, null, null], xp: 0 });
   });
 
   it('takes at most 8 farms', () => {
@@ -79,10 +79,22 @@ describe('village farms', () => {
   });
 
   it('still understands farms saved before there were stores, soil and levels', () => {
-    const old = having(start(), { plots: [{ crop: 'pumpkin', plantedAt: NOW, readyAt: NOW }, null] });
+    const old = having(start(), { xp: undefined, plots: [{ crop: 'pumpkin', plantedAt: NOW, readyAt: NOW }, null] });
     const gathered = farmOf(harvest(old, 'f1', [0], NOW));
     expect(gathered).toMatchObject({ store: { pumpkin: 4 }, xp: 160, plots: [null, null] });
     expect(snapshotFor(old, 'f1', new Set(), NOW).own).toMatchObject({ xp: 0, store: {}, soil: [null, null] });
+  });
+
+  it('lets farms from before there were levels grow what their land shows they can', () => {
+    const old = having(start(), { xp: undefined, coins: 500, plots: Array(12).fill(null) });
+    expect(farmOf(plant(old, 'f1', 0, 'pumpkin', NOW)).coins).toBe(464);
+  });
+
+  it('never leaves a farmer without a seed', () => {
+    const broke = withCoins(start(), 3);
+    expect(farmOf(plant(broke, 'f1', 0, 'beans', NOW)).coins).toBe(0);
+    expect(snapshotFor(broke, 'f1', new Set(), NOW).crops[0].seedCost).toBe(3);
+    expect(() => plant(broke, 'f1', 0, 'carrot', NOW)).toThrow(/Not enough coins/);
   });
 
   it('keeps the crops, coins and store of a farm from its neighbours', () => {

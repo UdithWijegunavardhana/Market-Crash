@@ -121,7 +121,7 @@ After every change, and whenever prices or weather may change (every 10 minutes)
 | `code`, `you` | village code and your farm id |
 | `maxPlots` | most plots a farm can have |
 | `weather` | the next 12 hours as `{ "kind", "from", "until" }`, current spell first. `kind` is `sunny`, `cloudy`, `rain`, `storm` or `heat` |
-| `crops` | `id`, `name`, `level` (to plant it), `seedCost`, `price` (for your next crate, with the bonus of your house), `usualPrice` (on an ordinary day), `storeWorth` (all you have stored, sold at once), `pickings` (harvests per planting), `regrowMinutes` (between them), `growMinutes` (ordinary weather, with your tools), `growMinutesNow` (planted now, with the weather to come), `growth` (speed by kind of weather, 1 is ordinary) |
+| `crops` | `id`, `name`, `level` (to plant it), `seedCost` (for you, now: beans never cost more than your coins), `price` (for your next crate, with the bonus of your house), `usualPrice` (on an ordinary day), `storeWorth` (all you have stored, sold at once), `crates` (per harvest on fresh soil), `pickings` (harvests per planting), `regrowMinutes` (between them), `growMinutes` (ordinary weather, with your tools), `growMinutesNow` (planted now, with the weather to come), `growth` (speed by kind of weather, 1 is ordinary) |
 | `own` | what only you see: `coins`, `xp`, `levelXp` and `nextLevelXp` (where your level begins and ends), `store` (crates by crop), `storeRoom`, `soil` (last crop of each plot), `orders` |
 | `farms` | `id`, `name`, `online`, `level`, `plots`, `landPrice` (null at full size), `estate` |
 | `shop` | `upgrades`: `id`, `name`, `levels` (`name`, `price`, `perk`). `animals`: `kind`, `name`, `price`, `refund`, `product`, `productPrice`, `minutes` |

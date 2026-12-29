@@ -3,7 +3,7 @@ import { isVillageCrop, type VillageCropId, villageCrop } from './crops';
 import { estateOf } from './estate';
 import { cratePrices, withSupply } from './market';
 import { newOrder, NEXT_ORDER_MINUTES, type Order } from './orders';
-import { farmIn, farmLevel, MINUTE_MS, ordersOf, type Store, storeOf, updateFarm, type Village, type VillageFarm } from './rules';
+import { farmIn, farmLevel, MINUTE_MS, ordersOf, type Store, storeOf, updateFarm, type Village, type VillageFarm, xpOf } from './rules';
 
 /** Sells crates from the store at today's price, which falls with every crate. */
 export function sell(village: Village, farmId: string, crop: unknown, crates: unknown, now: number, speed = 1): Village {
@@ -24,7 +24,7 @@ export function deliver(village: Village, farmId: string, rawId: unknown, now: n
       if ((left[crop] ?? 0) < crates) throw new RoomError('bad_move', `${order.customer} wants ${crates} crates of ${villageCrop(crop).name.toLowerCase()}`);
       return without(left, crop, crates);
     }, storeOf(farm));
-    return replaceOrder({ ...farm, coins: farm.coins + order.pays, xp: (farm.xp ?? 0) + order.xp, store }, order, now, speed);
+    return replaceOrder({ ...farm, coins: farm.coins + order.pays, xp: xpOf(farm) + order.xp, store }, order, now, speed);
   });
 }
 

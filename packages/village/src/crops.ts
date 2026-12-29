@@ -39,7 +39,8 @@ export const VILLAGE_CROPS: readonly VillageCropDef[] = [
 
 export const CHEAPEST_SEED = Math.min(...VILLAGE_CROPS.map((crop) => crop.seedCost));
 
-const CRATES = 4;
+/** What a plot of fresh soil gives per harvest. */
+export const CRATES = 4;
 
 /** The plant that puts back what the others take out of the soil. */
 const SOIL_FEEDER: VillageCropId = 'beans';

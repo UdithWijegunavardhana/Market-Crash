@@ -1,15 +1,14 @@
 import { cleanName, RoomError } from '@party/engine';
 import { landPrice, MAX_PLOTS, START_MONEY, START_PLOTS } from '@party/farming';
-import { CHEAPEST_SEED, cratesOf, isVillageCrop, villageCrop, type VillageCropId } from './crops';
+import { CHEAPEST_SEED, CRATES, cratesOf, isVillageCrop, villageCrop, type VillageCropDef, type VillageCropId } from './crops';
 import { type Estate, estateOf, growTime, storeRoom } from './estate';
-import { levelOf } from './level';
+import { levelOf, xpFor } from './level';
 import type { Market } from './market';
 import { firstOrders, type Order } from './orders';
 import { ripeAt } from './weather';
 
 export const MAX_FARMS = 8;
 export const MINUTE_MS = 60_000;
-const PLAIN_CRATES = 4;
 
 /** A growing or ripe crop. Times and crates are fixed when planting, so later balance changes never move them. */
 export interface Planting {
@@ -50,7 +49,9 @@ export interface Village {
   market?: Market;
 }
 
-export const farmLevel = (farm: VillageFarm): number => levelOf(farm.xp ?? 0);
+/** Farms from before there was experience start at the level their land shows, so nobody forgets a crop. */
+export const xpOf = (farm: VillageFarm): number => farm.xp ?? xpFor(Math.max(1, farm.plots.length - START_PLOTS + 1));
+export const farmLevel = (farm: VillageFarm): number => levelOf(xpOf(farm));
 export const storeOf = (farm: VillageFarm): Store => farm.store ?? {};
 export const ordersOf = (farm: VillageFarm): Order[] => farm.orders ?? firstOrders(farm.id);
 export const stored = (farm: VillageFarm): number => Object.values(storeOf(farm)).reduce((sum, crates) => sum + crates, 0);
@@ -66,6 +67,7 @@ export function addFarm(village: Village, farmId: string, rawName: unknown): Vil
     name: cleanName(rawName),
     coins: START_MONEY,
     plots: Array.from({ length: START_PLOTS }, () => null),
+    xp: 0,
   };
   return { ...village, farms: [...village.farms, farm] };
 }
@@ -78,14 +80,15 @@ export function plant(village: Village, farmId: string, plot: unknown, crop: unk
     const seed = villageCrop(crop);
     if (farmLevel(farm) < seed.level) throw new RoomError('bad_move', `${seed.name} needs level ${seed.level}`);
     if (farm.plots[index]) throw new RoomError('bad_move', 'Something is already growing there');
-    if (farm.coins < seed.seedCost) throw new RoomError('bad_move', `Not enough coins for ${seed.name}`);
+    const cost = seedCost(farm, seed);
+    if (farm.coins < cost) throw new RoomError('bad_move', `Not enough coins for ${seed.name}`);
     const planting: Planting = {
       crop,
       plantedAt: now,
       readyAt: ripeAt(village.id, crop, growTime(estateOf(farm), seed.growMinutes * MINUTE_MS), now, speed),
       crates: cratesOf(crop, farm.soil?.[index]),
     };
-    return { ...farm, coins: farm.coins - seed.seedCost, plots: farm.plots.map((old, i) => (i === index ? planting : old)) };
+    return { ...farm, coins: farm.coins - cost, plots: farm.plots.map((old, i) => (i === index ? planting : old)) };
   });
 }
 
@@ -102,10 +105,10 @@ export function harvest(village: Village, farmId: string, rawPlots: unknown, now
     const soil = farm.plots.map((_, i) => farm.soil?.[i] ?? null);
     const store = { ...storeOf(farm) };
     let room = storeRoom(estate) - stored(farm);
-    let xp = farm.xp ?? 0;
+    let xp = xpOf(farm);
     let gathered = 0;
     for (const { index, planting } of picked) {
-      const { crop, crates = PLAIN_CRATES } = planting;
+      const { crop, crates = CRATES } = planting;
       if (crates > room) continue;
       room -= crates;
       gathered += crates;
@@ -127,7 +130,7 @@ export function buyLand(village: Village, farmId: string): Village {
   });
 }
 
-/** Pays for something. It always leaves enough for one seed, so nobody can get stuck without coins. */
+/** Pays for something. It always leaves enough for one seed. */
 export function spend(farm: VillageFarm, price: number, what: string): VillageFarm {
   if (farm.coins < price + CHEAPEST_SEED) {
     throw new RoomError('bad_move', `You need ${price + CHEAPEST_SEED} coins: ${price} for ${what} and ${CHEAPEST_SEED} for seed`);
@@ -144,6 +147,11 @@ export function farmIn(village: Village, farmId: string): VillageFarm {
 export function updateFarm(village: Village, farmId: string, change: (farm: VillageFarm) => VillageFarm): Village {
   const changed = change(farmIn(village, farmId));
   return { ...village, farms: village.farms.map((farm) => (farm.id === farmId ? changed : farm)) };
+}
+
+/** The cheapest seed never costs more than a farmer has, so a crash cannot end a farm. */
+export function seedCost(farm: VillageFarm, seed: VillageCropDef): number {
+  return seed.seedCost === CHEAPEST_SEED ? Math.min(seed.seedCost, farm.coins) : seed.seedCost;
 }
 
 function ripe(planting: Planting | null, now: number): Planting {
