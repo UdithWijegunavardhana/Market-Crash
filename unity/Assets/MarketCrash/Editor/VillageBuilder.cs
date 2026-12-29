@@ -56,7 +56,8 @@ namespace MarketCrash.EditorTools
             BuildMovingParts(world);
 
             var village = Group(world, "Village").gameObject.AddComponent<Village>();
-            var farms = Enumerable.Range(0, FarmCount).Select(i => BuildFarm(village.transform, i, crops)).ToArray();
+            var animals = EstateBuilder.BuildAnimals();
+            var farms = Enumerable.Range(0, FarmCount).Select(i => BuildFarm(village.transform, i, crops, animals)).ToArray();
             var (spots, winner) = BuildSpots(village.transform);
             village.Configure(farms, PrefabFactory.BuildFarmers(), PlayerColors, spots, winner);
 
@@ -143,7 +144,7 @@ namespace MarketCrash.EditorTools
             }
         }
 
-        private static Farm BuildFarm(Transform parent, int index, CropCatalog crops)
+        private static Farm BuildFarm(Transform parent, int index, CropCatalog crops, EstateView.AnimalPrefab[] animals)
         {
             var farm = Group(parent, $"Farm {index + 1}");
             farm.SetPositionAndRotation(Around(index) * new Vector3(0f, 0f, -FarmDistance), Around(index));
@@ -167,8 +168,6 @@ namespace MarketCrash.EditorTools
             }
 
             var yard = Group(farm, "Yard");
-            PrefabFactory.Part(yard, "Village/building_home_A_" + Roofs[index % Roofs.Length], new Vector3(-1.5f, 0f, -5.1f), 3.6f);
-            PrefabFactory.Part(yard, "Nature/tree_oak", new Vector3(2.7f, 0f, -5.4f), 2.6f, index * 70f);
             PrefabFactory.Part(yard, "Nature/log_stack", new Vector3(0.9f, 0f, -4.6f), 1.5f, 90f);
             PrefabFactory.Part(yard, "Village/barrel", new Vector3(1.7f, 0f, -4.3f), 2.6f);
             FenceRun(yard, new Vector3(-3.7f, 0f, 2.9f), new Vector3(-3.7f, 0f, -3.5f));
@@ -182,7 +181,7 @@ namespace MarketCrash.EditorTools
             var sign = PrefabFactory.Part(farm, "Nature/sign", new Vector3(0f, 0f, 3f), 2.6f);
 
             var result = farm.gameObject.AddComponent<Farm>();
-            result.Configure(plots.ToArray(), spot, sign);
+            result.Configure(plots.ToArray(), spot, sign, EstateBuilder.Build(farm, Roofs[index % Roofs.Length], index * 70f, animals));
             return result;
         }
 

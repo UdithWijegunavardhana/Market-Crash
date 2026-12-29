@@ -27,9 +27,16 @@
             <ui:Label name="hint-label" class="seed-hint" />
             <ui:VisualElement name="own-tools">
                 <ui:VisualElement name="seed-list" class="tiles" />
+                <ui:VisualElement name="shop-list" class="tiles tiles--seven" />
                 <ui:VisualElement class="row">
-                    <ui:Button name="land-button" class="button land-button" />
-                    <ui:Button name="harvest-button" class="button button--primary lock-button" />
+                    <ui:Button name="shop-button" class="button shop-button" />
+                    <ui:VisualElement name="seed-row" class="row fill">
+                        <ui:Button name="harvest-button" class="button button--primary lock-button" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="shop-row" class="row fill">
+                        <ui:Button name="sell-button" class="button shop-button hidden" />
+                        <ui:Button name="buy-button" class="button button--primary lock-button" />
+                    </ui:VisualElement>
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:Label name="error-label" class="error hidden" />

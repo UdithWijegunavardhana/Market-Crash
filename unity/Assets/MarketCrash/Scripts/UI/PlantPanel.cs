@@ -16,7 +16,7 @@ namespace MarketCrash.UI
         private const int NoPhase = -1;
 
         private readonly PlantPlan plan = new PlantPlan();
-        private readonly SeedTiles seeds;
+        private readonly PickTiles seeds;
         private readonly Label seedHint;
         private readonly Label landCaption;
         private readonly Stepper landStepper;
@@ -34,7 +34,7 @@ namespace MarketCrash.UI
         {
             this.planChanged = planChanged;
             seedHint = root.Q<Label>("seed-hint");
-            seeds = new SeedTiles(root.Q("crop-list"), Refresh);
+            seeds = new PickTiles(root.Q("crop-list"), "crop--", Refresh);
             landCaption = root.Q<Label>("land-caption");
             lockButton = root.Q<Button>("lock-button");
             landStepper = new Stepper(step => Change(() => plan.ChangeLand(step)));

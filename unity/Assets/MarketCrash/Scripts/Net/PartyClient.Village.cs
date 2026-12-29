@@ -54,6 +54,11 @@ namespace MarketCrash.Net
         public Task PlantPlot(int plot, string crop) => Call<object>(VillageEvents.Plant, new { plot, crop });
         public Task HarvestPlots(int[] plots) => Call<object>(VillageEvents.Harvest, new { plots });
         public Task BuyLand() => Call<object>(VillageEvents.BuyLand, new { });
+        public Task Upgrade(string what) => Call<object>(VillageEvents.Upgrade, new { what });
+        public Task BuyAnimal(string kind) => Call<object>(VillageEvents.BuyAnimal, new { kind });
+        public Task SellAnimal(string kind) => Call<object>(VillageEvents.SellAnimal, new { kind });
+        /// <summary>Sells everything your animals have ready.</summary>
+        public Task CollectProducts() => Call<object>(VillageEvents.Collect, new { });
 
         private async Task Settle(string eventName, object payload)
         {

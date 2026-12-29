@@ -23,7 +23,7 @@ namespace MarketCrash.EditorTools
             {
                 Look("cloudy", 0.55f, 0.85f, Rgb(176, 186, 196), 0.45f),
                 Look("rain", 0.3f, 0.7f, Rgb(138, 152, 168), 0.7f, rain: 0.6f),
-                Look("storm", 0.14f, 0.45f, Rgb(88, 100, 122), 0.85f, rain: 1f, lightning: true),
+                Look("storm", 0.22f, 0.55f, Rgb(112, 124, 146), 0.8f, rain: 1f, lightning: true),
                 Look("heat", 1.25f, 1.1f, Rgb(255, 188, 104), 0.6f),
             }, new[] { Drops(root, water), Splashes(root, water) }, Lightning(root));
             return weather;

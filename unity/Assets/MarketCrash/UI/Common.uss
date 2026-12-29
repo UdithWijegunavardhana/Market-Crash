@@ -18,6 +18,13 @@
     --color-crop-tomato: rgb(200, 62, 52);
     --color-crop-chili: rgb(150, 34, 48);
     --color-crop-pumpkin: rgb(196, 88, 20);
+    --color-shop-land: rgb(118, 142, 62);
+    --color-shop-house: rgb(196, 74, 62);
+    --color-shop-tools: rgb(92, 122, 150);
+    --color-shop-barn: rgb(150, 60, 44);
+    --color-shop-hen: rgb(206, 150, 58);
+    --color-shop-sheep: rgb(132, 136, 128);
+    --color-shop-cow: rgb(122, 84, 62);
 }
 
 .fill {

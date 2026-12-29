@@ -172,7 +172,7 @@ namespace MarketCrash.EditorTools
             return band.GetComponent<Renderer>();
         }
 
-        private static GameObject SavePrefab(GameObject root)
+        public static GameObject SavePrefab(GameObject root)
         {
             Directory.CreateDirectory(Folder);
             var prefab = PrefabUtility.SaveAsPrefabAsset(root, Folder + root.name + ".prefab");

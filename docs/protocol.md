@@ -103,6 +103,10 @@ Separate from rooms. A village is saved on disk and never ends. The source of tr
 | `village:plant` | `{ "plot": 0, "crop": "beans" }` | `null` |
 | `village:harvest` | `{ "plots": [0, 1] }` | `null` |
 | `village:buyLand` | `{}` | `null` |
+| `village:upgrade` | `{ "what": "house" }`, `"tools"` or `"barn"` | `null`, buys the next level |
+| `village:buyAnimal` | `{ "kind": "hen" }`, `"sheep"` or `"cow"` | `null` |
+| `village:sellAnimal` | `{ "kind": "hen" }` | `null` |
+| `village:collect` | `{}` | `null`, sells everything the animals have ready |
 
 `FarmKey` is `{ "code", "farmId", "key" }`. Save it on the device: the server keeps only a hash of `key`, so a lost key cannot be recovered. Village codes have 5 letters and room codes have 4.
 
@@ -114,8 +118,11 @@ After every change, and whenever the weather may change (every hour), the server
 | `code`, `you` | village code and your farm id |
 | `maxPlots` | most plots a farm can have |
 | `weather` | the next 12 hours as `{ "kind", "from", "until" }`, current spell first. `kind` is `sunny`, `cloudy`, `rain`, `storm` or `heat` |
-| `crops` | `id`, `name`, `seedCost`, `price`, `growMinutes` (ordinary weather), `growMinutesNow` (planted now, with the weather to come), `growth` (speed by kind of weather, 1 is ordinary) |
-| `farms` | `id`, `name`, `online`, `coins`, `plots`, `landPrice` (null at full size) |
+| `crops` | `id`, `name`, `seedCost`, `price` (with the bonus of your house), `growMinutes` (ordinary weather, with your tools), `growMinutesNow` (planted now, with the weather to come), `growth` (speed by kind of weather, 1 is ordinary) |
+| `farms` | `id`, `name`, `online`, `coins`, `plots`, `landPrice` (null at full size), `estate` |
+| `shop` | `upgrades`: `id`, `name`, `levels` (`name`, `price`, `perk`). `animals`: `kind`, `name`, `price`, `refund`, `product`, `productPrice`, `minutes` |
+
+`estate` is `{ "house", "tools", "barn", "animals" }`. The first three are levels, where 0 is nothing built, and the next level to buy is `levels[level]`. An animal is `{ "kind", "since", "readyAt" }`.
 
 A plot is `null` when bare, otherwise `{ "crop", "plantedAt", "readyAt" }` in ms. No event is sent when a crop ripens: compare `readyAt` with the server's clock. `readyAt` already includes the weather until then, so it never moves.
 

@@ -5,31 +5,34 @@ using UnityEngine.UIElements;
 
 namespace MarketCrash.UI
 {
-    /// <summary>A row of seeds to pick from. One is always picked.</summary>
-    public class SeedTiles
+    /// <summary>A row of tiles to pick from, such as seeds. One is always picked.</summary>
+    public class PickTiles
     {
         private readonly Dictionary<string, VisualElement> tiles = new Dictionary<string, VisualElement>();
         private readonly VisualElement row;
+        private readonly string colorPrefix;
         private readonly Action picked;
 
-        /// <param name="picked">Called after the player picks another seed.</param>
-        public SeedTiles(VisualElement row, Action picked)
+        /// <param name="colorPrefix">With an id behind it, the class that colors a tile's token.</param>
+        /// <param name="picked">Called after the player picks another tile.</param>
+        public PickTiles(VisualElement row, string colorPrefix, Action picked)
         {
             this.row = row;
+            this.colorPrefix = colorPrefix;
             this.picked = picked;
         }
 
         public string PickedId { get; private set; }
 
-        /// <summary>Rebuilds the row, keeping the picked seed if it is still there.</summary>
-        public void Build(IEnumerable<(string id, string name, string caption)> seeds)
+        /// <summary>Rebuilds the row, keeping the picked tile if it is still there.</summary>
+        public void Build(IEnumerable<(string id, string name, string caption)> options)
         {
             row.Clear();
             tiles.Clear();
-            foreach (var (id, name, caption) in seeds)
+            foreach (var (id, name, caption) in options)
             {
                 var tile = UiElements.Box("tile");
-                tile.Add(UiElements.CropToken(id, name));
+                tile.Add(UiElements.Token(name, colorPrefix + id));
                 tile.Add(UiElements.Text(name, "tile-title"));
                 tile.Add(UiElements.Text(caption, "tile-caption"));
                 tile.Add(UiElements.Text("", "tile-count", "hidden"));
@@ -44,11 +47,11 @@ namespace MarketCrash.UI
             Pick(PickedId != null && tiles.ContainsKey(PickedId) ? PickedId : tiles.Keys.First());
         }
 
-        /// <summary>Colors a seed's caption as good or bad news.</summary>
+        /// <summary>Colors a tile's caption as good or bad news.</summary>
         public void ToneCaption(string id, bool good) =>
             tiles[id].Q<Label>(className: "tile-caption").AddToClassList(good ? "tile-caption--good" : "tile-caption--bad");
 
-        /// <summary>Badge on a seed. Zero hides it.</summary>
+        /// <summary>Badge on a tile. Zero hides it.</summary>
         public void SetCount(string id, int count)
         {
             var badge = tiles[id].Q<Label>(className: "tile-count");

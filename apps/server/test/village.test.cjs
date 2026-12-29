@@ -4,6 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { mkdtempSync, readFileSync, rmSync } = require('node:fs');
 const { tmpdir } = require('node:os');
+const { DatabaseSync } = require('node:sqlite');
 const { join } = require('node:path');
 const { NestFactory } = require('@nestjs/core');
 const { io } = require('socket.io-client');
@@ -111,5 +112,43 @@ test('everyone is told when the weather moves on, without doing anything', async
     await server.app.close();
     delete process.env.VILLAGE_DB;
     delete process.env.VILLAGE_SPEED;
+  }
+});
+
+test('wealth is saved and shown to the neighbours', async () => {
+  const folder = mkdtempSync(join(tmpdir(), 'village-'));
+  process.env.VILLAGE_DB = join(folder, 'village.db');
+  let server = await startServer();
+  try {
+    const alice = connect(server.url);
+    const { code, key } = await alice.send('village:found', { name: 'Alice' });
+    await assert.rejects(alice.send('village:upgrade', { what: 'house' }), /You need 308 coins/);
+    await assert.rejects(alice.send('village:buyAnimal', { kind: 'hen' }), /need a barn/);
+    await assert.rejects(alice.send('village:sellAnimal', { kind: 'hen' }), /no hen/);
+    await assert.rejects(alice.send('village:collect'), /nothing ready/);
+    alice.socket.close();
+    await server.app.close();
+
+    const db = new DatabaseSync(process.env.VILLAGE_DB);
+    const { state } = db.prepare('SELECT state FROM villages WHERE code = ?').get(code);
+    db.prepare('UPDATE villages SET state = ? WHERE code = ?').run(state.replace('"coins":100', '"coins":2000'), code);
+    db.close();
+
+    server = await startServer();
+    const back = connect(server.url);
+    const bob = connect(server.url);
+    await back.send('village:open', { key });
+    await back.send('village:upgrade', { what: 'house' });
+    await back.send('village:upgrade', { what: 'barn' });
+    await back.send('village:buyAnimal', { kind: 'cow' });
+    await bob.send('village:join', { code, name: 'Bob' });
+    await bob.until(() => true);
+    const [estate] = bob.state.farms.map((farm) => farm.estate);
+    assert.deepEqual([estate.house, estate.barn, estate.animals.map((animal) => animal.kind)], [2, 1, ['cow']]);
+    assert.equal(bob.state.farms[0].coins, 2000 - 300 - 250 - 450);
+  } finally {
+    await server.app.close();
+    delete process.env.VILLAGE_DB;
+    rmSync(folder, { recursive: true, force: true });
   }
 });

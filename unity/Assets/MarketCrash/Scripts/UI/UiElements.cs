@@ -17,7 +17,10 @@ namespace MarketCrash.UI
         public static Label CropToken(CropDef crop) => CropToken(crop.Id, crop.Name);
 
         public static Label CropToken(string cropId, string cropName) =>
-            Text(UiText.Initial(cropName), "avatar", $"crop--{cropId}");
+            Token(cropName, $"crop--{cropId}");
+
+        /// <summary>Disc with an initial. The class gives it a color.</summary>
+        public static Label Token(string name, string colorClass) => Text(UiText.Initial(name), "avatar", colorClass);
 
         /// <summary>
         /// The space between two panels: top and bottom edge, as fractions of the screen from the top.
