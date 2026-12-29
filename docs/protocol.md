@@ -101,7 +101,10 @@ Separate from rooms. A village is saved on disk and never ends. The source of tr
 | `village:open` | `{ "key": "…" }` | `null`; reopens a farm after a reconnect or restart |
 | `village:close` | `{}` | `null` |
 | `village:plant` | `{ "plot": 0, "crop": "beans" }` | `null` |
-| `village:harvest` | `{ "plots": [0, 1] }` | `null` |
+| `village:harvest` | `{ "plots": [0, 1] }` | `null`, brings ripe crops into the store. If not all fit, the first ones do |
+| `village:sell` | `{ "crop": "beans", "crates": 4 }` | `null`, sells from the store at today's price |
+| `village:deliver` | `{ "order": 3 }` | `null`, hands over all that an order asks for |
+| `village:decline` | `{ "order": 3 }` | `null`, sends the customer away |
 | `village:buyLand` | `{}` | `null` |
 | `village:upgrade` | `{ "what": "house" }`, `"tools"` or `"barn"` | `null`, buys the next level |
 | `village:buyAnimal` | `{ "kind": "hen" }`, `"sheep"` or `"cow"` | `null` |
@@ -110,7 +113,7 @@ Separate from rooms. A village is saved on disk and never ends. The source of tr
 
 `FarmKey` is `{ "code", "farmId", "key" }`. Save it on the device: the server keeps only a hash of `key`, so a lost key cannot be recovered. Village codes have 5 letters and room codes have 4.
 
-After every change, and whenever the weather may change (every hour), the server sends `village:state` with a `VillageSnapshot` to everyone who has the village open:
+After every change, and whenever prices or weather may change (every 10 minutes), the server sends `village:state` with a `VillageSnapshot` to everyone who has the village open:
 
 | Field | Notes |
 | --- | --- |
@@ -118,13 +121,23 @@ After every change, and whenever the weather may change (every hour), the server
 | `code`, `you` | village code and your farm id |
 | `maxPlots` | most plots a farm can have |
 | `weather` | the next 12 hours as `{ "kind", "from", "until" }`, current spell first. `kind` is `sunny`, `cloudy`, `rain`, `storm` or `heat` |
-| `crops` | `id`, `name`, `seedCost`, `price` (with the bonus of your house), `growMinutes` (ordinary weather, with your tools), `growMinutesNow` (planted now, with the weather to come), `growth` (speed by kind of weather, 1 is ordinary) |
-| `farms` | `id`, `name`, `online`, `coins`, `plots`, `landPrice` (null at full size), `estate` |
+| `crops` | `id`, `name`, `level` (to plant it), `seedCost`, `price` (for your next crate, with the bonus of your house), `usualPrice` (on an ordinary day), `storeWorth` (all you have stored, sold at once), `pickings` (harvests per planting), `regrowMinutes` (between them), `growMinutes` (ordinary weather, with your tools), `growMinutesNow` (planted now, with the weather to come), `growth` (speed by kind of weather, 1 is ordinary) |
+| `own` | what only you see: `coins`, `xp`, `levelXp` and `nextLevelXp` (where your level begins and ends), `store` (crates by crop), `storeRoom`, `soil` (last crop of each plot), `orders` |
+| `farms` | `id`, `name`, `online`, `level`, `plots`, `landPrice` (null at full size), `estate` |
 | `shop` | `upgrades`: `id`, `name`, `levels` (`name`, `price`, `perk`). `animals`: `kind`, `name`, `price`, `refund`, `product`, `productPrice`, `minutes` |
 
 `estate` is `{ "house", "tools", "barn", "animals" }`. The first three are levels, where 0 is nothing built, and the next level to buy is `levels[level]`. An animal is `{ "kind", "since", "readyAt" }`.
 
-A plot is `null` when bare, otherwise `{ "crop", "plantedAt", "readyAt" }` in ms. No event is sent when a crop ripens: compare `readyAt` with the server's clock. `readyAt` already includes the weather until then, so it never moves.
+An order is `{ "id", "customer", "wants": [{ "crop", "crates" }], "pays", "xp", "from" }`. It can only be filled after `from`.
+
+A plot is `null` when bare, otherwise `{ "crop", "plantedAt", "readyAt", "crates", "picked" }`, with times in ms. `picked` counts earlier harvests of a plant that bears again. Crops are secret: a neighbour's plot only says `"crop": "covered"`. No event is sent when a crop ripens: compare `readyAt` with the server's clock. `readyAt` already includes the weather until then, so it never moves.
+
+How the village economy works (`crops.ts`, `market.ts`, `orders.ts`, `level.ts`):
+
+- **Soil.** A plot gives 4 crates. The same crop twice in a row gives 3, and any other crop after beans gives 5.
+- **Market.** Every crate sold lowers the price of the next one, for the whole village, down to 40%. Half of what is unsold is eaten every 2 hours. Demand also drifts between 80% and 135% over the day. Prices only move every 10 minutes or with a sale.
+- **Orders.** Three customers at a time ask for crops you can grow and pay 40% above the usual price. A new one comes 20 minutes after the last has left.
+- **Levels.** Harvests and orders give experience. Each crop opens at its own level.
 
 ## Market Crash (`gameId: "farming"`)
 

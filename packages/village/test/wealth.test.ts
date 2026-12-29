@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  addFarm, ANIMALS, buyAnimal, collect, estateOf, harvest, MINUTE_MS, newVillage, plant, sellAnimal, snapshotFor, upgrade, UPGRADES,
+  addFarm, ANIMALS, buyAnimal, collect, cratePrices, estateOf, MINUTE_MS, newVillage, plant, sellAnimal, snapshotFor, upgrade, UPGRADES,
   type UpgradeId, type Village, WEATHER_SPELL_MS, weatherAt,
 } from '../src';
 
@@ -44,9 +44,10 @@ describe('wealth', () => {
 
   it('gives better prices with a better house, as shown', () => {
     const village = upgraded('house', 2);
-    expect(snapshotFor(village, 'f1', new Set(), NOW).crops.find((crop) => crop.id === 'pumpkin')!.price).toBe(88);
-    const planted = plant(village, 'f1', 0, 'pumpkin', NOW);
-    expect(farmOf(harvest(planted, 'f1', [0], NOW + 1e9)).coins - farmOf(planted).coins).toBe(88);
+    const pumpkin = (of: Village) => snapshotFor(of, 'f1', new Set(), NOW).crops.find((crop) => crop.id === 'pumpkin')!;
+    expect([pumpkin(rich()).usualPrice, pumpkin(village).usualPrice]).toEqual([40, 44]);
+    expect(pumpkin(village).price).toBe(cratePrices(village, estateOf(farmOf(village)), 'pumpkin', 1, NOW)[0]);
+    expect(pumpkin(village).price).toBeGreaterThan(pumpkin(rich()).price);
   });
 
   it('grows crops faster with better tools', () => {

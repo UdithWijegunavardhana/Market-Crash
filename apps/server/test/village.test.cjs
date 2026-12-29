@@ -58,11 +58,13 @@ test('a saved farm keeps growing while everyone is away', async () => {
     assert.notEqual(bobKey.key, key);
 
     await alice.send('village:plant', { plot: 0, crop: 'beans' });
-    await alice.send('village:plant', { plot: 2, crop: 'pumpkin' });
+    await alice.send('village:plant', { plot: 2, crop: 'potato' });
+    await assert.rejects(alice.send('village:plant', { plot: 1, crop: 'pumpkin' }), /needs level 10/);
     await assert.rejects(alice.send('village:harvest', { plots: [0] }), /not ripe/);
-    await bob.until(() => bob.state.farms[0].plots[0]?.crop === 'beans' && bob.state.farms[0].online);
+    await bob.until(() => bob.state.farms[0].plots[2] && bob.state.farms[0].online);
+    assert.ok(!/"crop":"(beans|potato)"/.test(JSON.stringify(bob.state.farms)), 'crops are never shown to others');
     assert.ok(!JSON.stringify(bob.state).includes(key), 'keys are never shown to others');
-    assert.equal(alice.me().coins, 100 - 8 - 32);
+    assert.equal(alice.state.own.coins, 100 - 8 - 12);
     assert.deepEqual(alice.state.weather.map((spell) => spell.kind), bob.state.weather.map((spell) => spell.kind), 'the village shares its weather');
 
     const ripeAt = alice.me().plots[0].readyAt;
@@ -81,11 +83,22 @@ test('a saved farm keeps growing while everyone is away', async () => {
     assert.equal(back.state.farms.length, 2);
     assert.ok(back.me().plots[0].readyAt <= back.state.serverTime, 'beans ripened while the server was off');
     await back.send('village:harvest', { plots: [0] });
-    await back.until(() => back.me().coins === 78);
+    await back.until(() => back.state.own.store.beans === 4);
     assert.equal(back.me().plots[0], null);
-    assert.equal(back.me().plots[2].crop, 'pumpkin');
+    assert.equal(back.me().plots[2].crop, 'potato');
+
+    const { storeWorth } = back.state.crops.find((crop) => crop.id === 'beans');
+    await back.send('village:sell', { crop: 'beans', crates: 4 });
+    await back.until(() => !back.state.own.store.beans);
+    assert.equal(back.state.own.coins, 80 + storeWorth, 'pays what it showed');
+    await assert.rejects(back.send('village:sell', { crop: 'beans', crates: 1 }), /fewer than 1/);
     await back.send('village:buyLand');
-    await back.until(() => back.me().plots.length === 4 && back.me().coins === 8);
+    await back.until(() => back.me().plots.length === 4 && back.state.own.coins === 80 + storeWorth - 70);
+
+    const [order] = back.state.own.orders;
+    await assert.rejects(back.send('village:deliver', { order: order.id }), /wants/);
+    await back.send('village:decline', { order: order.id });
+    await back.until(() => back.state.own.orders[0].id !== order.id);
     back.socket.close();
   } finally {
     await server.app.close();
@@ -95,7 +108,7 @@ test('a saved farm keeps growing while everyone is away', async () => {
   }
 });
 
-test('everyone is told when the weather moves on, without doing anything', async () => {
+test('everyone is told when prices and weather move on, without doing anything', async () => {
   process.env.VILLAGE_DB = ':memory:';
   process.env.VILLAGE_SPEED = '7200';
   const server = await startServer();
@@ -106,6 +119,7 @@ test('everyone is told when the weather moves on, without doing anything', async
     const { from } = alice.state.weather[0];
     await alice.until(() => alice.state.weather[0].from > from);
     const [current] = alice.state.weather;
+    assert.equal(new Set(alice.state.crops.map((crop) => crop.id)).size, 12);
     assert.ok(current.from <= alice.state.serverTime && alice.state.serverTime < current.until);
     alice.socket.close();
   } finally {
@@ -145,7 +159,8 @@ test('wealth is saved and shown to the neighbours', async () => {
     await bob.until(() => true);
     const [estate] = bob.state.farms.map((farm) => farm.estate);
     assert.deepEqual([estate.house, estate.barn, estate.animals.map((animal) => animal.kind)], [2, 1, ['cow']]);
-    assert.equal(bob.state.farms[0].coins, 2000 - 300 - 250 - 450);
+    assert.equal(back.state.own.coins, 2000 - 300 - 250 - 450);
+    assert.equal(bob.state.farms[0].coins, undefined, 'coins are private');
   } finally {
     await server.app.close();
     delete process.env.VILLAGE_DB;

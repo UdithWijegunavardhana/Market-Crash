@@ -1,4 +1,5 @@
-import type { CropId } from '@party/farming';
+import { hash } from './chance';
+import type { VillageCropId } from './crops';
 
 export type WeatherKind = 'sunny' | 'cloudy' | 'rain' | 'storm' | 'heat';
 
@@ -21,17 +22,23 @@ const CHANCES: [WeatherKind, number][] = [
   ['storm', 8],
 ];
 
-/** How fast crops grow in each weather, where 1 is the time in GROW_MINUTES. */
+/** How fast crops grow in each weather, where 1 is the crop's own time. */
 const USUAL_GROWTH: Record<WeatherKind, number> = { sunny: 1, cloudy: 1, rain: 1.25, storm: 1.25, heat: 0.75 };
 
-const SPECIAL_GROWTH: Partial<Record<CropId, Partial<Record<WeatherKind, number>>>> = {
+const SPECIAL_GROWTH: Partial<Record<VillageCropId, Partial<Record<WeatherKind, number>>>> = {
   carrot: { rain: 1.5, storm: 1 },
   rice: { rain: 2, storm: 2, heat: 0.5 },
   tomato: { sunny: 1.25, rain: 1, storm: 0.75, heat: 1 },
   chili: { rain: 0.75, storm: 0.75, heat: 2 },
+  potato: { cloudy: 1.25, rain: 1.25, storm: 0.75 },
+  cabbage: { cloudy: 1.25, rain: 1.25, storm: 1, heat: 0.5 },
+  corn: { sunny: 1.25, rain: 1.25, storm: 0.5, heat: 1 },
+  strawberry: { sunny: 1.25, rain: 1, storm: 0.5 },
+  eggplant: { sunny: 1.25, rain: 1, storm: 0.75, heat: 1.5 },
+  watermelon: { sunny: 1.25, cloudy: 0.75, rain: 1, storm: 0.75, heat: 1.5 },
 };
 
-export function growthOf(crop: CropId): Record<WeatherKind, number> {
+export function growthOf(crop: VillageCropId): Record<WeatherKind, number> {
   return { ...USUAL_GROWTH, ...SPECIAL_GROWTH[crop] };
 }
 
@@ -58,7 +65,7 @@ export function forecast(villageId: string, now: number, speed = 1): WeatherSpel
 }
 
 /** When a crop planted now will be ripe, given all the weather until then. */
-export function ripeAt(villageId: string, crop: CropId, growMs: number, now: number, speed = 1): number {
+export function ripeAt(villageId: string, crop: VillageCropId, growMs: number, now: number, speed = 1): number {
   const growth = growthOf(crop);
   let left = growMs / speed;
   let time = now;
@@ -80,11 +87,6 @@ function spellStart(index: number, speed: number): number {
   return Math.ceil((index * WEATHER_SPELL_MS) / speed);
 }
 
-/** @returns ms until the weather may next change. */
-export function msToNextSpell(now: number, speed = 1): number {
-  return spellStart(spellIndex(now, speed) + 1, speed) - now;
-}
-
 function kindOf(villageId: string, index: number): WeatherKind {
   let roll = hash(`${villageId}:${index}`) % 100;
   for (const [kind, chance] of CHANCES) {
@@ -92,13 +94,4 @@ function kindOf(villageId: string, index: number): WeatherKind {
     roll -= chance;
   }
   return 'sunny';
-}
-
-/** FNV-1a with a final mix, so consecutive spells are unrelated. */
-function hash(text: string): number {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
-  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
-  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
-  return (h ^ (h >>> 16)) >>> 0;
 }

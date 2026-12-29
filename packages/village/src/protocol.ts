@@ -1,6 +1,10 @@
-import { type CropId, CROPS, landPrice, MAX_PLOTS } from '@party/farming';
-import { type AnimalDef, type AnimalKind, ANIMALS, type Estate, estateOf, growTime, refundOf, salePrice, type UpgradeDef, type UpgradeId, UPGRADES } from './estate';
-import { GROW_MINUTES, MINUTE_MS, type Planting, type Village } from './rules';
+import { landPrice, MAX_PLOTS } from '@party/farming';
+import { VILLAGE_CROPS, type VillageCropDef, type VillageCropId } from './crops';
+import { type AnimalDef, type AnimalKind, ANIMALS, type Estate, estateOf, growTime, refundOf, salePrice, storeRoom, type UpgradeDef, type UpgradeId, UPGRADES } from './estate';
+import { xpFor } from './level';
+import { cratePrices } from './market';
+import type { Order } from './orders';
+import { farmIn, farmLevel, MINUTE_MS, ordersOf, type Planting, type Store, storeOf, type Village, type VillageFarm } from './rules';
 import { forecast, growthOf, ripeAt, type WeatherKind, type WeatherSpell } from './weather';
 
 /** Client to server unless noted. Every client message is answered with an Ack, like the room events. */
@@ -16,6 +20,9 @@ export const VillageEvents = {
   BuyAnimal: 'village:buyAnimal',
   SellAnimal: 'village:sellAnimal',
   Collect: 'village:collect',
+  Sell: 'village:sell',
+  Deliver: 'village:deliver',
+  Decline: 'village:decline',
   /** Server to client: a VillageSnapshot after every change. */
   State: 'village:state',
 } as const;
@@ -36,11 +43,20 @@ export interface VillageSnapshot {
   /** The weather now and in the next hours. The first spell is the current one. */
   weather: WeatherSpell[];
   crops: {
-    id: string;
+    id: VillageCropId;
     name: string;
+    /** Farmer level that may plant it. */
+    level: number;
     seedCost: number;
-    /** What you get for it, with the bonus of your house. */
+    /** What you get for the next crate, with the bonus of your house. */
     price: number;
+    /** The same on an ordinary day with nothing unsold. */
+    usualPrice: number;
+    /** What you get for all crates in your store, sold at once. */
+    storeWorth: number;
+    /** How often one planting can be harvested, and the time between harvests in ordinary weather. */
+    pickings: number;
+    regrowMinutes: number;
     /** From seed to harvest in ordinary weather, with your tools. */
     growMinutes: number;
     /** The same for a seed planted now, in the weather to come. */
@@ -53,17 +69,36 @@ export interface VillageSnapshot {
     upgrades: (UpgradeDef & { id: UpgradeId })[];
     animals: (AnimalDef & { kind: AnimalKind; refund: number })[];
   };
+  /** What only you may know about your farm. */
+  own: {
+    coins: number;
+    xp: number;
+    /** Experience at which your level began, and at which the next one does. */
+    levelXp: number;
+    nextLevelXp: number;
+    /** Crates by crop, and how many fit in all. */
+    store: Store;
+    storeRoom: number;
+    /** What each plot grew last. */
+    soil: (VillageCropId | null)[];
+    /** Some may only start later. */
+    orders: Order[];
+  };
   farms: {
     id: string;
     name: string;
     online: boolean;
-    coins: number;
-    plots: (Planting | null)[];
+    level: number;
+    /** Null where nothing is planted. A neighbour's crops are secret, so theirs only say that there is something. */
+    plots: (Planting | typeof COVERED | null)[];
     /** Price of the next plot, or null when the farm is full size. */
     landPrice: number | null;
     estate: Estate;
   }[];
 }
+
+/** Stands for a neighbour's crop, whatever it is. */
+export const COVERED = { crop: 'covered', plantedAt: 0, readyAt: 0 } as const;
 
 const SHOP: VillageSnapshot['shop'] = {
   upgrades: (Object.keys(UPGRADES) as UpgradeId[]).map((id) => ({ id, ...UPGRADES[id] })),
@@ -71,29 +106,60 @@ const SHOP: VillageSnapshot['shop'] = {
 };
 
 export function snapshotFor(village: Village, farmId: string, online: ReadonlySet<string>, now: number, speed = 1): VillageSnapshot {
-  const mine = estateOf(village.farms.find((farm) => farm.id === farmId) ?? {});
-  const growMs = (crop: CropId) => growTime(mine, GROW_MINUTES[crop] * MINUTE_MS);
+  const mine = farmIn(village, farmId);
   return {
     serverTime: now,
     code: village.code,
     you: farmId,
     maxPlots: MAX_PLOTS,
     weather: forecast(village.id, now, speed),
-    crops: CROPS.map(({ id, name, seedCost, basePrice }) => ({
-      id,
-      name,
-      seedCost,
-      price: salePrice(mine, basePrice),
-      growMinutes: Math.ceil(growMs(id) / MINUTE_MS),
-      growMinutesNow: Math.ceil(((ripeAt(village.id, id, growMs(id), now, speed) - now) * speed) / MINUTE_MS),
-      growth: growthOf(id),
-    })),
+    crops: VILLAGE_CROPS.map((crop) => cropFor(village, mine, crop, now, speed)),
     shop: SHOP,
+    own: ownSide(mine),
     farms: village.farms.map((farm) => ({
-      ...farm,
+      id: farm.id,
+      name: farm.name,
       online: online.has(farm.id),
+      level: farmLevel(farm),
+      plots: farm === mine ? farm.plots : farm.plots.map((planting) => planting && COVERED),
       landPrice: farm.plots.length < MAX_PLOTS ? landPrice(farm.plots.length) : null,
       estate: estateOf(farm),
     })),
+  };
+}
+
+function cropFor(village: Village, farm: VillageFarm, crop: VillageCropDef, now: number, speed: number): VillageSnapshot['crops'][number] {
+  const { id, name, level, seedCost, pickings } = crop;
+  const estate = estateOf(farm);
+  const growMs = growTime(estate, crop.growMinutes * MINUTE_MS);
+  const have = storeOf(farm)[id] ?? 0;
+  const prices = cratePrices(village, estate, id, Math.max(1, have), now, speed);
+  return {
+    id,
+    name,
+    level,
+    seedCost,
+    price: prices[0],
+    usualPrice: Math.round(salePrice(estate, crop.price)),
+    storeWorth: have === 0 ? 0 : prices.reduce((sum, price) => sum + price, 0),
+    pickings,
+    regrowMinutes: Math.ceil(growTime(estate, crop.regrowMinutes)),
+    growMinutes: Math.ceil(growMs / MINUTE_MS),
+    growMinutesNow: Math.ceil(((ripeAt(village.id, id, growMs, now, speed) - now) * speed) / MINUTE_MS),
+    growth: growthOf(id),
+  };
+}
+
+function ownSide(farm: VillageFarm): VillageSnapshot['own'] {
+  const level = farmLevel(farm);
+  return {
+    coins: farm.coins,
+    xp: farm.xp ?? 0,
+    levelXp: xpFor(level),
+    nextLevelXp: xpFor(level + 1),
+    store: storeOf(farm),
+    storeRoom: storeRoom(estateOf(farm)),
+    soil: farm.plots.map((_, i) => farm.soil?.[i] ?? null),
+    orders: ordersOf(farm),
   };
 }

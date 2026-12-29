@@ -1,36 +1,44 @@
 import { cleanName, RoomError } from '@party/engine';
-import { cropById, CROPS, type CropId, landPrice, MAX_PLOTS, START_MONEY, START_PLOTS } from '@party/farming';
-import { type Estate, estateOf, growTime, salePrice } from './estate';
+import { landPrice, MAX_PLOTS, START_MONEY, START_PLOTS } from '@party/farming';
+import { CHEAPEST_SEED, cratesOf, isVillageCrop, villageCrop, type VillageCropId } from './crops';
+import { type Estate, estateOf, growTime, storeRoom } from './estate';
+import { levelOf } from './level';
+import type { Market } from './market';
+import { firstOrders, type Order } from './orders';
 import { ripeAt } from './weather';
 
 export const MAX_FARMS = 8;
 export const MINUTE_MS = 60_000;
+const PLAIN_CRATES = 4;
 
-/** How long each crop takes from seed to harvest in ordinary weather. Slow crops earn more per visit, quick ones more per hour. */
-export const GROW_MINUTES: Record<CropId, number> = {
-  beans: 5,
-  carrot: 15,
-  rice: 60,
-  tomato: 120,
-  chili: 240,
-  pumpkin: 480,
-};
-
-/** A growing or ripe crop. Times are fixed when planting, so later balance changes never move them. */
+/** A growing or ripe crop. Times and crates are fixed when planting, so later balance changes never move them. */
 export interface Planting {
-  crop: CropId;
+  crop: VillageCropId;
+  /** When it was planted, or last harvested. */
   plantedAt: number;
   readyAt: number;
+  /** Crates it gives each time. Missing on crops planted before there were crates. */
+  crates?: number;
+  /** How often it has been harvested already. */
+  picked?: number;
 }
 
+export type Store = Partial<Record<VillageCropId, number>>;
+
+/** Fields with a question mark are missing on farms saved before they existed. Read them with the functions below. */
 export interface VillageFarm {
   id: string;
   name: string;
   coins: number;
   /** One entry per owned plot, null when nothing is planted. */
   plots: (Planting | null)[];
-  /** Missing on farms saved before there was anything to build. Read it with estateOf. */
   estate?: Estate;
+  xp?: number;
+  /** Crates in the barn, waiting to be sold. */
+  store?: Store;
+  /** What each plot grew last. */
+  soil?: (VillageCropId | null)[];
+  orders?: Order[];
 }
 
 export interface Village {
@@ -38,9 +46,14 @@ export interface Village {
   code: string;
   createdAt: number;
   farms: VillageFarm[];
+  /** What lies unsold on the market. Missing until the first sale. */
+  market?: Market;
 }
 
-const CHEAPEST_SEED = Math.min(...CROPS.map((crop) => crop.seedCost));
+export const farmLevel = (farm: VillageFarm): number => levelOf(farm.xp ?? 0);
+export const storeOf = (farm: VillageFarm): Store => farm.store ?? {};
+export const ordersOf = (farm: VillageFarm): Order[] => farm.orders ?? firstOrders(farm.id);
+export const stored = (farm: VillageFarm): number => Object.values(storeOf(farm)).reduce((sum, crates) => sum + crates, 0);
 
 export function newVillage(id: string, code: string, now: number): Village {
   return { id, code, createdAt: now, farms: [] };
@@ -61,32 +74,48 @@ export function addFarm(village: Village, farmId: string, rawName: unknown): Vil
 export function plant(village: Village, farmId: string, plot: unknown, crop: unknown, now: number, speed = 1): Village {
   return updateFarm(village, farmId, (farm) => {
     const index = ownedPlot(farm, plot);
-    const seed = CROPS.find((c) => c.id === crop);
-    if (!seed) throw new RoomError('bad_request', 'Unknown crop');
+    if (!isVillageCrop(crop)) throw new RoomError('bad_request', 'Unknown crop');
+    const seed = villageCrop(crop);
+    if (farmLevel(farm) < seed.level) throw new RoomError('bad_move', `${seed.name} needs level ${seed.level}`);
     if (farm.plots[index]) throw new RoomError('bad_move', 'Something is already growing there');
     if (farm.coins < seed.seedCost) throw new RoomError('bad_move', `Not enough coins for ${seed.name}`);
-    const readyAt = ripeAt(village.id, seed.id, growTime(estateOf(farm), GROW_MINUTES[seed.id] * MINUTE_MS), now, speed);
-    return {
-      ...farm,
-      coins: farm.coins - seed.seedCost,
-      plots: farm.plots.map((planting, i) => (i === index ? { crop: seed.id, plantedAt: now, readyAt } : planting)),
+    const planting: Planting = {
+      crop,
+      plantedAt: now,
+      readyAt: ripeAt(village.id, crop, growTime(estateOf(farm), seed.growMinutes * MINUTE_MS), now, speed),
+      crates: cratesOf(crop, farm.soil?.[index]),
     };
+    return { ...farm, coins: farm.coins - seed.seedCost, plots: farm.plots.map((old, i) => (i === index ? planting : old)) };
   });
 }
 
-/** Sells every crop in the given plots. All of them must be ripe. */
-export function harvest(village: Village, farmId: string, rawPlots: unknown, now: number): Village {
+/**
+ * Brings the crops of the given plots into the store. All of them must be ripe. When not everything fits, the first
+ * ones do. Plants that bear again keep growing.
+ */
+export function harvest(village: Village, farmId: string, rawPlots: unknown, now: number, speed = 1): Village {
   return updateFarm(village, farmId, (farm) => {
     if (!Array.isArray(rawPlots) || rawPlots.length === 0) throw new RoomError('bad_request', 'Choose a plot to harvest');
-    const picked = new Set(rawPlots.map((plot) => ownedPlot(farm, plot)));
-    let coins = farm.coins;
-    for (const index of picked) {
-      const planting = farm.plots[index];
-      if (!planting) throw new RoomError('bad_move', 'Nothing is planted there');
-      if (planting.readyAt > now) throw new RoomError('bad_move', `${cropById(planting.crop).name} is not ripe yet`);
-      coins += salePrice(estateOf(farm), cropById(planting.crop).basePrice);
+    const picked = [...new Set(rawPlots.map((plot) => ownedPlot(farm, plot)))].map((index) => ({ index, planting: ripe(farm.plots[index], now) }));
+    const estate = estateOf(farm);
+    const plots = [...farm.plots];
+    const soil = farm.plots.map((_, i) => farm.soil?.[i] ?? null);
+    const store = { ...storeOf(farm) };
+    let room = storeRoom(estate) - stored(farm);
+    let xp = farm.xp ?? 0;
+    let gathered = 0;
+    for (const { index, planting } of picked) {
+      const { crop, crates = PLAIN_CRATES } = planting;
+      if (crates > room) continue;
+      room -= crates;
+      gathered += crates;
+      store[crop] = (store[crop] ?? 0) + crates;
+      xp += villageCrop(crop).price * crates;
+      plots[index] = nextPicking(planting, (minutes) => ripeAt(village.id, crop, growTime(estate, minutes * MINUTE_MS), now, speed), now);
+      soil[index] = crop;
     }
-    return { ...farm, coins, plots: farm.plots.map((planting, index) => (picked.has(index) ? null : planting)) };
+    if (gathered === 0) throw new RoomError('bad_move', 'Your store is full. Sell something first.');
+    return { ...farm, plots, soil, store, xp };
   });
 }
 
@@ -106,9 +135,27 @@ export function spend(farm: VillageFarm, price: number, what: string): VillageFa
   return { ...farm, coins: farm.coins - price };
 }
 
+export function farmIn(village: Village, farmId: string): VillageFarm {
+  const farm = village.farms.find(({ id }) => id === farmId);
+  if (!farm) throw new RoomError('not_found', 'Farm not found');
+  return farm;
+}
+
 export function updateFarm(village: Village, farmId: string, change: (farm: VillageFarm) => VillageFarm): Village {
-  if (!village.farms.some((farm) => farm.id === farmId)) throw new RoomError('not_found', 'Farm not found');
-  return { ...village, farms: village.farms.map((farm) => (farm.id === farmId ? change(farm) : farm)) };
+  const changed = change(farmIn(village, farmId));
+  return { ...village, farms: village.farms.map((farm) => (farm.id === farmId ? changed : farm)) };
+}
+
+function ripe(planting: Planting | null, now: number): Planting {
+  if (!planting) throw new RoomError('bad_move', 'Nothing is planted there');
+  if (planting.readyAt > now) throw new RoomError('bad_move', `${villageCrop(planting.crop).name} is not ripe yet`);
+  return planting;
+}
+
+function nextPicking(planting: Planting, ripeAfter: (minutes: number) => number, now: number): Planting | null {
+  const { pickings, regrowMinutes } = villageCrop(planting.crop);
+  const picked = (planting.picked ?? 0) + 1;
+  return picked < pickings ? { ...planting, plantedAt: now, readyAt: ripeAfter(regrowMinutes), picked } : null;
 }
 
 function ownedPlot(farm: VillageFarm, plot: unknown): number {
