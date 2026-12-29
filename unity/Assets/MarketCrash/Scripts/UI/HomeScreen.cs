@@ -1,32 +1,36 @@
 using System;
+using System.Threading.Tasks;
 using MarketCrash.Net;
 using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace MarketCrash.UI
 {
-    /// <summary>Host or join a room, and choose the server. Shown while the player is not in a room.</summary>
+    /// <summary>Open your saved farm, start a quick match, join friends by code, and choose the server.</summary>
     public class HomeScreen : RoomScreen
     {
         private const string PrefName = "party.playerName";
         private const string DefaultName = "Farmer";
+        private const int VillageCodeLength = 5;
 
         private TextField nameField;
         private TextField codeField;
         private TextField serverField;
+        private Button farmButton;
         private Button hostButton;
         private Button joinButton;
         private Label connectionLabel;
 
         protected override string ScreenName => "home";
 
-        protected override bool ShouldShow(RoomSnapshot room) => room == null;
+        protected override bool ShouldShow(RoomSnapshot room) => room == null && Client.Village == null;
 
         protected override void Bind()
         {
             nameField = Root.Q<TextField>("name-field");
             codeField = Root.Q<TextField>("code-field");
             serverField = Root.Q<TextField>("server-field");
+            farmButton = Root.Q<Button>("farm-button");
             hostButton = Root.Q<Button>("host-button");
             joinButton = Root.Q<Button>("join-button");
             connectionLabel = Root.Q<Label>("connection-label");
@@ -34,8 +38,9 @@ namespace MarketCrash.UI
             nameField.SetValueWithoutNotify(PlayerPrefs.GetString(PrefName, DefaultName));
             codeField.RegisterValueChangedCallback(e => codeField.SetValueWithoutNotify(e.newValue.ToUpperInvariant()));
             serverField.RegisterValueChangedCallback(e => ChangeServer(e.newValue));
+            farmButton.clicked += () => Run(GoToFarm());
             hostButton.clicked += () => Run(Client.CreateRoom(PlayerName()));
-            joinButton.clicked += () => Run(Client.JoinRoom(codeField.value, PlayerName()));
+            joinButton.clicked += () => Run(JoinFriends(codeField.value.Trim()));
         }
 
         protected override void OnClientReady()
@@ -44,6 +49,25 @@ namespace MarketCrash.UI
             Client.ConnectionChanged += ShowConnection;
             ShowConnection(Client.IsConnected);
         }
+
+        protected override void Render(RoomSnapshot room) =>
+            farmButton.text = Client.HasFarm ? "Go to my farm" : "Start my farm";
+
+        private async Task GoToFarm()
+        {
+            try
+            {
+                await (Client.HasFarm ? Client.OpenVillage() : Client.FoundVillage(PlayerName()));
+            }
+            finally
+            {
+                Render(null);
+            }
+        }
+
+        /// <summary>Village codes are one letter longer than match codes, so one field serves both.</summary>
+        private Task JoinFriends(string code) =>
+            code.Length == VillageCodeLength ? Client.JoinVillage(code, PlayerName()) : Client.JoinRoom(code, PlayerName());
 
         protected override void OnDestroy()
         {
@@ -55,6 +79,7 @@ namespace MarketCrash.UI
         {
             connectionLabel.text = connected ? "Connected" : "Connecting...";
             connectionLabel.EnableInClassList("status--ready", connected);
+            farmButton.SetEnabled(connected);
             hostButton.SetEnabled(connected);
             joinButton.SetEnabled(connected);
         }
@@ -64,7 +89,9 @@ namespace MarketCrash.UI
             var valid = Uri.TryCreate(url.Trim(), UriKind.Absolute, out var uri)
                         && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
             ShowError(valid ? "" : "The server address must look like http://192.168.1.20:3000");
-            if (valid) Client.SetServerUrl(url);
+            if (!valid) return;
+            Client.SetServerUrl(url);
+            Render(null);
         }
 
         private string PlayerName()

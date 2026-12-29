@@ -1,6 +1,9 @@
 # Party Games
 
-Multiplayer party games played on phones. The first game is **Market Crash**, a farming game where everyone plants in secret and crowded crops crash in price.
+Multiplayer party games played on phones. The first game is **Market Crash**, a farming game with two ways to play:
+
+- **My farm**: a saved farm in a village shared with friends. Crops grow in real time, even while the app and server are off.
+- **Quick match**: everyone plants in secret and crowded crops crash in price.
 
 The project has two halves:
 
@@ -16,6 +19,7 @@ packages/
   engine/          Room engine: join codes, host, ready check, timed phases, secret moves,
                    voting, chat, bots, reconnects. Pure TypeScript, no network code.
   farming/         Market Crash rules (a game module for the engine). All balance numbers live here.
+  village/         Saved-farm rules: growth times, planting, harvest, land. Pure TypeScript.
   client/          TypeScript reference client. Used by the server's end-to-end test; handy for bots,
                    load tests or a future web client.
 unity/             Unity 6 (URP) game client. See unity/README.md.
@@ -28,6 +32,7 @@ Where things go:
 | Change | Where |
 | --- | --- |
 | Game rules, prices, events, bots | `packages/farming/src/rules.ts` |
+| Saved farms: growth times, starting coins | `packages/village/src/rules.ts` |
 | Rooms, phases, timers, reconnects | `packages/engine/src` |
 | Socket events | `packages/engine/src/protocol.ts` + `apps/server/src/rooms/rooms.gateway.ts`, then `docs/protocol.md` and `unity/Assets/MarketCrash/Scripts/Net/Protocol.cs` |
 | What players see on screen | `unity/` |
@@ -42,7 +47,15 @@ pnpm install
 pnpm dev          # builds the packages and starts the server on http://0.0.0.0:3000
 ```
 
-Check it's up: open `http://localhost:3000/health`. Set `PORT` to use another port.
+Check it's up: open `http://localhost:3000/health`.
+
+| Setting | Default | Purpose |
+| --- | --- | --- |
+| `PORT` | `3000` | Port to listen on |
+| `VILLAGE_DB` | `apps/server/data/village.db` | SQLite file with every saved farm. Back this file up |
+| `VILLAGE_SPEED` | `1` | Speeds up growth for testing: `VILLAGE_SPEED=100` ripens beans in 3 seconds |
+
+Node prints an "SQLite is an experimental feature" warning at start. It is harmless.
 
 Other commands:
 
@@ -59,7 +72,15 @@ To play with friends, run the server on a laptop everyone's phones can reach (sa
 
 See [unity/README.md](unity/README.md): Unity 6000.7.1f1 with URP, SocketIOUnity for networking, and a test screen that plays a full game against your local server before any art exists.
 
-## How Market Crash plays
+## How saved farms work
+
+A new farm starts with 100 coins and 3 plots. Seeds cost coins, crops ripen after 5 minutes (beans) to 8 hours (pumpkin), and harvests pay a fixed price per crop. Ripe crops wait for you and never rot. More land costs more each time, up to 12 plots. Up to 8 farms share a village, and friends join with its 5-letter code.
+
+There are no accounts yet. A farm belongs to the device that made it, through a secret key stored there. Deleting the app's data loses access to the farm.
+
+Still to come, in this order: weather, spending wealth (houses, animals, tools, barns), and a more natural look.
+
+## How a quick match plays
 
 Each season has three phases:
 
@@ -100,7 +121,6 @@ The engine handles everything else: codes, host migration, the ready check, time
 
 ## Known gaps (prototype)
 
-- Rooms live in server memory. A restart ends running games. Postgres or Redis comes later, together with accounts and stats.
-- No accounts, matchmaking or push notifications yet.
-- The Unity client has networking and a test screen only. The 3D farm, art and real UI are next.
-- The C# scripts compile against SocketIOUnity's source but have not yet been opened in the Unity editor.
+- Quick matches live in server memory, so a restart ends them. Saved farms are on disk.
+- No accounts (a farm cannot move to another device yet), matchmaking or push notifications yet.
+- The client has only been checked with Mac builds, not on a phone yet.

@@ -90,6 +90,34 @@ Save `code` and `token` on the device (for example `PlayerPrefs`). After any rec
 
 `ChatMessage`: `id`, `at`, `playerId` (null for system lines), `name`, `text`, `system`.
 
+## Saved farms (`village:*`)
+
+Separate from rooms. A village is saved on disk and never ends. The source of truth is `packages/village/src/protocol.ts`, mirrored in `VillageProtocol.cs`.
+
+| Event | Payload | Ack `data` |
+| --- | --- | --- |
+| `village:found` | `{ "name": "Ann" }` | `FarmKey`, for a new village |
+| `village:join` | `{ "code": "MXRHZ", "name": "Ann" }` | `FarmKey`, for a new farm in that village |
+| `village:open` | `{ "key": "…" }` | `null`; reopens a farm after a reconnect or restart |
+| `village:close` | `{}` | `null` |
+| `village:plant` | `{ "plot": 0, "crop": "beans" }` | `null` |
+| `village:harvest` | `{ "plots": [0, 1] }` | `null` |
+| `village:buyLand` | `{}` | `null` |
+
+`FarmKey` is `{ "code", "farmId", "key" }`. Save it on the device: the server keeps only a hash of `key`, so a lost key cannot be recovered. Village codes have 5 letters and room codes have 4.
+
+After every change the server sends `village:state` with a `VillageSnapshot` to everyone who has the village open:
+
+| Field | Notes |
+| --- | --- |
+| `serverTime` | ms since epoch, for the clock offset |
+| `code`, `you` | village code and your farm id |
+| `maxPlots` | most plots a farm can have |
+| `crops` | `id`, `name`, `seedCost`, `price`, `growMinutes` |
+| `farms` | `id`, `name`, `online`, `coins`, `plots`, `landPrice` (null at full size) |
+
+A plot is `null` when bare, otherwise `{ "crop", "plantedAt", "readyAt" }` in ms. No event is sent when a crop ripens: compare `readyAt` with the server's clock.
+
 ## Market Crash (`gameId: "farming"`)
 
 ### Config (`room:config`)

@@ -53,13 +53,18 @@ namespace MarketCrash.UI
             }
             OnClientReady();
             Client.StateChanged += OnStateChanged;
+            Client.VillageChanged += OnVillageChanged;
             OnStateChanged(Client.Room);
         }
 
         protected virtual void OnDestroy()
         {
-            if (Client != null) Client.StateChanged -= OnStateChanged;
+            if (Client == null) return;
+            Client.StateChanged -= OnStateChanged;
+            Client.VillageChanged -= OnVillageChanged;
         }
+
+        private void OnVillageChanged(VillageSnapshot _) => OnStateChanged(Client.Room);
 
         private void OnStateChanged(RoomSnapshot room)
         {

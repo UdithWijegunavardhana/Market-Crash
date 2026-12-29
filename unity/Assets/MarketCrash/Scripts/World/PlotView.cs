@@ -11,6 +11,8 @@ namespace MarketCrash.World
         private const float PlantedTapHeight = 0.6f;
         private const float GrowSeconds = 0.7f;
         private const float Overshoot = 1.9f;
+        private const float RipeBounce = 0.07f;
+        private const float RipeBounceSpeed = 4f;
 
         [SerializeField] private GameObject soil;
         [SerializeField] private CropCatalog catalog;
@@ -20,6 +22,7 @@ namespace MarketCrash.World
         private float fromScale;
         private float toScale;
         private float elapsed = GrowSeconds;
+        private bool beckons;
 
         public void Configure(GameObject soilObject, CropCatalog cropCatalog)
         {
@@ -41,8 +44,10 @@ namespace MarketCrash.World
         /// <param name="newCropId">Null for a bare plot.</param>
         /// <param name="growth">1 is ripe.</param>
         /// <param name="delay">Seconds to wait before growing, to ripple across a field.</param>
-        public void Show(string newCropId, float growth, float delay = 0f)
+        /// <param name="invites">Whether the plants bob gently, to ask for a tap.</param>
+        public void Show(string newCropId, float growth, float delay = 0f, bool invites = false)
         {
+            beckons = invites;
             if (cropId == newCropId && Mathf.Approximately(toScale, growth)) return;
             if (cropId != newCropId) Replant(newCropId);
             fromScale = plants != null ? plants.localScale.x : 0f;
@@ -75,7 +80,11 @@ namespace MarketCrash.World
 
         private void Update()
         {
-            if (elapsed >= GrowSeconds) return;
+            if (elapsed >= GrowSeconds)
+            {
+                if (beckons && plants != null) plants.localScale = Vector3.one * toScale * (1f + RipeBounce * Mathf.Sin(Time.time * RipeBounceSpeed));
+                return;
+            }
             elapsed += Time.deltaTime;
             if (plants == null || elapsed < 0f) return;
             plants.localScale = Vector3.one * Mathf.LerpUnclamped(fromScale, toScale, EaseOutBack(Mathf.Clamp01(elapsed / GrowSeconds)));

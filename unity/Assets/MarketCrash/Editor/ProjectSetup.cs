@@ -35,6 +35,7 @@ namespace MarketCrash.EditorTools
         public static void RebuildVillage()
         {
             var scene = EditorSceneManager.OpenScene(ScenePath);
+            WireScreens();
             VillageBuilder.Build();
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
@@ -67,23 +68,28 @@ namespace MarketCrash.EditorTools
         {
             var scene = EditorSceneManager.OpenScene(ScenePath);
 
+            WireScreens();
+            if (!VillageBuilder.Exists) VillageBuilder.Build();
+
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+        }
+
+        private static void WireScreens()
+        {
             FindOrAdd<PartyClient>("Party");
             var document = FindOrAdd<UIDocument>("UI");
             document.panelSettings = LoadOrCreatePanelSettings();
             document.visualTreeAsset = Load<VisualTreeAsset>(UiFolder + "Screens.uxml");
             foreach (var type in new[]
                      {
-                         typeof(SafeAreaPadding), typeof(HomeScreen), typeof(LobbyScreen), typeof(GameScreen), typeof(ResultsScreen),
+                         typeof(SafeAreaPadding), typeof(HomeScreen), typeof(LobbyScreen), typeof(GameScreen), typeof(VillageScreen),
+                         typeof(ResultsScreen),
                      })
             {
                 if (document.GetComponent(type) == null) document.gameObject.AddComponent(type);
             }
-
-            if (!VillageBuilder.Exists) VillageBuilder.Build();
-
-            EditorSceneManager.MarkSceneDirty(scene);
-            EditorSceneManager.SaveScene(scene);
-            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
         }
 
         private static void SetUpPlayer()

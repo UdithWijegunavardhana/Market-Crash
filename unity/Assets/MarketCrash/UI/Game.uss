@@ -222,3 +222,24 @@
     margin-bottom: 8px;
     white-space: normal;
 }
+
+.visit-button {
+    width: 72px;
+    height: 64px;
+    padding: 0;
+}
+
+.visit-label {
+    min-width: 260px;
+    padding: 0 16px;
+    font-size: 28px;
+    -unity-font-style: bold;
+    color: var(--color-text);
+    -unity-text-align: middle-center;
+}
+
+.land-button {
+    width: 260px;
+    height: 88px;
+    margin: 8px 16px 0 0;
+}

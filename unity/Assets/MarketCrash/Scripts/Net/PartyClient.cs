@@ -24,7 +24,7 @@ namespace MarketCrash.Net
         }
     }
 
-    public class PartyClient : MonoBehaviour
+    public partial class PartyClient : MonoBehaviour
     {
         public static PartyClient Instance { get; private set; }
 
@@ -114,6 +114,7 @@ namespace MarketCrash.Net
                 if (socket != current) return;
                 SetConnected(true);
                 if (HasSession) _ = TryResume();
+                _ = ReopenVillage();
             });
             current.OnDisconnected += (_, __) => UnityThread.executeInUpdate(() =>
             {
@@ -128,6 +129,8 @@ namespace MarketCrash.Net
                 ClockOffsetMs = snapshot.ServerTime - DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
                 StateChanged?.Invoke(snapshot);
             });
+
+            ListenToVillage(current);
 
             current.Connect();
         }

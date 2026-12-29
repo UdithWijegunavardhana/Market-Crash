@@ -6,10 +6,11 @@
         <ui:VisualElement class="fill" picking-mode="Ignore" />
         <ui:VisualElement class="sheet">
             <ui:TextField name="name-field" label="Your name" max-length="20" class="field" />
-            <ui:Button name="host-button" text="Host a new game" class="button button--primary" />
-            <ui:Label text="or join with a room code" class="muted home-divider" />
+            <ui:Button name="farm-button" class="button button--primary" />
+            <ui:Button name="host-button" text="Quick match" class="button" />
+            <ui:Label text="or join friends with a village or match code" class="muted home-divider" />
             <ui:VisualElement class="row">
-                <ui:TextField name="code-field" max-length="4" class="field code-field" />
+                <ui:TextField name="code-field" max-length="5" class="field code-field" />
                 <ui:Button name="join-button" text="Join" class="button join-button" />
             </ui:VisualElement>
             <ui:Label name="error-label" class="error hidden" />

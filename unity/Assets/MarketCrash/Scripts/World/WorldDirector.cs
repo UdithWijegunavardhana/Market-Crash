@@ -10,7 +10,8 @@ namespace MarketCrash.World
 {
     /// <summary>
     /// Turns each RoomSnapshot into a scene: who stands where, what grows, where the camera looks and what
-    /// time of day it is. Like the UI, it only shows state and never changes it.
+    /// time of day it is. Like the UI, it only shows state and never changes it. VillageDirector takes over while
+    /// the long-term village is open.
     /// </summary>
     public class WorldDirector : MonoBehaviour
     {
@@ -60,18 +61,26 @@ namespace MarketCrash.World
         {
             client = PartyClient.Instance;
             client.StateChanged += Render;
+            client.VillageChanged += OnVillageChanged;
             gameScreen.PlanChanged += ShowPlan;
             Render(client.Room);
         }
 
         private void OnDestroy()
         {
-            if (client != null) client.StateChanged -= Render;
+            if (client != null)
+            {
+                client.StateChanged -= Render;
+                client.VillageChanged -= OnVillageChanged;
+            }
             if (gameScreen != null) gameScreen.PlanChanged -= ShowPlan;
         }
 
+        private void OnVillageChanged(VillageSnapshot _) => Render(client.Room);
+
         private void Render(RoomSnapshot room)
         {
+            if (room == null && client.Village != null) return;
             var gone = village.SetPlayers(room?.Players ?? new List<PlayerSummary>(), room?.You);
             foreach (var id in gone) tags.Remove(id);
 
@@ -87,8 +96,9 @@ namespace MarketCrash.World
         private void Update()
         {
             if (gameScreen.TryGetFreeArea(out var area)) rig.FreeArea = area;
+            if (client.Room == null && client.Village != null) return;
             if (client.Room == null) rig.Frame(Orbit(homeShot, Time.time * HomeOrbitDegrees));
-            else if (harvestSeq >= 0) rig.Frame(FarmShot(TourStop()));
+            else if (harvestSeq >= 0) rig.Frame(village.Farms[TourStop()].ToWorld(farmShot));
         }
 
         private void ShowHome()
@@ -141,7 +151,7 @@ namespace MarketCrash.World
                 resident.Farmer.GoTo(resident.Farm.FarmerPosition, resident.Farm.Facing, submitted ? Farmer.Mood.Idle : Farmer.Mood.Work);
                 Tag(resident, submitted ? "Locked in" : "");
             }
-            rig.Frame(FarmShot(0));
+            rig.Frame(village.Farms[0].ToWorld(farmShot));
         }
 
         private void ShowPlan(IReadOnlyList<string> field)
@@ -234,15 +244,6 @@ namespace MarketCrash.World
             var left = elapsed + client.PhaseSecondsLeft - TourMarginSeconds;
             var stop = Mathf.FloorToInt(elapsed / Mathf.Clamp(left / others, 0.5f, MaxTourSeconds));
             return stop < others ? stop + 1 : 0;
-        }
-
-        private CameraRig.Shot FarmShot(int index)
-        {
-            var farm = village.Farms[index].transform;
-            var shot = farmShot;
-            shot.focus = farm.TransformPoint(farmShot.focus);
-            shot.direction = farm.TransformDirection(farmShot.direction);
-            return shot;
         }
 
         private static CameraRig.Shot Orbit(CameraRig.Shot shot, float degrees)

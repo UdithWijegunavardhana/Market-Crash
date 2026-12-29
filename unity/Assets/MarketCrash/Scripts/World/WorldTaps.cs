@@ -6,7 +6,7 @@ using UnityEngine.UIElements;
 namespace MarketCrash.World
 {
     /// <summary>
-    /// Taps on the 3D world: farmers cheer when tapped, and plots of your own farm go to the game screen. It
+    /// Taps on the 3D world: farmers cheer when tapped, and plots of your own farm go to the screen on show. It
     /// listens on the "tags" layer behind the panels, so a tap on a panel never reaches the world.
     /// </summary>
     public class WorldTaps : MonoBehaviour
@@ -16,16 +16,18 @@ namespace MarketCrash.World
         [SerializeField] private CameraGestures gestures;
         [SerializeField] private Village village;
         [SerializeField] private GameScreen gameScreen;
+        [SerializeField] private VillageScreen villageScreen;
 
         private VisualElement layer;
 
-        public void Configure(UIDocument uiDocument, CameraRig cameraRig, CameraGestures cameraGestures, Village worldVillage, GameScreen game)
+        public void Configure(UIDocument uiDocument, CameraRig cameraRig, CameraGestures cameraGestures, Village worldVillage, GameScreen game, VillageScreen saved)
         {
             document = uiDocument;
             rig = cameraRig;
             gestures = cameraGestures;
             village = worldVillage;
             gameScreen = game;
+            villageScreen = saved;
         }
 
         private void Start()
@@ -48,7 +50,9 @@ namespace MarketCrash.World
                 return;
             }
             var plot = village.Farms[0].PlotAt(ray);
-            if (plot >= 0) gameScreen.TapPlot(plot);
+            if (plot < 0) return;
+            gameScreen.TapPlot(plot);
+            villageScreen.TapPlot(plot);
         }
     }
 }

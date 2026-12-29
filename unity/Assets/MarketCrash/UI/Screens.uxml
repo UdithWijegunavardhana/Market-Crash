@@ -3,6 +3,7 @@
     <ui:Template name="Home" src="Home.uxml" />
     <ui:Template name="Lobby" src="Lobby.uxml" />
     <ui:Template name="Game" src="Game.uxml" />
+    <ui:Template name="Village" src="Village.uxml" />
     <ui:Template name="Results" src="Results.uxml" />
     <ui:VisualElement name="theme" class="theme" picking-mode="Ignore">
         <ui:VisualElement name="tags" class="tags" />
@@ -10,6 +11,7 @@
             <ui:Instance template="Home" name="home" class="fill hidden" picking-mode="Ignore" />
             <ui:Instance template="Lobby" name="lobby" class="fill hidden" picking-mode="Ignore" />
             <ui:Instance template="Game" name="game" class="fill hidden" picking-mode="Ignore" />
+            <ui:Instance template="Village" name="village" class="fill hidden" picking-mode="Ignore" />
             <ui:Instance template="Results" name="results" class="fill hidden" picking-mode="Ignore" />
         </ui:VisualElement>
     </ui:VisualElement>
