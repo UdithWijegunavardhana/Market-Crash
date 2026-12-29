@@ -29,7 +29,8 @@ unity/
           WorldDirector.cs     Turns each RoomSnapshot into a scene: farmers, crops, camera, time of day
           VillageDirector.cs   Does the same for each VillageSnapshot
           EstateView.cs, FarmAnimal.cs   House, barn, tools and animals of a farm
-          Weather.cs           Light, rain and lightning for each kind of weather
+          Weather.cs           Light, wind, rain and lightning for each kind of weather
+          NightLights.cs       Lanterns and fireflies after dark
           Village.cs, Farm.cs, PlotView.cs, Farmer.cs, CropCatalog.cs
           WorldTaps.cs         Tap a plot to plant the picked seed, tap a farmer to say hello
           CameraGestures.cs    Drag to rotate, pinch or scroll to zoom, twist to turn
@@ -37,7 +38,8 @@ unity/
       UI/                    UI Toolkit layouts (.uxml), styles (.uss) and PanelSettings
       Editor/
         ProjectSetup.cs      "Market Crash" menu: scene setup, Mac and Android builds
-        VillageBuilder.cs    Builds the World object (PrefabFactory, MeshFactory, WeatherBuilder, EstateBuilder and ArtImport help it)
+        VillageBuilder.cs    Builds the World object (SceneryBuilder, NightBuilder, WeatherBuilder, EstateBuilder, PrefabFactory, MeshFactory and ArtImport help it)
+      Shaders/               Foliage: leaves and grass that sway in the wind
       Art/                   Model packs (see Art/CREDITS.md) and Generated/ meshes and materials
       Prefabs/               Crops and farmers, made by PrefabFactory
   README.md
@@ -77,7 +79,9 @@ The server address can be changed on the home screen and is remembered:
 
 ## The 3D village
 
-**Market Crash > Rebuild Village** makes the whole `World` object, the prefabs and `Art/Generated/` again from code. It replaces them, so make lasting changes in `VillageBuilder.cs` and `PrefabFactory.cs`, not by hand in the scene. Set Up Project leaves an existing village alone.
+**Market Crash > Rebuild Village** makes the whole `World` object, the prefabs and `Art/Generated/` again from code. It replaces them, so make lasting changes in `VillageBuilder.cs`, `SceneryBuilder.cs` and `PrefabFactory.cs`, not by hand in the scene. Set Up Project leaves an existing village alone.
+
+On a saved farm, morning, noon, evening and night follow the player's own clock. To look at another time of day, set **Fixed Hour** (0 to 23, or -1 for the clock) on the `VillageDirector` component of `World/Director`.
 
 ## Build for Mac
 

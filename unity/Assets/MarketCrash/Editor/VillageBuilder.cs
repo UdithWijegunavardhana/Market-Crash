@@ -17,12 +17,10 @@ namespace MarketCrash.EditorTools
     public static class VillageBuilder
     {
         private const string WorldName = "World";
-        private const int FarmCount = 8;
-        private const float FarmDistance = 15.5f;
+        public const int FarmCount = 8;
+        public const float FarmDistance = 15.5f;
         private const float PlotSpacing = 1.65f;
-        private const float SquareRadius = 7f;
-        private const float WoodsStart = 25f;
-        private const float WoodsEnd = 78f;
+        public const float SquareRadius = 7f;
         private const float FenceScale = 1.6f;
         private const float FenceOffset = 0.465f;
 
@@ -39,7 +37,6 @@ namespace MarketCrash.EditorTools
         public static void Build()
         {
             Random.InitState(7);
-            groundHeights = null;
             var old = GameObject.Find(WorldName);
             if (old != null) Object.DestroyImmediate(old);
 
@@ -48,11 +45,7 @@ namespace MarketCrash.EditorTools
             var world = new GameObject(WorldName).transform;
 
             var scenery = Group(world, "Scenery");
-            BuildGround(scenery);
-            BuildSquare(scenery);
-            BuildCountryside(scenery);
-            foreach (var part in scenery.GetComponentsInChildren<Transform>())
-                GameObjectUtility.SetStaticEditorFlags(part.gameObject, StaticEditorFlags.BatchingStatic);
+            SceneryBuilder.Build(scenery);
             BuildMovingParts(world);
 
             var village = Group(world, "Village").gameObject.AddComponent<Village>();
@@ -62,70 +55,6 @@ namespace MarketCrash.EditorTools
             village.Configure(farms, PrefabFactory.BuildFarmers(), PlayerColors, spots, winner);
 
             BuildDirector(world, village, crops);
-        }
-
-        private static void BuildGround(Transform parent)
-        {
-            var grass = MeshFactory.Mottled("Grass", Rgb(92, 134, 58), Rgb(138, 168, 84), 1.7f);
-            var ground = PrefabFactory.Shape(parent, "Ground", MeshFactory.Ground(190f, 110, WoodsStart, 26f),
-                MeshFactory.Paint("Grass", Color.white, 0.02f, grass), Vector3.zero, Vector3.one, Quaternion.identity);
-            ground.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
-        }
-
-        private static void BuildSquare(Transform parent)
-        {
-            var dirt = MeshFactory.Paint("Path", Color.white, 0.02f, MeshFactory.Mottled("Path", Rgb(176, 136, 90), Rgb(214, 178, 128), 1.6f));
-            var disc = MeshFactory.Lathe("Square", 40, new Vector2(1f, 0f), Vector2.zero);
-            PrefabFactory.Shape(parent, "Square", disc, dirt, Vector3.up * 0.03f, new Vector3(SquareRadius, 1f, SquareRadius), Quaternion.identity);
-            for (var i = 0; i < FarmCount; i++)
-            {
-                var road = GameObject.CreatePrimitive(PrimitiveType.Quad);
-                Object.DestroyImmediate(road.GetComponent<Collider>());
-                road.name = "Road";
-                road.transform.SetParent(parent, false);
-                road.transform.SetPositionAndRotation(Around(i) * new Vector3(0f, 0.025f, 9.3f), Around(i) * Quaternion.Euler(90f, 0f, 0f));
-                road.transform.localScale = new Vector3(1.7f, 6.6f, 1f);
-                road.GetComponent<Renderer>().sharedMaterial = dirt;
-            }
-
-            PrefabFactory.Part(parent, "Village/building_market_red", new Vector3(0f, 0f, 2.4f), 3.6f, 180f);
-            PrefabFactory.Part(parent, "Village/building_well_blue", new Vector3(-4.6f, 0f, -1.2f), 2.1f, 150f);
-            PrefabFactory.Part(parent, "Food/crate_tomatoes", new Vector3(3.5f, 0f, -0.9f), 0.42f, 20f);
-            PrefabFactory.Part(parent, "Food/crate_carrots", new Vector3(4.4f, 0f, -0.3f), 0.42f, -15f);
-            PrefabFactory.Part(parent, "Food/crate_potatoes", new Vector3(4.3f, 0f, -1.6f), 0.42f, 40f);
-            PrefabFactory.Part(parent, "Village/wheelbarrow", new Vector3(3.2f, 0f, -2.6f), 2.4f, 210f);
-            PrefabFactory.Part(parent, "Village/barrel", new Vector3(-3.3f, 0f, 0.1f), 3f);
-            PrefabFactory.Part(parent, "Village/barrel", new Vector3(-3.9f, 0f, 0.5f), 3f, 40f);
-            PrefabFactory.Part(parent, "Village/sack", new Vector3(-3.2f, 0f, -0.7f), 3.2f, 70f);
-        }
-
-        private static void BuildCountryside(Transform parent)
-        {
-            var landmarks = new[] { "church_red", "tavern_green", "watermill_blue", "home_B_yellow", "home_B_blue", "home_B_red" };
-            for (var i = 0; i < landmarks.Length; i++)
-            {
-                var slot = i + (i < 3 ? 1.5f : 2.5f);
-                PrefabFactory.Part(parent, "Village/building_" + landmarks[i], Around(slot) * new Vector3(0f, 0f, 23.5f), 4f, slot * 45f + 180f);
-            }
-
-            var trees = new[] { "tree_default", "tree_oak", "tree_detailed", "tree_fat", "tree_pineRoundA", "tree_pineRoundC", "tree_small" };
-            for (var i = 0; i < 300; i++)
-            {
-                var angle = Random.Range(0f, 360f);
-                var distance = Mathf.Lerp(WoodsStart + 1f, WoodsEnd, Mathf.Sqrt(Random.value));
-                PlaceOnGround(parent, "Nature/" + trees[Random.Range(0, trees.Length)], angle, distance, Random.Range(2.6f, 4.4f));
-            }
-
-            var tufts = new[] { "grass", "grass_large", "grass_leafs", "flower_yellowA", "flower_redA", "flower_purpleA", "plant_bushSmall", "rock_smallA" };
-            for (var i = 0; i < 420; i++)
-            {
-                var angle = Random.Range(0f, 360f);
-                var distance = Random.Range(SquareRadius + 0.6f, WoodsStart);
-                var toFarm = Quaternion.Euler(0f, -Mathf.Round(angle / 45f) * 45f + angle, 0f) * new Vector3(0f, 0f, distance);
-                var onFarm = Mathf.Abs(toFarm.x) < 4.6f && distance > FarmDistance - 5f;
-                var onRoad = Mathf.Abs(toFarm.x) < 1.3f;
-                if (!onFarm && !onRoad) PlaceOnGround(parent, "Nature/" + tufts[Random.Range(0, tufts.Length)], angle, distance, Random.Range(1f, 1.6f));
-            }
         }
 
         private static void BuildMovingParts(Transform world)
@@ -150,20 +79,23 @@ namespace MarketCrash.EditorTools
             farm.SetPositionAndRotation(Around(index) * new Vector3(0f, 0f, -FarmDistance), Around(index));
 
             var columns = new[] { 0.5f, -0.5f, 1.5f, -1.5f };
-            var fallowMesh = MeshFactory.Lathe("Fallow", 4, new Vector2(1f, 0f), Vector2.zero);
-            var fallow = MeshFactory.Paint("Fallow", Rgb(150, 142, 84), 0.02f);
+            var fallow = MeshFactory.Paint("Fallow", Rgb(148, 150, 84), 0.02f);
             var plots = new List<PlotView>();
             for (var row = 0; row < 3; row++)
             foreach (var column in columns)
             {
                 var plot = Group(farm, $"Plot {plots.Count + 1}");
                 plot.localPosition = new Vector3(column * PlotSpacing, 0.06f, (1 - row) * PlotSpacing);
-                PrefabFactory.Shape(plot, "Fallow", fallowMesh, fallow, Vector3.down * 0.04f, new Vector3(1.05f, 1f, 1.05f), Quaternion.Euler(0f, 45f, 0f));
+                var wild = Group(plot, "Wild");
+                var number = plots.Count;
+                PrefabFactory.Shape(wild, "Fallow", MeshFactory.Blob($"Fallow{number % 4}", 0.78f, 0.1f, 18, 60 + number % 4), fallow, Vector3.down * 0.03f, Vector3.one, Quaternion.identity);
+                foreach (var weed in Enumerable.Range(0, 3))
+                    PrefabFactory.Part(wild, weed == 0 ? "Nature/grass_leafs" : "Nature/grass", Quaternion.Euler(0f, number * 47f + weed * 130f, 0f) * new Vector3(0f, -0.04f, 0.42f), 0.9f + weed * 0.15f, number * 80f);
                 var soil = Group(plot, "Soil");
                 foreach (var side in new[] { -0.37f, 0.37f })
                     PrefabFactory.Part(soil, "Nature/crops_dirtRow", new Vector3(0f, 0.04f, side), new Vector3(1.5f, 2.6f, 1.2f));
                 var view = plot.gameObject.AddComponent<PlotView>();
-                view.Configure(soil.gameObject, crops);
+                view.Configure(soil.gameObject, wild.gameObject, crops);
                 plots.Add(view);
             }
 
@@ -228,12 +160,19 @@ namespace MarketCrash.EditorTools
             SetUpGrading(world);
 
             var farmShot = Shot(new Vector3(0f, 0f, 0.3f), new Vector3(0f, 0.82f, 1f), 9f, height: 4.8f);
-            director.AddComponent<VillageDirector>().Configure(village, rig, daylight, WeatherBuilder.Build(world), tags, document.GetComponent<VillageScreen>(), farmShot);
+            director.AddComponent<VillageDirector>().Configure(village, rig, daylight, WeatherBuilder.Build(world), tags, document.GetComponent<VillageScreen>(), farmShot, NightBuilder.Build(world, LanternPlaces()));
             director.AddComponent<WorldDirector>().Configure(village, rig, daylight, tags, document.GetComponent<GameScreen>(), crops,
                 home: Shot(new Vector3(0f, 1f, 0f), new Vector3(0f, 0.5f, -1f), 25f, 0.1f),
                 square: Shot(new Vector3(0f, 0.9f, -3.2f), new Vector3(0f, 0.36f, -1f), 5.4f, 0.14f),
                 winner: Shot(new Vector3(0f, 0.9f, -5f), new Vector3(0f, 0.28f, -1f), 4.4f, 0.12f),
                 farm: farmShot);
+        }
+
+        /// <summary>One beside the house of each farm, behind the plots, and four around the back of the square, so none stands in front of the camera.</summary>
+        private static IEnumerable<(Vector3 position, float turn)> LanternPlaces()
+        {
+            for (var i = 0; i < FarmCount; i++) yield return (Around(i) * new Vector3(3.2f, 0f, FarmDistance + 3.3f), i * 45f + 270f);
+            foreach (var slot in new[] { 1.5f, 2.5f, 5.5f, 6.5f }) yield return (Around(slot) * new Vector3(0f, 0f, SquareRadius - 0.6f), slot * 45f + 180f);
         }
 
         private static void SetUpLight(Daylight daylight)
@@ -257,7 +196,8 @@ namespace MarketCrash.EditorTools
             daylight.Configure(sun,
                 Mood(new Vector2(42f, 28f), Rgb(255, 236, 204), 1.5f, Rgb(150, 190, 226), Rgb(196, 214, 214), Rgb(112, 122, 86), 1.15f),
                 Mood(new Vector2(56f, 150f), Rgb(255, 244, 222), 1.45f, Rgb(150, 196, 236), Rgb(190, 216, 226), Rgb(120, 128, 90), 1.25f),
-                Mood(new Vector2(24f, 120f), Rgb(255, 196, 140), 1.7f, Rgb(176, 166, 196), Rgb(238, 190, 150), Rgb(120, 98, 78), 1f));
+                Mood(new Vector2(24f, 120f), Rgb(255, 196, 140), 1.7f, Rgb(176, 166, 196), Rgb(238, 190, 150), Rgb(120, 98, 78), 1f),
+                Mood(new Vector2(46f, 150f), Rgb(150, 178, 240), 0.55f, Rgb(62, 78, 124), Rgb(52, 66, 104), Rgb(34, 42, 54), 0.2f));
         }
 
         private static void SetUpGrading(Transform world)
@@ -266,7 +206,7 @@ namespace MarketCrash.EditorTools
             var profile = MeshFactory.Save(ScriptableObject.CreateInstance<VolumeProfile>(), "Grading.asset");
             Effect<Tonemapping>(profile).mode.Override(TonemappingMode.Neutral);
             var colors = Effect<ColorAdjustments>(profile);
-            colors.saturation.Override(6f);
+            colors.saturation.Override(12f);
             colors.contrast.Override(8f);
             var bloom = Effect<Bloom>(profile);
             bloom.intensity.Override(0.35f);
@@ -294,26 +234,10 @@ namespace MarketCrash.EditorTools
             {
                 var center = Vector3.Lerp(from, to, (i + 0.5f) / count);
                 var offset = along * new Vector3(0f, 0f, -FenceOffset * FenceScale);
-                PrefabFactory.Part(parent, "Nature/fence_simple", center + offset, new Vector3(length / count, 2.1f, FenceScale), along.eulerAngles.y);
+                var fence = PrefabFactory.Part(parent, "Nature/fence_simple", center + offset, new Vector3(length / count, Random.Range(1.9f, 2.2f), FenceScale), along.eulerAngles.y + Random.Range(-2.5f, 2.5f));
+                fence.transform.Rotate(Vector3.right, Random.Range(-3f, 3f), Space.Self);
             }
         }
-
-        private static void PlaceOnGround(Transform parent, string model, float angle, float distance, float scale)
-        {
-            var ground = parent.Find("Ground").GetComponent<MeshFilter>().sharedMesh;
-            var place = Quaternion.Euler(0f, angle, 0f) * new Vector3(0f, 0f, distance);
-            var side = Mathf.RoundToInt(Mathf.Sqrt(ground.vertexCount));
-            var size = ground.bounds.size.x;
-            var x = Mathf.RoundToInt((place.x / size + 0.5f) * (side - 1));
-            var z = Mathf.RoundToInt((place.z / size + 0.5f) * (side - 1));
-            place.y = GroundHeights(ground)[z * side + x].y - 0.03f;
-            PrefabFactory.Part(parent, model, place, scale, Random.Range(0f, 360f));
-        }
-
-        private static Vector3[] groundHeights;
-
-        private static Vector3[] GroundHeights(Mesh ground) =>
-            groundHeights != null && groundHeights.Length == ground.vertexCount ? groundHeights : groundHeights = ground.vertices;
 
         private static Transform Group(Transform parent, string name)
         {
@@ -322,7 +246,7 @@ namespace MarketCrash.EditorTools
             return group;
         }
 
-        private static Quaternion Around(float slot) => Quaternion.Euler(0f, slot * 360f / FarmCount, 0f);
+        public static Quaternion Around(float slot) => Quaternion.Euler(0f, slot * 360f / FarmCount, 0f);
 
         private static CameraRig.Shot Shot(Vector3 focus, Vector3 direction, float width, float lift = 0f, float height = 0f) =>
             new CameraRig.Shot { focus = focus, direction = direction, width = width, lift = lift, height = height };

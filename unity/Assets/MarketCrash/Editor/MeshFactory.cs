@@ -41,6 +41,34 @@ namespace MarketCrash.EditorTools
             return SaveMesh(name, vertices);
         }
 
+        /// <summary>A flat patch with an uneven rim, lying on the ground.</summary>
+        /// <param name="wobble">How far the rim strays, as a share of the radius.</param>
+        public static Mesh Blob(string name, float radius, float wobble, int sides, int seed)
+        {
+            Vector3 Rim(int i)
+            {
+                var angle = 2f * Mathf.PI * (i % sides) / sides;
+                var way = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
+                var stray = Stray(way.x * 1.7f, way.z * 1.7f, seed) * 0.7f + Stray(way.x * 6f, way.z * 6f, seed) * 0.3f;
+                return way * radius * (1f + wobble * stray);
+            }
+            var vertices = new List<Vector3>();
+            for (var i = 0; i < sides; i++) vertices.AddRange(new[] { Vector3.zero, Rim(i + 1), Rim(i) });
+            return SaveMesh(name, vertices);
+        }
+
+        /// <summary>A flat path along z with uneven edges.</summary>
+        /// <param name="wobble">How far each edge strays, in world units.</param>
+        public static Mesh Ribbon(string name, float length, float width, float wobble, int pieces, int seed)
+        {
+            Vector3 Edge(int i, float side) =>
+                new Vector3(side * width / 2f + Stray(i * 0.45f, side * 9f, seed) * wobble, 0f, ((float)i / pieces - 0.5f) * length);
+            var vertices = new List<Vector3>();
+            for (var i = 0; i < pieces; i++)
+                vertices.AddRange(new[] { Edge(i, -1f), Edge(i + 1, -1f), Edge(i + 1, 1f), Edge(i, -1f), Edge(i + 1, 1f), Edge(i, 1f) });
+            return SaveMesh(name, vertices);
+        }
+
         /// <summary>Flat ground around the village that rises into soft hills further out.</summary>
         public static Mesh Ground(float size, int cells, float flatRadius, float hillHeight)
         {
@@ -88,18 +116,29 @@ namespace MarketCrash.EditorTools
             return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
         }
 
-        public static Material Paint(string name, Color color, float smoothness = 0.08f, Texture2D texture = null)
+        public static Material Paint(string name, Color color, float smoothness = 0.08f, Texture2D texture = null) =>
+            Coat(name, "Universal Render Pipeline/Lit", color, smoothness, texture);
+
+        /// <summary>For leaves and grass, which sway in the wind.</summary>
+        public static Material Leaf(string name, Color color) => Coat(name, "Market Crash/Foliage", color, 0f, null);
+
+        /// <summary>Shines by itself. Colors above 1 bloom.</summary>
+        public static Material Glow(string name, Color color) => Coat(name, "Universal Render Pipeline/Unlit", color, 0f, null);
+
+        private static Material Coat(string name, string shaderName, Color color, float smoothness, Texture2D texture)
         {
+            var shader = Shader.Find(shaderName);
             var path = Folder + name + ".mat";
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (material == null)
             {
                 Directory.CreateDirectory(Folder);
-                material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+                material = new Material(shader);
                 AssetDatabase.CreateAsset(material, path);
             }
+            material.shader = shader;
             material.SetColor("_BaseColor", color);
-            material.SetFloat("_Smoothness", smoothness);
+            if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", smoothness);
             material.SetTexture("_BaseMap", texture);
             material.enableInstancing = true;
             EditorUtility.SetDirty(material);
@@ -123,6 +162,9 @@ namespace MarketCrash.EditorTools
             EditorUtility.SetDirty(existing);
             return existing;
         }
+
+        /// <summary>Smooth noise from about -1 to 1.</summary>
+        private static float Stray(float x, float y, int seed) => Mathf.PerlinNoise(x + 100f + seed * 7.3f, y + 100f + seed * 3.1f) * 2f - 1f;
 
         private static float Tileable(float u, float v, float scale)
         {

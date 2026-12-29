@@ -26,6 +26,7 @@ namespace MarketCrash.World
         [SerializeField] private Mood morning;
         [SerializeField] private Mood noon;
         [SerializeField] private Mood sunset;
+        [SerializeField] private Mood night;
 
         private Mood current;
         private Mood target;
@@ -34,13 +35,15 @@ namespace MarketCrash.World
         public Mood Morning => morning;
         public Mood Noon => noon;
         public Mood Sunset => sunset;
+        public Mood Night => night;
 
-        public void Configure(Light sun, Mood morningMood, Mood noonMood, Mood sunsetMood)
+        public void Configure(Light sun, Mood morningMood, Mood noonMood, Mood sunsetMood, Mood nightMood)
         {
             sunLight = sun;
             morning = morningMood;
             noon = noonMood;
             sunset = sunsetMood;
+            night = nightMood;
         }
 
         public void Set(Mood mood) => target = mood;
