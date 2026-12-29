@@ -1,0 +1,59 @@
+import {
+  ConnectedSocket,
+  MessageBody,
+  OnGatewayDisconnect,
+  SubscribeMessage,
+  WebSocketGateway,
+} from '@nestjs/websockets';
+import type { Ack } from '@party/engine';
+import { type FarmKey, VillageEvents } from '@party/village';
+import type { Socket } from 'socket.io';
+import { answer } from '../answer';
+import { VillageService } from './village.service';
+
+type Body = Record<string, unknown> | undefined;
+
+/** Socket.IO layer for the long-term village. State arrives separately as `village:state` snapshots. */
+@WebSocketGateway({ cors: { origin: '*' } })
+export class VillageGateway implements OnGatewayDisconnect {
+  constructor(private readonly villages: VillageService) {}
+
+  handleDisconnect(socket: Socket) {
+    this.villages.close(socket);
+  }
+
+  @SubscribeMessage(VillageEvents.Found)
+  found(@ConnectedSocket() s: Socket, @MessageBody() b: Body): Ack<FarmKey> {
+    return answer(() => this.villages.found(s, b?.name));
+  }
+
+  @SubscribeMessage(VillageEvents.Join)
+  join(@ConnectedSocket() s: Socket, @MessageBody() b: Body): Ack<FarmKey> {
+    return answer(() => this.villages.join(s, b?.code, b?.name));
+  }
+
+  @SubscribeMessage(VillageEvents.Open)
+  open(@ConnectedSocket() s: Socket, @MessageBody() b: Body): Ack {
+    return answer(() => (this.villages.open(s, b?.key), null));
+  }
+
+  @SubscribeMessage(VillageEvents.Close)
+  close(@ConnectedSocket() s: Socket): Ack {
+    return answer(() => (this.villages.close(s), null));
+  }
+
+  @SubscribeMessage(VillageEvents.Plant)
+  plant(@ConnectedSocket() s: Socket, @MessageBody() b: Body): Ack {
+    return answer(() => (this.villages.plant(s, b?.plot, b?.crop), null));
+  }
+
+  @SubscribeMessage(VillageEvents.Harvest)
+  harvest(@ConnectedSocket() s: Socket, @MessageBody() b: Body): Ack {
+    return answer(() => (this.villages.harvest(s, b?.plots), null));
+  }
+
+  @SubscribeMessage(VillageEvents.BuyLand)
+  buyLand(@ConnectedSocket() s: Socket): Ack {
+    return answer(() => (this.villages.buyLand(s), null));
+  }
+}

@@ -11,6 +11,7 @@ unity/
         Net/
           Protocol.cs        Event names and snapshot types (mirror of packages/engine/src/protocol.ts)
           PartyClient.cs     Socket.IO connection, actions, auto-resume, server clock offset
+          PartyClient.Village.cs, VillageProtocol.cs   The same for saved farms (mirror of packages/village)
         Games/
           Farming/
             FarmingModels.cs   Market Crash view, move and config types (mirror of packages/farming)
@@ -18,9 +19,13 @@ unity/
         UI/
           RoomScreen.cs        Base class: shows, hides and redraws a screen from RoomSnapshot
           HomeScreen.cs, LobbyScreen.cs, GameScreen.cs, ResultsScreen.cs
+          VillageScreen.cs     The saved farm: plant, harvest, buy land, visit neighbours
+          SeedTiles.cs         Seed picker shared by VillageScreen and PlantPanel
+          UiWarmUp.cs          Works around a Unity startup race that scrambled the UI
           TalkPanel.cs, PlantPanel.cs, HarvestPanel.cs   One per stage, inside GameScreen
         World/
           WorldDirector.cs     Turns each RoomSnapshot into a scene: farmers, crops, camera, time of day
+          VillageDirector.cs   Does the same for each VillageSnapshot
           Village.cs, Farm.cs, PlotView.cs, Farmer.cs, CropCatalog.cs
           WorldTaps.cs         Tap a plot to plant the picked seed, tap a farmer to say hello
           CameraGestures.cs    Drag to rotate, pinch or scroll to zoom, twist to turn
@@ -56,7 +61,7 @@ To start a fresh URP project instead, create one from the **Universal 3D** templ
 
 1. Start the server from the repository root: `pnpm install && pnpm dev` (see the top-level README). It listens on port 3000.
 2. In Unity, open `Assets/Lobby.unity`. It is already wired. If something is missing, run **Market Crash > Set Up Project**.
-3. Press Play. Host a game, add a bot or two and press **Start game**.
+3. Press Play. Choose **Start my farm** for a saved farm, or **Quick match**, then add a bot or two and press **Start game**.
 
 The server address can be changed on the home screen and is remembered:
 
@@ -90,6 +95,7 @@ To play with several real players, build to phones (**File > Build Profiles**) o
 - Never change game state locally. Send the action and render the next snapshot. The server checks every move.
 - Countdowns: use `PartyClient.Instance.PhaseSecondsLeft`, which corrects for the difference between the phone's clock and the server's.
 - Reconnects: the room code and seat token are saved in `PlayerPrefs`. After a dropped connection, or when the app comes back from the background, the client resumes the seat on its own. If the game was killed, it resumes on the next launch.
+- Saved farms work the same way through `Village` and `VillageChanged`. The farm's key is kept in `PlayerPrefs`, one per server address, and is the only way back to that farm.
 
 The full event contract is in [`docs/protocol.md`](../docs/protocol.md). When the server changes, update `Protocol.cs` and `FarmingModels.cs` to match.
 

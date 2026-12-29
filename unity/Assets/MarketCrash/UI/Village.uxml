@@ -1,0 +1,32 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Style src="Game.uss" />
+    <ui:VisualElement class="screen game" picking-mode="Ignore">
+        <ui:VisualElement class="card header row">
+            <ui:VisualElement class="row-text">
+                <ui:Label name="title-label" class="phase" />
+                <ui:Label name="stats-label" class="stats" />
+            </ui:VisualElement>
+            <ui:Button name="copy-button" text="Copy code" class="button button--small header-button" />
+            <ui:Button name="home-button" text="Home" class="button button--small header-button" />
+        </ui:VisualElement>
+        <ui:VisualElement name="visit-row" class="forecast row hidden">
+            <ui:Button name="previous-button" text="&lt;" class="button button--small visit-button" />
+            <ui:Label name="visit-label" class="visit-label" />
+            <ui:Button name="next-button" text="&gt;" class="button button--small visit-button" />
+        </ui:VisualElement>
+
+        <ui:VisualElement class="fill" picking-mode="Ignore" />
+
+        <ui:VisualElement class="sheet game-sheet">
+            <ui:Label name="hint-label" class="seed-hint" />
+            <ui:VisualElement name="own-tools">
+                <ui:VisualElement name="seed-list" class="tiles" />
+                <ui:VisualElement class="row">
+                    <ui:Button name="land-button" class="button land-button" />
+                    <ui:Button name="harvest-button" class="button button--primary lock-button" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:Label name="error-label" class="error hidden" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

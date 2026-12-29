@@ -224,15 +224,17 @@ namespace MarketCrash.EditorTools
             tags.Configure(document, rig);
             var gestures = director.AddComponent<CameraGestures>();
             gestures.Configure(document, rig);
-            director.AddComponent<WorldTaps>().Configure(document, rig, gestures, village, document.GetComponent<GameScreen>());
+            director.AddComponent<WorldTaps>().Configure(document, rig, gestures, village, document.GetComponent<GameScreen>(), document.GetComponent<VillageScreen>());
             SetUpLight(daylight);
             SetUpGrading(world);
 
+            var farmShot = Shot(new Vector3(0f, 0f, 0.3f), new Vector3(0f, 0.82f, 1f), 9f, height: 4.8f);
+            director.AddComponent<VillageDirector>().Configure(village, rig, daylight, tags, document.GetComponent<VillageScreen>(), farmShot);
             director.AddComponent<WorldDirector>().Configure(village, rig, daylight, tags, document.GetComponent<GameScreen>(), crops,
                 home: Shot(new Vector3(0f, 1f, 0f), new Vector3(0f, 0.5f, -1f), 25f, 0.1f),
                 square: Shot(new Vector3(0f, 0.9f, -3.2f), new Vector3(0f, 0.36f, -1f), 5.4f, 0.14f),
                 winner: Shot(new Vector3(0f, 0.9f, -5f), new Vector3(0f, 0.28f, -1f), 4.4f, 0.12f),
-                farm: Shot(new Vector3(0f, 0f, 0.3f), new Vector3(0f, 0.82f, 1f), 9f, height: 4.8f));
+                farm: farmShot);
         }
 
         private static void SetUpLight(Daylight daylight)

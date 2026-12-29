@@ -1,0 +1,89 @@
+// The long-term village over real sockets: a farm keeps growing while the player and the server are away.
+require('reflect-metadata');
+const test = require('node:test');
+const assert = require('node:assert');
+const { mkdtempSync, readFileSync, rmSync } = require('node:fs');
+const { tmpdir } = require('node:os');
+const { join } = require('node:path');
+const { NestFactory } = require('@nestjs/core');
+const { io } = require('socket.io-client');
+const { AppModule } = require('../dist/app.module');
+
+const TIMEOUT_MS = 5000;
+
+async function startServer() {
+  const app = await NestFactory.create(AppModule, { logger: false });
+  await app.listen(0);
+  return { app, url: `http://127.0.0.1:${app.getHttpServer().address().port}` };
+}
+
+function connect(url) {
+  const socket = io(url, { transports: ['websocket'], forceNew: true });
+  const player = { socket, state: null };
+  socket.on('village:state', (state) => (player.state = state));
+  player.send = async (event, body = {}) => {
+    const ack = await socket.timeout(TIMEOUT_MS).emitWithAck(event, body);
+    if (!ack.ok) throw new Error(ack.error);
+    return ack.data;
+  };
+  player.me = () => player.state.farms.find((farm) => farm.id === player.state.you);
+  player.until = async (check) => {
+    const end = Date.now() + TIMEOUT_MS;
+    while (!(player.state && check())) {
+      if (Date.now() > end) throw new Error('timed out waiting');
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+  };
+  return player;
+}
+
+test('a saved farm keeps growing while everyone is away', async () => {
+  const folder = mkdtempSync(join(tmpdir(), 'village-'));
+  process.env.VILLAGE_DB = join(folder, 'village.db');
+  process.env.VILLAGE_SPEED = '200';
+  let server = await startServer();
+  try {
+    const alice = connect(server.url);
+    const bob = connect(server.url);
+    await assert.rejects(alice.send('village:plant', { plot: 0, crop: 'beans' }), /Open your farm first/);
+    const { code, key } = await alice.send('village:found', { name: 'Alice' });
+    assert.match(code, /^[A-Z]{5}$/);
+    await assert.rejects(bob.send('village:join', { code: 'ZZZZZ', name: 'Bob' }), /No village/);
+    const bobKey = await bob.send('village:join', { code: code.toLowerCase(), name: 'Bob' });
+    assert.notEqual(bobKey.key, key);
+
+    await alice.send('village:plant', { plot: 0, crop: 'beans' });
+    await alice.send('village:plant', { plot: 2, crop: 'pumpkin' });
+    await assert.rejects(alice.send('village:harvest', { plots: [0] }), /not ripe/);
+    await bob.until(() => bob.state.farms[0].plots[0]?.crop === 'beans' && bob.state.farms[0].online);
+    assert.ok(!JSON.stringify(bob.state).includes(key), 'keys are never shown to others');
+    assert.equal(alice.me().coins, 100 - 8 - 32);
+
+    alice.socket.close();
+    await bob.until(() => !bob.state.farms[0].online);
+    bob.socket.close();
+    await server.app.close();
+    assert.ok(!readFileSync(process.env.VILLAGE_DB).includes(key), 'only a hash of the key is saved');
+
+    await new Promise((resolve) => setTimeout(resolve, 1600));
+    server = await startServer();
+    const back = connect(server.url);
+    await assert.rejects(back.send('village:open', { key: 'wrong' }), /does not know your farm/);
+    await back.send('village:open', { key });
+    await back.until(() => true);
+    assert.equal(back.state.farms.length, 2);
+    assert.ok(back.me().plots[0].readyAt <= back.state.serverTime, 'beans ripened while the server was off');
+    await back.send('village:harvest', { plots: [0] });
+    await back.until(() => back.me().coins === 78);
+    assert.equal(back.me().plots[0], null);
+    assert.equal(back.me().plots[2].crop, 'pumpkin');
+    await back.send('village:buyLand');
+    await back.until(() => back.me().plots.length === 4 && back.me().coins === 8);
+    back.socket.close();
+  } finally {
+    await server.app.close();
+    delete process.env.VILLAGE_DB;
+    delete process.env.VILLAGE_SPEED;
+    rmSync(folder, { recursive: true, force: true });
+  }
+});

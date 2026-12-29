@@ -47,6 +47,24 @@ namespace MarketCrash.World
             }
         }
 
+        /// <summary>Plots at their own pace, as in the long-term village. Ripe plants ask to be picked.</summary>
+        public void Show(IReadOnlyList<(string cropId, float growth)> field)
+        {
+            for (var i = 0; i < plots.Length; i++)
+            {
+                var (cropId, growth) = i < field.Count ? field[i] : (null, 0f);
+                plots[i].Show(cropId, growth, invites: growth >= 1f);
+            }
+        }
+
+        /// <summary>Turns a shot described relative to a farm into one of this farm.</summary>
+        public CameraRig.Shot ToWorld(CameraRig.Shot shot)
+        {
+            shot.focus = transform.TransformPoint(shot.focus);
+            shot.direction = transform.TransformDirection(shot.direction);
+            return shot;
+        }
+
         /// <summary>Number of the nearest plot the ray hits, or -1.</summary>
         public int PlotAt(Ray ray)
         {

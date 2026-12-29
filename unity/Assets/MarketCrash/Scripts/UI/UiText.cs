@@ -19,6 +19,15 @@ namespace MarketCrash.UI
 
         public static string Plural(int count, string noun) => count == 1 ? $"1 {noun}" : $"{count} {noun}s";
 
+        /// <summary>Short time, such as "45 s", "12 min" or "1 h 5 min".</summary>
+        public static string Duration(int seconds)
+        {
+            if (seconds < 60) return $"{seconds} s";
+            var minutes = (seconds + 59) / 60;
+            if (minutes < 60) return $"{minutes} min";
+            return minutes % 60 == 0 ? $"{minutes / 60} h" : $"{minutes / 60} h {minutes % 60} min";
+        }
+
         public static string JoinOr(IReadOnlyCollection<string> parts, string fallback) =>
             parts.Count > 0 ? string.Join(", ", parts) : fallback;
     }

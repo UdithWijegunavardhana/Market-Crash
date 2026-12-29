@@ -1,0 +1,109 @@
+using System;
+using System.Linq;
+using MarketCrash.Net;
+using MarketCrash.UI;
+using UnityEngine;
+
+namespace MarketCrash.World
+{
+    /// <summary>
+    /// Shows the long-term village while it is open: every farm with its crops as grown as they are right now.
+    /// WorldDirector does the same for matches, and takes over while the player is in one.
+    /// </summary>
+    public class VillageDirector : MonoBehaviour
+    {
+        private const float RefreshSeconds = 1f;
+        private const float SproutGrowth = 0.25f;
+        private const int GrowthSteps = 8;
+        private const int NoonHour = 11;
+        private const int SunsetHour = 17;
+
+        [SerializeField] private Village village;
+        [SerializeField] private CameraRig rig;
+        [SerializeField] private Daylight daylight;
+        [SerializeField] private NameTags tags;
+        [SerializeField] private VillageScreen screen;
+        [Tooltip("Relative to a farm: its forward axis points to the square.")]
+        [SerializeField] private CameraRig.Shot farmShot;
+
+        private PartyClient client;
+        private float nextRefresh;
+
+        private bool IsOpen => client.Room == null && client.Village != null;
+
+        public void Configure(Village worldVillage, CameraRig cameraRig, Daylight light, NameTags nameTags, VillageScreen villageScreen, CameraRig.Shot farm)
+        {
+            village = worldVillage;
+            rig = cameraRig;
+            daylight = light;
+            tags = nameTags;
+            screen = villageScreen;
+            farmShot = farm;
+        }
+
+        private void Start()
+        {
+            client = PartyClient.Instance;
+            client.VillageChanged += OnVillageChanged;
+            client.StateChanged += OnRoomChanged;
+        }
+
+        private void OnDestroy()
+        {
+            if (client == null) return;
+            client.VillageChanged -= OnVillageChanged;
+            client.StateChanged -= OnRoomChanged;
+        }
+
+        private void OnVillageChanged(VillageSnapshot _) => Render();
+
+        private void OnRoomChanged(RoomSnapshot _) => Render();
+
+        private void Update()
+        {
+            if (!IsOpen) return;
+            if (screen.TryGetFreeArea(out var area)) rig.FreeArea = area;
+            rig.Frame(village.Farms[screen.Visiting].ToWorld(farmShot));
+            if (Time.time < nextRefresh) return;
+            nextRefresh = Time.time + RefreshSeconds;
+            ShowGrowth();
+        }
+
+        private void Render()
+        {
+            if (!IsOpen) return;
+            var state = client.Village;
+            var gone = village.SetPlayers(state.Farms.Select(farm => new PlayerSummary { Id = farm.Id, Name = farm.Name }).ToList(), state.You);
+            foreach (var id in gone) tags.Remove(id);
+            for (var i = village.Residents.Count; i < village.Farms.Count; i++)
+            {
+                village.Farms[i].SetOwned(0);
+                village.Farms[i].Clear();
+            }
+
+            var farms = state.MineFirst;
+            foreach (var resident in village.Residents)
+            {
+                var farm = farms[resident.Index];
+                resident.Farm.SetOwned(farm.Plots.Count);
+                resident.Farmer.GoTo(resident.Farm.FarmerPosition, resident.Farm.Facing, farm.Online ? Farmer.Mood.Work : Farmer.Mood.Idle);
+                tags.Set(farm.Id, resident.Farmer, UiText.Plain(farm.Name), farm.Online ? "" : "Away", "status--waiting");
+            }
+            ShowGrowth();
+        }
+
+        private void ShowGrowth()
+        {
+            var hour = DateTime.Now.Hour;
+            daylight.Set(hour < NoonHour ? daylight.Morning : hour < SunsetHour ? daylight.Noon : daylight.Sunset);
+            var now = client.ServerNowMs;
+            var farms = client.Village.MineFirst;
+            foreach (var resident in village.Residents)
+                resident.Farm.Show(farms[resident.Index].Plots.Select(planting => (planting?.Crop, GrowthOf(planting, now))).ToList());
+        }
+
+        /// <summary>Plants grow in visible steps, from a sprout to full size only when ripe.</summary>
+        private static float GrowthOf(Planting planting, long now) =>
+            planting == null ? 0f : Mathf.Lerp(SproutGrowth, 1f, Mathf.Floor(planting.Progress(now) * GrowthSteps) / GrowthSteps);
+    }
+}

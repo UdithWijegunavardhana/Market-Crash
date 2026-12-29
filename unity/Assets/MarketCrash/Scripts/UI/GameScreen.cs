@@ -15,7 +15,6 @@ namespace MarketCrash.UI
     public class GameScreen : RoomScreen
     {
         private const int UrgentSeconds = 5;
-        private const float MinFreeArea = 0.1f;
 
         private Label phaseLabel;
         private Label timerLabel;
@@ -68,10 +67,7 @@ namespace MarketCrash.UI
         public bool TryGetFreeArea(out Vector2 area)
         {
             area = default;
-            if (!IsShown) return false;
-            var top = forecastCard.ClassListContains("hidden") ? header : forecastCard;
-            area = new Vector2(top.worldBound.yMax, sheet.worldBound.yMin) / Root.panel.visualTree.layout.height;
-            return area.y - area.x > MinFreeArea;
+            return IsShown && UiElements.TryGetGap(forecastCard.ClassListContains("hidden") ? header : forecastCard, sheet, out area);
         }
 
         /// <summary>One of your plots was tapped in the 3D world. Ignored outside the plant stage.</summary>

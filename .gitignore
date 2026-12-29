@@ -3,6 +3,7 @@ dist/
 *.tsbuildinfo
 .DS_Store
 coverage/
+apps/server/data/
 
 # Unity (the project lives in unity/)
 unity/[Ll]ibrary/
