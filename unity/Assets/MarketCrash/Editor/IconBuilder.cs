@@ -14,7 +14,7 @@ namespace MarketCrash.EditorTools
     /// Takes the pictures for the UI: crops, shop items, weather and symbols, all made of the game's own models. Each
     /// gets a dark outline. The styles in Icons.uss refer to them by file name.
     /// </summary>
-    public static class IconBuilder
+    public static partial class IconBuilder
     {
         private const string Folder = "Assets/MarketCrash/UI/Icons/";
         private const int PhotoSize = 512;
@@ -56,6 +56,16 @@ namespace MarketCrash.EditorTools
             yield return ("tomato", ThreeQuarter, root => Model(root, "Food/food_ingredient_tomato", Vector3.zero));
             yield return ("chili", Front, Chili);
             yield return ("pumpkin", Quaternion.Euler(16f, 0f, 0f), Pumpkin);
+
+            yield return ("potato", Front, Potato);
+            yield return ("cabbage", Quaternion.Euler(20f, 0f, 0f), Cabbage);
+            yield return ("corn", Front, Corn);
+            yield return ("strawberry", Front, Strawberry);
+            yield return ("eggplant", Front, Eggplant);
+            yield return ("watermelon", Front, Watermelon);
+            yield return ("tired", Quaternion.Euler(10f, 0f, 0f), TiredSoil);
+            yield return ("star", Front, Star);
+            yield return ("order", Front, Order);
 
             yield return ("land", ThreeQuarter, Land);
             yield return ("house", ThreeQuarter, root => Model(root, "Village/building_home_A_red", Vector3.zero));

@@ -1,7 +1,6 @@
 using System;
 using System.IO;
 using System.Linq;
-using MarketCrash.Games.Farming;
 using MarketCrash.World;
 using UnityEditor;
 using UnityEditor.Animations;
@@ -9,7 +8,7 @@ using UnityEngine;
 
 namespace MarketCrash.EditorTools
 {
-    /// <summary>Builds the crop and farmer prefabs out of the model packs.</summary>
+    /// <summary>Builds the farmer prefabs out of the model packs, and helps the other builders put parts together.</summary>
     public static class PrefabFactory
     {
         private const string Folder = "Assets/MarketCrash/Prefabs/";
@@ -19,21 +18,6 @@ namespace MarketCrash.EditorTools
         {
             "Axe", "Shield", "Mug", "Cape", "Hat", "Knife", "Crossbow", "Throwable", "Wand", "Staff", "Spellbook",
         };
-
-        public static CropCatalog BuildCrops()
-        {
-            var catalog = ScriptableObject.CreateInstance<CropCatalog>();
-            catalog.Set(new[]
-            {
-                Entry(Crops.Beans, 2, Beans),
-                Entry(Crops.Carrot, 3, plant => Part(plant, "Nature/crop_carrot", new Vector3(0f, -0.28f, 0f), 1.25f)),
-                Entry(Crops.Rice, 3, plant => Part(plant, "Nature/crops_wheatStageB", Vector3.zero, new Vector3(0.95f, 1.6f, 0.95f))),
-                Entry(Crops.Tomato, 2, Tomato),
-                Entry(Crops.Chili, 2, Chili),
-                Entry(Crops.Pumpkin, 1, Pumpkin),
-            });
-            return MeshFactory.Save(catalog, "CropCatalog.asset");
-        }
 
         public static Farmer[] BuildFarmers()
         {
@@ -64,57 +48,6 @@ namespace MarketCrash.EditorTools
             shape.GetComponent<MeshFilter>().sharedMesh = mesh;
             shape.GetComponent<MeshRenderer>().sharedMaterial = material;
             return shape;
-        }
-
-        private static CropCatalog.Entry Entry(string cropId, int plantsPerSide, Action<Transform> build)
-        {
-            var root = new GameObject(cropId);
-            build(root.transform);
-            return new CropCatalog.Entry { cropId = cropId, plantsPerSide = plantsPerSide, plant = SavePrefab(root) };
-        }
-
-        private static void Beans(Transform plant)
-        {
-            var pole = MeshFactory.Lathe("Pole", 6, new Vector2(0.02f, 0f), new Vector2(0.015f, 1f), Vector2.up);
-            var pod = MeshFactory.Lathe("Pod", 6, Vector2.zero, new Vector2(0.03f, 0.05f), new Vector2(0.03f, 0.2f), new Vector2(0f, 0.25f));
-            var podColor = MeshFactory.Paint("BeanPod", new Color(0.62f, 0.8f, 0.3f), 0.25f);
-            for (var i = 0; i < 3; i++)
-            {
-                var around = Quaternion.Euler(0f, i * 120f, 0f);
-                Shape(plant, "Pole", pole, ArtImport.Color("wood"), around * new Vector3(0f, 0f, 0.2f), Vector3.one * 1.1f, around * Quaternion.Euler(-11f, 0f, 0f));
-                Part(plant, "Nature/plant_bushSmall", new Vector3(0f, 0.08f + i * 0.27f, 0f), 1.15f - i * 0.25f, i * 50f);
-                Shape(plant, "Pod", pod, podColor, around * new Vector3(0.05f, 0.75f - i * 0.12f, 0.2f), Vector3.one * 1.3f, around * Quaternion.Euler(165f, 0f, 0f));
-            }
-        }
-
-        private static void Tomato(Transform plant)
-        {
-            Part(plant, "Nature/plant_bushDetailed", Vector3.zero, new Vector3(0.85f, 2.1f, 0.85f));
-            for (var i = 0; i < 5; i++)
-            {
-                var place = Quaternion.Euler(0f, i * 72f, 0f) * new Vector3(0f, 0.2f + i % 3 * 0.15f, 0.2f);
-                Part(plant, "Food/food_ingredient_tomato", place, 0.24f, i * 40f);
-            }
-        }
-
-        private static void Chili(Transform plant)
-        {
-            var chili = MeshFactory.Lathe("Chili", 7, Vector2.zero, new Vector2(0.022f, 0.07f), new Vector2(0.042f, 0.2f), new Vector2(0f, 0.24f));
-            var red = MeshFactory.Paint("Chili", new Color(0.82f, 0.08f, 0.08f), 0.55f);
-            Part(plant, "Nature/plant_bushLarge", Vector3.zero, new Vector3(1.2f, 1.9f, 1.2f));
-            for (var i = 0; i < 7; i++)
-            {
-                var around = Quaternion.Euler(0f, i * 51f, 0f);
-                Shape(plant, "Chili", chili, red, around * new Vector3(0f, 0.16f + i % 3 * 0.11f, 0.23f), Vector3.one * 1.1f, around * Quaternion.Euler(-20f, 0f, 0f));
-            }
-        }
-
-        private static void Pumpkin(Transform plant)
-        {
-            Part(plant, "Nature/crop_pumpkin", new Vector3(0.12f, 0.02f, 0.05f), 1.55f);
-            Part(plant, "Nature/crop_pumpkin", new Vector3(-0.34f, 0.02f, -0.24f), 0.95f, 70f);
-            Part(plant, "Nature/plant_bushSmall", new Vector3(-0.3f, 0f, 0.3f), 1.3f);
-            Part(plant, "Nature/plant_bushSmall", new Vector3(0.35f, 0f, -0.38f), 1.2f, 60f);
         }
 
         private static AnimatorController BuildAnimator()

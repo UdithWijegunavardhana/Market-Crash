@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace MarketCrash.World
@@ -5,24 +6,32 @@ namespace MarketCrash.World
     /// <summary>One plot of a farm: wild grass until owned, then soil with whatever is planted in it.</summary>
     public class PlotView : MonoBehaviour
     {
-        private const float PlantArea = 1.15f;
-        private const float TapWidth = 1.6f;
+        private const float RowSpacing = 0.66f;
+        private const float RowLength = 1.85f;
+        private const float RidgeHeight = 0.1f;
+        private const float Stray = 0.05f;
+        private const float Lean = 5f;
+        private const float SlowestPace = 0.86f;
+        private const float TapWidth = 2.1f;
         private const float BareTapHeight = 0.15f;
-        private const float PlantedTapHeight = 0.6f;
+        private const float PlantedTapHeight = 0.7f;
         private const float GrowSeconds = 0.7f;
         private const float Overshoot = 1.9f;
-        private const float RipeBounce = 0.07f;
+        private const float RipeBounce = 0.05f;
         private const float RipeBounceSpeed = 4f;
 
         [SerializeField] private GameObject soil;
         [SerializeField] private GameObject wild;
         [SerializeField] private CropCatalog catalog;
 
-        private Transform plants;
+        private readonly List<(PlantGrowth plant, float pace)> plants = new List<(PlantGrowth plant, float pace)>();
+        private Transform bed;
         private string cropId;
-        private float fromScale;
-        private float toScale;
+        private float shown;
+        private float fromGrowth;
+        private float toGrowth;
         private float elapsed = GrowSeconds;
+        private bool isNew;
         private bool beckons;
 
         public void Configure(GameObject soilObject, GameObject wildGrass, CropCatalog cropCatalog)
@@ -54,46 +63,53 @@ namespace MarketCrash.World
         public void Show(string newCropId, float growth, float delay = 0f, bool invites = false)
         {
             beckons = invites;
-            if (cropId == newCropId && Mathf.Approximately(toScale, growth)) return;
-            if (cropId != newCropId) Replant(newCropId);
-            fromScale = plants != null ? plants.localScale.x : 0f;
-            toScale = growth;
+            if (cropId == newCropId && Mathf.Approximately(toGrowth, growth)) return;
+            isNew = cropId != newCropId;
+            if (isNew) Replant(newCropId);
+            fromGrowth = isNew ? growth : shown;
+            toGrowth = growth;
             elapsed = -delay;
         }
 
         private void Replant(string newCropId)
         {
-            if (plants != null) Destroy(plants.gameObject);
-            plants = null;
+            if (bed != null) Destroy(bed.gameObject);
+            bed = null;
+            plants.Clear();
             cropId = newCropId;
             var entry = newCropId == null ? null : catalog.Find(newCropId);
             if (entry == null) return;
 
-            plants = new GameObject(newCropId).transform;
-            plants.SetParent(transform, false);
-            plants.localScale = Vector3.zero;
-            var spacing = PlantArea / entry.plantsPerSide;
-            for (var i = 0; i < entry.plantsPerSide * entry.plantsPerSide; i++)
+            bed = new GameObject(newCropId).transform;
+            bed.SetParent(transform, false);
+            bed.localPosition = Vector3.up * RidgeHeight;
+            bed.localScale = new Vector3(1f, 0f, 1f);
+            for (var i = 0; i < entry.rows * entry.plantsPerRow; i++)
             {
-                var column = i % entry.plantsPerSide - (entry.plantsPerSide - 1) / 2f;
-                var row = i / entry.plantsPerSide - (entry.plantsPerSide - 1) / 2f;
-                var plant = Instantiate(entry.plant, plants).transform;
-                plant.localPosition = new Vector3(column * spacing, 0f, row * spacing);
-                plant.localRotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
+                var row = i % entry.rows - (entry.rows - 1) / 2f;
+                var along = i / entry.rows - (entry.plantsPerRow - 1) / 2f;
+                var plant = Instantiate(entry.plant, bed).transform;
+                plant.localPosition = new Vector3(row * RowSpacing + Random.Range(-Stray, Stray), 0f, along * RowLength / entry.plantsPerRow + Random.Range(-Stray, Stray));
+                plant.localRotation = Quaternion.Euler(Random.Range(-Lean, Lean), Random.Range(0f, 360f), Random.Range(-Lean, Lean));
                 plant.localScale *= Random.Range(0.88f, 1.12f);
+                plants.Add((plant.GetComponent<PlantGrowth>(), Random.Range(SlowestPace, 1f)));
             }
         }
 
         private void Update()
         {
+            if (bed == null) return;
             if (elapsed >= GrowSeconds)
             {
-                if (beckons && plants != null) plants.localScale = Vector3.one * toScale * (1f + RipeBounce * Mathf.Sin(Time.time * RipeBounceSpeed));
+                if (beckons) bed.localScale = new Vector3(1f, 1f + RipeBounce * Mathf.Sin(Time.time * RipeBounceSpeed), 1f);
                 return;
             }
             elapsed += Time.deltaTime;
-            if (plants == null || elapsed < 0f) return;
-            plants.localScale = Vector3.one * Mathf.LerpUnclamped(fromScale, toScale, EaseOutBack(Mathf.Clamp01(elapsed / GrowSeconds)));
+            if (elapsed < 0f) return;
+            var progress = Mathf.Clamp01(elapsed / GrowSeconds);
+            shown = Mathf.Lerp(fromGrowth, toGrowth, progress);
+            foreach (var (plant, pace) in plants) plant.Show(shown >= 1f ? 1f : shown * pace);
+            bed.localScale = isNew ? new Vector3(1f, EaseOutBack(progress), 1f) : Vector3.one;
         }
 
         private static float EaseOutBack(float t)

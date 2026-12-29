@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using MarketCrash.Net;
 using MarketCrash.UI;
@@ -13,8 +14,9 @@ namespace MarketCrash.World
     public class VillageDirector : MonoBehaviour
     {
         private const float RefreshSeconds = 1f;
-        private const float SproutGrowth = 0.25f;
-        private const int GrowthSteps = 8;
+        private const float WorkSeconds = 5f;
+        private const float SproutGrowth = 0.02f;
+        private const int GrowthSteps = 40;
         private const int MorningHour = 6;
         private const int NoonHour = 11;
         private const int SunsetHour = 17;
@@ -35,6 +37,8 @@ namespace MarketCrash.World
 
         private PartyClient client;
         private float nextRefresh;
+        private readonly Dictionary<string, string[]> lastCrops = new Dictionary<string, string[]>();
+        private readonly Dictionary<string, float> backAt = new Dictionary<string, float>();
 
         private bool IsOpen => client.Room == null && client.Village != null;
 
@@ -98,15 +102,32 @@ namespace MarketCrash.World
             }
 
             var farms = state.MineFirst;
+            foreach (var id in gone) lastCrops.Remove(id);
             foreach (var resident in village.Residents)
             {
                 var farm = farms[resident.Index];
                 resident.Farm.SetOwned(farm.Plots.Count);
-                resident.Farmer.GoTo(resident.Farm.FarmerPosition, resident.Farm.Facing, farm.Online ? Farmer.Mood.Work : Farmer.Mood.Idle);
+                SendToWork(resident, farm);
                 tags.Set(farm.Id, resident.Farmer, UiText.Plain(farm.Name), farm.Online ? "" : "Away", "status--waiting");
             }
             ShowNow();
         }
+
+        /// <summary>Sends the farmer to the plot that was just planted or harvested.</summary>
+        private void SendToWork(Village.Resident resident, VillageFarm farm)
+        {
+            var crops = farm.Plots.Select(planting => planting?.Crop).ToArray();
+            var changed = lastCrops.TryGetValue(farm.Id, out var before)
+                ? Enumerable.Range(0, Math.Min(crops.Length, before.Length)).Where(i => crops[i] != before[i]).DefaultIfEmpty(-1).Last()
+                : -1;
+            lastCrops[farm.Id] = crops;
+            if (changed < 0) return;
+            backAt[farm.Id] = Time.time + WorkSeconds;
+            resident.Farmer.GoTo(resident.Farm.BesidePlot(changed), resident.Farm.Facing, Farmer.Mood.Work);
+        }
+
+        private static void Rest(Village.Resident resident) =>
+            resident.Farmer.GoTo(resident.Farm.FarmerPosition, resident.Farm.Facing, Farmer.Mood.Idle);
 
         private void ShowNow()
         {
@@ -120,6 +141,7 @@ namespace MarketCrash.World
             foreach (var resident in village.Residents)
             {
                 var farm = farms[resident.Index];
+                if (!backAt.TryGetValue(farm.Id, out var back) || Time.time >= back) Rest(resident);
                 resident.Farm.Show(farm.Plots.Select(planting => (planting?.Crop, GrowthOf(planting, now))).ToList());
                 resident.Farm.Estate.Show(farm.Estate.House, farm.Estate.Barn, farm.Estate.Tools, farm.Estate.Animals.Select(animal => (animal.Kind, animal.IsReady(now))).ToList());
             }

@@ -8,6 +8,7 @@ namespace MarketCrash.World
     public class Farm : MonoBehaviour
     {
         private const float RippleSeconds = 0.09f;
+        private const float WorkDistance = 1.25f;
 
         [SerializeField] private PlotView[] plots;
         [SerializeField] private Transform farmerSpot;
@@ -81,6 +82,9 @@ namespace MarketCrash.World
             }
             return found;
         }
+
+        /// <summary>Where the farmer stands to work on a plot, behind it, so the plants stay in view.</summary>
+        public Vector3 BesidePlot(int plot) => plots[plot].transform.position - transform.forward * WorkDistance;
 
         public void Clear()
         {

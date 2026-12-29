@@ -15,7 +15,7 @@ namespace MarketCrash.World
     /// </summary>
     public class WorldDirector : MonoBehaviour
     {
-        private const float YoungGrowth = 0.65f;
+        private const float YoungGrowth = 0.45f;
         private const float RipeGrowth = 1f;
         private const float OwnFarmSeconds = 4f;
         private const float MaxTourSeconds = 2.4f;

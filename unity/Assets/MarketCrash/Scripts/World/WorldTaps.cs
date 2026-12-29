@@ -6,8 +6,9 @@ using UnityEngine.UIElements;
 namespace MarketCrash.World
 {
     /// <summary>
-    /// Taps on the 3D world: farmers cheer when tapped, and plots and animals of your own farm go to the screen on show. It
-    /// listens on the "tags" layer behind the panels, so a tap on a panel never reaches the world.
+    /// Taps on the 3D world: plots and animals of your own farm go to the screen on show, and farmers cheer when tapped,
+    /// unless they stand before a plot. It listens on the "tags" layer behind the panels, so a tap on a panel never
+    /// reaches the world.
     /// </summary>
     public class WorldTaps : MonoBehaviour
     {
@@ -43,12 +44,6 @@ namespace MarketCrash.World
             if (gestures.WasDrag) return;
             var size = layer.panel.visualTree.layout.size;
             var ray = rig.View.ViewportPointToRay(new Vector3(click.position.x / size.x, 1f - click.position.y / size.y));
-            var farmer = village.Residents.Select(resident => resident.Farmer).FirstOrDefault(f => f.IsHit(ray));
-            if (farmer != null)
-            {
-                farmer.Greet();
-                return;
-            }
             var animal = village.Farms[0].Estate.AnimalAt(ray);
             if (animal >= 0)
             {
@@ -56,9 +51,13 @@ namespace MarketCrash.World
                 return;
             }
             var plot = village.Farms[0].PlotAt(ray);
-            if (plot < 0) return;
-            gameScreen.TapPlot(plot);
-            villageScreen.TapPlot(plot);
+            if (plot >= 0)
+            {
+                gameScreen.TapPlot(plot);
+                villageScreen.TapPlot(plot);
+                return;
+            }
+            village.Residents.Select(resident => resident.Farmer).FirstOrDefault(farmer => farmer.IsHit(ray))?.Greet();
         }
     }
 }

@@ -22,11 +22,12 @@ namespace MarketCrash.EditorTools
         private const float BarnDepth = 2.2f;
         private const float RoofThickness = 0.1f;
 
+        /// <param name="depth">How much further back the buildings stand, behind the field.</param>
         /// <param name="roof">Color name of the house models.</param>
         /// <param name="treeTurn">So the oaks do not all look the same.</param>
-        public static EstateView Build(Transform farm, string roof, float treeTurn, EstateView.AnimalPrefab[] animals)
+        public static EstateView Build(Transform farm, float depth, string roof, float treeTurn, EstateView.AnimalPrefab[] animals)
         {
-            var root = Group(farm, "Estate", Vector3.zero);
+            var root = Group(farm, "Estate", Vector3.back * depth);
             var home = new Vector3(-1.5f, 0f, -5.1f);
             var houses = new[]
             {
@@ -48,7 +49,7 @@ namespace MarketCrash.EditorTools
             {
                 var side = i % 2 == 0 ? 1f : -1f;
                 var row = i / 2;
-                return Group(root, $"Animal Spot {i + 1}", new Vector3(side * (row == 1 ? 2.65f : 1.6f), 0f, 3.9f + row * 0.75f));
+                return Group(root, $"Animal Spot {i + 1}", new Vector3(side * (row == 1 ? 2.65f : 1.6f), 0f, 6.3f + depth + row * 0.85f));
             }).ToArray();
 
             var estate = root.gameObject.AddComponent<EstateView>();

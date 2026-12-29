@@ -13,8 +13,9 @@ namespace MarketCrash.World
         {
             public string cropId;
             public GameObject plant;
-            [Tooltip("Plants per plot is this number squared.")]
-            public int plantsPerSide = 2;
+            [Tooltip("Ridges of the plot that are planted: 1 is only the middle one.")]
+            public int rows = 3;
+            public int plantsPerRow = 3;
         }
 
         [SerializeField] private List<Entry> entries = new List<Entry>();

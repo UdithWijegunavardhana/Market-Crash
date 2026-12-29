@@ -122,3 +122,39 @@
 .icon--trophy {
     background-image: url("Icons/trophy.png");
 }
+
+.icon--potato {
+    background-image: url("Icons/potato.png");
+}
+
+.icon--cabbage {
+    background-image: url("Icons/cabbage.png");
+}
+
+.icon--corn {
+    background-image: url("Icons/corn.png");
+}
+
+.icon--strawberry {
+    background-image: url("Icons/strawberry.png");
+}
+
+.icon--eggplant {
+    background-image: url("Icons/eggplant.png");
+}
+
+.icon--watermelon {
+    background-image: url("Icons/watermelon.png");
+}
+
+.icon--tired {
+    background-image: url("Icons/tired.png");
+}
+
+.icon--star {
+    background-image: url("Icons/star.png");
+}
+
+.icon--order {
+    background-image: url("Icons/order.png");
+}

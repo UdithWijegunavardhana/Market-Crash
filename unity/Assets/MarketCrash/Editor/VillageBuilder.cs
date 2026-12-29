@@ -18,8 +18,12 @@ namespace MarketCrash.EditorTools
     {
         private const string WorldName = "World";
         public const int FarmCount = 8;
-        public const float FarmDistance = 15.5f;
-        private const float PlotSpacing = 1.65f;
+        public const float FarmDistance = 31f;
+        private const float PlotSize = 2.3f;
+        private const float PlotStray = 0.16f;
+        private const int PlotRows = 4;
+        private const float YardDepth = 3.4f;
+        private const int SoilShapes = 4;
         public const float SquareRadius = 7f;
         private const float FenceScale = 1.6f;
         private const float FenceOffset = 0.465f;
@@ -41,7 +45,7 @@ namespace MarketCrash.EditorTools
             if (old != null) Object.DestroyImmediate(old);
 
             ArtImport.Apply();
-            var crops = PrefabFactory.BuildCrops();
+            var crops = PlantBuilder.Build();
             var world = new GameObject(WorldName).transform;
 
             var scenery = Group(world, "Scenery");
@@ -59,7 +63,7 @@ namespace MarketCrash.EditorTools
 
         private static void BuildMovingParts(Transform world)
         {
-            var mill = PrefabFactory.Part(world, "Village/building_windmill_yellow", Around(0.5f) * new Vector3(0f, 0f, 21f), 5.5f, 22.5f + 180f);
+            var mill = PrefabFactory.Part(world, "Village/building_windmill_yellow", Around(0.5f) * new Vector3(0f, 0f, 16.5f), 5.5f, 22.5f + 180f);
             PrefabUtility.UnpackPrefabInstance(mill, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
             mill.GetComponentsInChildren<Transform>().First(t => t.name.Contains("fan")).gameObject.AddComponent<Mover>().Configure(new Vector3(0f, 0f, 25f));
 
@@ -78,42 +82,43 @@ namespace MarketCrash.EditorTools
             var farm = Group(parent, $"Farm {index + 1}");
             farm.SetPositionAndRotation(Around(index) * new Vector3(0f, 0f, -FarmDistance), Around(index));
 
-            var columns = new[] { 0.5f, -0.5f, 1.5f, -1.5f };
+            var columns = new[] { 0f, 1f, -1f };
             var fallow = MeshFactory.Paint("Fallow", Rgb(148, 150, 84), 0.02f);
             var plots = new List<PlotView>();
-            for (var row = 0; row < 3; row++)
+            var earth = MeshFactory.Paint("Soil", Color.white, 0.03f, MeshFactory.Mottled("Soil", Rgb(104, 66, 40), Rgb(158, 108, 68), 2f));
+            for (var row = 0; row < PlotRows; row++)
             foreach (var column in columns)
             {
                 var plot = Group(farm, $"Plot {plots.Count + 1}");
-                plot.localPosition = new Vector3(column * PlotSpacing, 0.06f, (1 - row) * PlotSpacing);
+                plot.localPosition = new Vector3(column * 2.5f + Random.Range(-PlotStray, PlotStray), 0.04f, ((PlotRows - 1) / 2f - row) * 2.42f + Random.Range(-PlotStray, PlotStray));
+                plot.localRotation = Quaternion.Euler(0f, Random.Range(-5f, 5f), 0f);
                 var wild = Group(plot, "Wild");
                 var number = plots.Count;
-                PrefabFactory.Shape(wild, "Fallow", MeshFactory.Blob($"Fallow{number % 4}", 0.78f, 0.1f, 18, 60 + number % 4), fallow, Vector3.down * 0.03f, Vector3.one, Quaternion.identity);
-                foreach (var weed in Enumerable.Range(0, 3))
-                    PrefabFactory.Part(wild, weed == 0 ? "Nature/grass_leafs" : "Nature/grass", Quaternion.Euler(0f, number * 47f + weed * 130f, 0f) * new Vector3(0f, -0.04f, 0.42f), 0.9f + weed * 0.15f, number * 80f);
+                PrefabFactory.Shape(wild, "Fallow", MeshFactory.Blob($"Fallow{number % 4}", 1.08f, 0.14f, 18, 60 + number % 4), fallow, Vector3.down * 0.03f, Vector3.one, Quaternion.identity);
+                foreach (var weed in Enumerable.Range(0, 5))
+                    PrefabFactory.Part(wild, weed == 0 ? "Nature/grass_leafs" : "Nature/grass", Quaternion.Euler(0f, number * 47f + weed * 137f, 0f) * new Vector3(0f, -0.04f, 0.25f + weed * 0.14f), 1.1f + weed % 3 * 0.2f, number * 80f);
                 var soil = Group(plot, "Soil");
-                foreach (var side in new[] { -0.37f, 0.37f })
-                    PrefabFactory.Part(soil, "Nature/crops_dirtRow", new Vector3(0f, 0.04f, side), new Vector3(1.5f, 2.6f, 1.2f));
+                PrefabFactory.Shape(soil, "Bed", MeshFactory.SoilBed($"SoilBed{number % SoilShapes}", PlotSize, 3, 0.1f, number % SoilShapes), earth, Vector3.down * 0.02f, Vector3.one, Quaternion.identity);
                 var view = plot.gameObject.AddComponent<PlotView>();
                 view.Configure(soil.gameObject, wild.gameObject, crops);
                 plots.Add(view);
             }
 
             var yard = Group(farm, "Yard");
-            PrefabFactory.Part(yard, "Nature/log_stack", new Vector3(0.9f, 0f, -4.6f), 1.5f, 90f);
-            PrefabFactory.Part(yard, "Village/barrel", new Vector3(1.7f, 0f, -4.3f), 2.6f);
-            FenceRun(yard, new Vector3(-3.7f, 0f, 2.9f), new Vector3(-3.7f, 0f, -3.5f));
-            FenceRun(yard, new Vector3(3.7f, 0f, -3.5f), new Vector3(3.7f, 0f, 2.9f));
-            FenceRun(yard, new Vector3(3.7f, 0f, 2.9f), new Vector3(2.1f, 0f, 2.9f));
+            PrefabFactory.Part(yard, "Nature/log_stack", new Vector3(0.9f, 0f, -4.6f - YardDepth), 1.5f, 90f);
+            PrefabFactory.Part(yard, "Village/barrel", new Vector3(1.7f, 0f, -4.3f - YardDepth), 2.6f);
+            FenceRun(yard, new Vector3(-4.7f, 0f, 3.6f), new Vector3(-5.1f, 0f, -6.4f));
+            FenceRun(yard, new Vector3(5.1f, 0f, -6.4f), new Vector3(4.6f, 0f, 2.2f));
+            FenceRun(yard, new Vector3(4.6f, 0f, 2.2f), new Vector3(3.6f, 0f, 5.2f));
             foreach (var part in yard.GetComponentsInChildren<Transform>())
                 GameObjectUtility.SetStaticEditorFlags(part.gameObject, StaticEditorFlags.BatchingStatic);
 
             var spot = Group(farm, "Farmer Spot");
-            spot.localPosition = new Vector3(-3.1f, 0f, 2.75f);
-            var sign = PrefabFactory.Part(farm, "Nature/sign", new Vector3(0f, 0f, 3f), 2.6f);
+            spot.localPosition = new Vector3(-2.2f, 0f, 5.6f);
+            var sign = PrefabFactory.Part(farm, "Nature/sign", new Vector3(0f, 0f, 5.6f), 2.6f);
 
             var result = farm.gameObject.AddComponent<Farm>();
-            result.Configure(plots.ToArray(), spot, sign, EstateBuilder.Build(farm, Roofs[index % Roofs.Length], index * 70f, animals));
+            result.Configure(plots.ToArray(), spot, sign, EstateBuilder.Build(farm, YardDepth, Roofs[index % Roofs.Length], index * 70f, animals));
             return result;
         }
 
@@ -140,7 +145,7 @@ namespace MarketCrash.EditorTools
         {
             var camera = Object.FindAnyObjectByType<Camera>();
             camera.fieldOfView = 50f;
-            camera.farClipPlane = 220f;
+            camera.farClipPlane = 280f;
             camera.clearFlags = CameraClearFlags.Skybox;
             var cameraData = camera.GetUniversalAdditionalCameraData();
             cameraData.renderPostProcessing = true;
@@ -159,10 +164,10 @@ namespace MarketCrash.EditorTools
             SetUpLight(daylight);
             SetUpGrading(world);
 
-            var farmShot = Shot(new Vector3(0f, 0f, 0.3f), new Vector3(0f, 0.82f, 1f), 9f, height: 4.8f);
+            var farmShot = Shot(new Vector3(0f, 0f, -1.2f), new Vector3(0f, 0.9f, 1f), 10.4f, height: 11.5f);
             director.AddComponent<VillageDirector>().Configure(village, rig, daylight, WeatherBuilder.Build(world), tags, document.GetComponent<VillageScreen>(), farmShot, NightBuilder.Build(world, LanternPlaces()));
             director.AddComponent<WorldDirector>().Configure(village, rig, daylight, tags, document.GetComponent<GameScreen>(), crops,
-                home: Shot(new Vector3(0f, 1f, 0f), new Vector3(0f, 0.5f, -1f), 25f, 0.1f),
+                home: Shot(new Vector3(0f, 1f, 0f), new Vector3(0f, 0.62f, -1f), 31f, 0.1f),
                 square: Shot(new Vector3(0f, 0.9f, -3.2f), new Vector3(0f, 0.36f, -1f), 5.4f, 0.14f),
                 winner: Shot(new Vector3(0f, 0.9f, -5f), new Vector3(0f, 0.28f, -1f), 4.4f, 0.12f),
                 farm: farmShot);
@@ -171,7 +176,7 @@ namespace MarketCrash.EditorTools
         /// <summary>One beside the house of each farm, behind the plots, and four around the back of the square, so none stands in front of the camera.</summary>
         private static IEnumerable<(Vector3 position, float turn)> LanternPlaces()
         {
-            for (var i = 0; i < FarmCount; i++) yield return (Around(i) * new Vector3(3.2f, 0f, FarmDistance + 3.3f), i * 45f + 270f);
+            for (var i = 0; i < FarmCount; i++) yield return (Around(i) * new Vector3(3.2f, 0f, FarmDistance + 3.3f + YardDepth), i * 45f + 270f);
             foreach (var slot in new[] { 1.5f, 2.5f, 5.5f, 6.5f }) yield return (Around(slot) * new Vector3(0f, 0f, SquareRadius - 0.6f), slot * 45f + 180f);
         }
 
@@ -190,14 +195,14 @@ namespace MarketCrash.EditorTools
             RenderSettings.ambientMode = AmbientMode.Trilight;
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;
-            RenderSettings.fogStartDistance = 62f;
-            RenderSettings.fogEndDistance = 210f;
+            RenderSettings.fogStartDistance = 85f;
+            RenderSettings.fogEndDistance = 250f;
 
             daylight.Configure(sun,
                 Mood(new Vector2(42f, 28f), Rgb(255, 236, 204), 1.5f, Rgb(150, 190, 226), Rgb(196, 214, 214), Rgb(112, 122, 86), 1.15f),
                 Mood(new Vector2(56f, 150f), Rgb(255, 244, 222), 1.45f, Rgb(150, 196, 236), Rgb(190, 216, 226), Rgb(120, 128, 90), 1.25f),
                 Mood(new Vector2(24f, 120f), Rgb(255, 196, 140), 1.7f, Rgb(176, 166, 196), Rgb(238, 190, 150), Rgb(120, 98, 78), 1f),
-                Mood(new Vector2(46f, 150f), Rgb(150, 178, 240), 0.55f, Rgb(62, 78, 124), Rgb(52, 66, 104), Rgb(34, 42, 54), 0.2f));
+                Mood(new Vector2(46f, 150f), Rgb(164, 190, 246), 0.95f, Rgb(92, 112, 170), Rgb(78, 96, 142), Rgb(52, 62, 78), 0.24f));
         }
 
         private static void SetUpGrading(Transform world)
