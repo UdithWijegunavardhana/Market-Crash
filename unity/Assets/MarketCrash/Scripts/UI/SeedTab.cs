@@ -9,8 +9,6 @@ namespace MarketCrash.UI
     /// <summary>Seeds to plant by tapping bare plots, and one button that brings in everything that is ready.</summary>
     public class SeedTab : VillageTab
     {
-        private const int PlainCrates = 4;
-
         private readonly Button harvestButton;
 
         public SeedTab(VisualElement root, IVillageDesk desk, Action<VillageTab> opened) : base(root, "seed", desk, opened)
@@ -61,7 +59,7 @@ namespace MarketCrash.UI
             if (seed.Level > level) return $"{seed.Name} opens at level {seed.Level}. Harvests and orders teach you.";
             var harvests = seed.Pickings > 1 ? $"{seed.Pickings} x " : "";
             var likes = seed.Growth.Where(growth => growth.Value > 1f).Select(growth => growth.Key);
-            return $"{seed.Name}: seed {seed.SeedCost}, {harvests}{PlainCrates} crates at {seed.Price}. Likes {string.Join(", ", likes)}.";
+            return $"{seed.Name}: seed {seed.SeedCost}, {harvests}{seed.Crates} crates at {seed.Price}. Likes {string.Join(", ", likes)}.";
         }
 
         private static string SoilNews(string before, VillageCrop now)

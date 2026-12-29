@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace MarketCrash.EditorTools
 {
@@ -71,7 +72,10 @@ namespace MarketCrash.EditorTools
             return SaveMesh(name, vertices);
         }
 
-        /// <summary>A pointed leaf along z, seen from both sides, folded along the middle.</summary>
+        /// <summary>Loose triangles, three corners each.</summary>
+        public static Mesh Triangles(string name, List<Vector3> corners) => SaveMesh(name, corners);
+
+        /// <summary>A pointed leaf along z, folded along the middle. The foliage shader shows both sides.</summary>
         /// <param name="droop">How far the tip hangs below a straight leaf.</param>
         public static Mesh LeafShape(string name, float length, float width, float droop)
         {
@@ -88,8 +92,7 @@ namespace MarketCrash.EditorTools
             foreach (var side in new[] { -1f, 1f })
             {
                 var quad = new[] { At(i, 0f), At(i + 1, 0f), At(i + 1, side), At(i, 0f), At(i + 1, side), At(i, side) };
-                vertices.AddRange(quad);
-                vertices.AddRange(quad.Reverse());
+                vertices.AddRange(side > 0f ? quad : quad.Reverse());
             }
             return SaveMesh(name, vertices);
         }
@@ -117,22 +120,24 @@ namespace MarketCrash.EditorTools
         /// <summary>Tilled soil: ridges along z that fall away to the ground at an uneven rim.</summary>
         public static Mesh SoilBed(string name, float size, int ridges, float ridgeHeight, int seed)
         {
-            const int cells = 30;
+            const int columns = 30;
+            const int rows = 12;
             var vertices = new List<Vector3>();
             var triangles = new List<int>();
-            for (var z = 0; z <= cells; z++)
-            for (var x = 0; x <= cells; x++)
+            for (var z = 0; z <= rows; z++)
+            for (var x = 0; x <= columns; x++)
             {
-                var across = (float)x / cells * 2f - 1f;
-                var along = (float)z / cells * 2f - 1f;
+                var across = (float)x / columns * 2f - 1f;
+                var along = (float)z / rows * 2f - 1f;
                 var stray = Stray(across * 2.2f, along * 2.2f, seed) * 0.07f;
                 var rim = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.8f, 1f, Mathf.Pow(Mathf.Pow(Mathf.Abs(across), 5f) + Mathf.Pow(Mathf.Abs(along), 5f), 0.2f) + stray));
+                rim *= 1f - Mathf.InverseLerp(0.9f, 1f, Mathf.Max(Mathf.Abs(across), Mathf.Abs(along)));
                 var ridge = 0.5f - 0.5f * Mathf.Cos((across / 0.92f + 1f) * Mathf.PI * ridges);
                 var clods = Stray(across * 9f, along * 9f, seed) * 0.022f;
                 vertices.Add(new Vector3(across * size / 2f, rim * (0.035f + ridge * ridgeHeight + clods) - 0.02f, along * size / 2f));
-                if (x == cells || z == cells) continue;
-                var i = z * (cells + 1) + x;
-                triangles.AddRange(new[] { i, i + cells + 1, i + 1, i + 1, i + cells + 1, i + cells + 2 });
+                if (x == columns || z == rows) continue;
+                var i = z * (columns + 1) + x;
+                triangles.AddRange(new[] { i, i + columns + 1, i + 1, i + 1, i + columns + 1, i + columns + 2 });
             }
             var mesh = new Mesh { name = name };
             mesh.SetVertices(vertices);
@@ -219,6 +224,20 @@ namespace MarketCrash.EditorTools
 
         /// <summary>Shines by itself. Colors above 1 bloom.</summary>
         public static Material Glow(string name, Color color) => Coat(name, "Universal Render Pipeline/Unlit", color, 0f, null);
+
+        /// <summary>For water drops, smoke and other particles. It takes the color of each particle.</summary>
+        public static Material SeeThrough(string name, Color color)
+        {
+            var material = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit")) { renderQueue = (int)RenderQueue.Transparent };
+            material.SetColor("_BaseColor", color);
+            material.SetFloat("_Surface", 1f);
+            material.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+            material.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+            material.SetFloat("_ZWrite", 0f);
+            material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            material.SetOverrideTag("RenderType", "Transparent");
+            return Save(material, name + ".mat");
+        }
 
         private static Material Coat(string name, string shaderName, Color color, float smoothness, Texture2D texture)
         {

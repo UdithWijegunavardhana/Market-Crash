@@ -15,6 +15,8 @@ namespace MarketCrash.World
         [SerializeField] private GameObject vacantSign;
         [SerializeField] private EstateView estate;
 
+        private int ownedPlots;
+
         public Vector3 FarmerPosition => farmerSpot.position;
         public Vector3 Facing => transform.forward;
         public EstateView Estate => estate;
@@ -30,6 +32,7 @@ namespace MarketCrash.World
         /// <param name="owned">Plots the farmer owns, or 0 for a farm nobody took.</param>
         public void SetOwned(int owned)
         {
+            ownedPlots = Mathf.Min(owned, plots.Length);
             vacantSign.SetActive(owned == 0);
             for (var i = 0; i < plots.Length; i++) plots[i].SetOwned(i < owned);
         }
@@ -61,12 +64,21 @@ namespace MarketCrash.World
             }
         }
 
-        /// <summary>Turns a shot described relative to a farm into one of this farm.</summary>
+        /// <summary>Turns a shot described relative to a farm into one of this farm, which closes in on the plots in use.</summary>
         public CameraRig.Shot ToWorld(CameraRig.Shot shot)
         {
             shot.focus = transform.TransformPoint(shot.focus);
             shot.direction = transform.TransformDirection(shot.direction);
+            shot.interest = OwnedCenter() is { } center ? Vector3.ProjectOnPlane(center - shot.focus, Vector3.up) : Vector3.zero;
             return shot;
+        }
+
+        private Vector3? OwnedCenter()
+        {
+            if (ownedPlots == 0) return null;
+            var sum = Vector3.zero;
+            for (var i = 0; i < ownedPlots; i++) sum += PlotPosition(i);
+            return sum / ownedPlots;
         }
 
         /// <summary>Number of the nearest plot the ray hits, or -1.</summary>
@@ -83,8 +95,10 @@ namespace MarketCrash.World
             return found;
         }
 
+        public Vector3 PlotPosition(int plot) => plots[plot].transform.position;
+
         /// <summary>Where the farmer stands to work on a plot, behind it, so the plants stay in view.</summary>
-        public Vector3 BesidePlot(int plot) => plots[plot].transform.position - transform.forward * WorkDistance;
+        public Vector3 BesidePlot(int plot) => PlotPosition(plot) - transform.forward * WorkDistance;
 
         public void Clear()
         {

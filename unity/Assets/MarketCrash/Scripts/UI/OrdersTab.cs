@@ -29,7 +29,6 @@ namespace MarketCrash.UI
         {
             var now = Client.ServerNowMs;
             Tiles.Show(Own.Orders.Select((order, place) => TileOf(order, place.ToString(), now)).ToList());
-            UiElements.SetBadge(readyCount, Own.Orders.Count(order => Own.CanFill(order, now)));
 
             var picked = Picked;
             var open = picked.IsOpen(now);
@@ -40,6 +39,9 @@ namespace MarketCrash.UI
             deliverButton.SetEnabled(Own.CanFill(picked, now));
             declineButton.EnableInClassList("hidden", !open);
         }
+
+        /// <summary>Shows on the tab how many orders can be filled, also while it is closed.</summary>
+        public void RefreshBadge() => UiElements.SetBadge(readyCount, Own.Orders.Count(order => Own.CanFill(order, Client.ServerNowMs)));
 
         private static PickTiles.Tile TileOf(Order order, string place, long now) => order.IsOpen(now)
             ? new PickTiles.Tile

@@ -15,4 +15,10 @@ float3 Sway(float3 positionOS)
     return TransformWorldToObject(world);
 }
 
+// The normal of the side that is seen, as leaves are single sheets.
+half3 Facing(half3 normalWS, bool isFront)
+{
+    return isFront ? normalWS : -normalWS;
+}
+
 #endif

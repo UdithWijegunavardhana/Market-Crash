@@ -98,7 +98,8 @@ namespace MarketCrash.EditorTools
                 foreach (var weed in Enumerable.Range(0, 5))
                     PrefabFactory.Part(wild, weed == 0 ? "Nature/grass_leafs" : "Nature/grass", Quaternion.Euler(0f, number * 47f + weed * 137f, 0f) * new Vector3(0f, -0.04f, 0.25f + weed * 0.14f), 1.1f + weed % 3 * 0.2f, number * 80f);
                 var soil = Group(plot, "Soil");
-                PrefabFactory.Shape(soil, "Bed", MeshFactory.SoilBed($"SoilBed{number % SoilShapes}", PlotSize, 3, 0.1f, number % SoilShapes), earth, Vector3.down * 0.02f, Vector3.one, Quaternion.identity);
+                var bed = PrefabFactory.Shape(soil, "Bed", MeshFactory.SoilBed($"SoilBed{number % SoilShapes}", PlotSize, 3, 0.1f, number % SoilShapes), earth, Vector3.down * 0.02f, Vector3.one, Quaternion.identity);
+                bed.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
                 var view = plot.gameObject.AddComponent<PlotView>();
                 view.Configure(soil.gameObject, wild.gameObject, crops);
                 plots.Add(view);
@@ -165,7 +166,7 @@ namespace MarketCrash.EditorTools
             SetUpGrading(world);
 
             var farmShot = Shot(new Vector3(0f, 0f, -1.2f), new Vector3(0f, 0.9f, 1f), 10.4f, height: 11.5f);
-            director.AddComponent<VillageDirector>().Configure(village, rig, daylight, WeatherBuilder.Build(world), tags, document.GetComponent<VillageScreen>(), farmShot, NightBuilder.Build(world, LanternPlaces()));
+            director.AddComponent<VillageDirector>().Configure(village, rig, daylight, WeatherBuilder.Build(world), tags, document.GetComponent<VillageScreen>(), farmShot, NightBuilder.Build(world, LanternPlaces()), LifeBuilder.Build(world));
             director.AddComponent<WorldDirector>().Configure(village, rig, daylight, tags, document.GetComponent<GameScreen>(), crops,
                 home: Shot(new Vector3(0f, 1f, 0f), new Vector3(0f, 0.62f, -1f), 31f, 0.1f),
                 square: Shot(new Vector3(0f, 0.9f, -3.2f), new Vector3(0f, 0.36f, -1f), 5.4f, 0.14f),

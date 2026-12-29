@@ -50,7 +50,7 @@
                 <ui:ScrollView name="seed-list" mode="Horizontal" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Hidden" class="tile-strip" />
                 <ui:ScrollView name="market-list" mode="Horizontal" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Hidden" class="tile-strip" />
                 <ui:ScrollView name="orders-list" mode="Horizontal" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Hidden" class="tile-strip tile-strip--wide" />
-                <ui:ScrollView name="shop-list" mode="Horizontal" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Hidden" class="tile-strip" />
+                <ui:ScrollView name="shop-list" mode="Horizontal" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Hidden" class="tile-strip tile-strip--seven" />
                 <ui:VisualElement class="row actions">
                     <ui:Button name="seed-tab" class="button button--round tab">
                         <ui:VisualElement class="icon icon--seeds" picking-mode="Ignore" />

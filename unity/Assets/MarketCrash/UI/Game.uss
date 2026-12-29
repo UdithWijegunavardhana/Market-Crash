@@ -307,6 +307,16 @@
     width: 326px;
 }
 
+.tile-strip--seven .tile {
+    width: 138px;
+    margin-right: 5px;
+}
+
+.tile-strip--seven .tile .icon {
+    width: 92px;
+    height: 92px;
+}
+
 .tab {
     margin: 0 10px 0 0;
     border-color: var(--color-inset-edge);
@@ -342,4 +352,13 @@
     height: 100%;
     border-radius: 8px;
     background-color: var(--color-go);
+}
+
+.flying-coin {
+    position: absolute;
+    width: 58px;
+    height: 58px;
+    transition-property: translate;
+    transition-duration: 500ms;
+    transition-timing-function: ease-in;
 }

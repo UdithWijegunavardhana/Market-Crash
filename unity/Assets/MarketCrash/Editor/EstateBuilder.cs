@@ -10,6 +10,7 @@ namespace MarketCrash.EditorTools
     public static class EstateBuilder
     {
         private const int PensPerSide = 3;
+        private const int HousesWithChimney = 3;
 
         private static readonly Vector2[] BarnOutline =
         {
@@ -36,6 +37,7 @@ namespace MarketCrash.EditorTools
                 Fit(PrefabFactory.Part(root, "Village/building_tavern_" + roof, home + Vector3.back * 0.3f, 1f), 3.3f),
                 Fit(PrefabFactory.Part(root, "Village/building_castle_" + roof, home + Vector3.back * 0.6f, 1f), 3.9f),
             };
+            foreach (var house in houses.Take(HousesWithChimney)) LifeBuilder.Smoke(house);
             var barns = new[] { Barn(root, 1, 0.72f), Barn(root, 2, 0.92f), Barn(root, 3, 1.1f) };
             var tools = new[]
             {

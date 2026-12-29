@@ -121,6 +121,7 @@ namespace MarketCrash.EditorTools
             var mud = MeshFactory.Paint("Mud", Rgb(150, 118, 80), 0.1f);
             Flat(parent, "Pond Shore", MeshFactory.Blob("PondShore", PondRadius + 0.4f, 0.14f, 36, 51), mud, middle + Vector3.up * RoadHeight, Vector3.one, 0f);
             Flat(parent, "Pond", MeshFactory.Blob("Pond", PondRadius, 0.14f, 36, 51), MeshFactory.Paint("Pond", Rgb(70, 134, 158), 0.93f), middle + Vector3.up * (RoadHeight + 0.015f), Vector3.one, 0f);
+            LifeBuilder.Ripples(parent, middle + Vector3.up * (RoadHeight + 0.03f), PondRadius * 1.1f);
             for (var i = 0; i < 6; i++)
             {
                 var place = Quaternion.Euler(0f, i * 63f, 0f) * new Vector3(0f, 0f, Random.Range(0.5f, 1.6f));

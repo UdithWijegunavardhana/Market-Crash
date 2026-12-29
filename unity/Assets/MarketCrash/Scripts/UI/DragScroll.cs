@@ -39,6 +39,11 @@ namespace MarketCrash.UI
         private void OnMove(PointerMoveEvent move)
         {
             if (!pressed || move.pointerType != PointerType.mouse) return;
+            if (move.pressedButtons == 0)
+            {
+                pressed = false;
+                return;
+            }
             var moved = move.position.x - startX;
             if (!view.HasPointerCapture(move.pointerId))
             {

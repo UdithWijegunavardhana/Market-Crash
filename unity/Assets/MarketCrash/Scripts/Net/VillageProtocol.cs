@@ -89,6 +89,8 @@ namespace MarketCrash.Net
         public int UsualPrice { get; set; }
         /// <summary>For all crates in your store, sold at once.</summary>
         public int StoreWorth { get; set; }
+        /// <summary>Per harvest on fresh soil.</summary>
+        public int Crates { get; set; }
         /// <summary>How often one planting can be harvested.</summary>
         public int Pickings { get; set; } = 1;
         /// <summary>From one harvest to the next, in ordinary weather with your tools.</summary>

@@ -15,19 +15,66 @@ MonoBehaviour:
   entries:
   - cropId: beans
     plant: {fileID: 3931449721843562946, guid: 8b5d50faa3d5742b58299eb1d499a14e, type: 3}
-    plantsPerSide: 2
+    rows: 3
+    plantsPerRow: 3
+    aligned: 0
   - cropId: carrot
     plant: {fileID: 4792154650241549603, guid: 7188c024c574d4e61a3c60a7ea5ed2be, type: 3}
-    plantsPerSide: 3
+    rows: 3
+    plantsPerRow: 5
+    aligned: 0
   - cropId: rice
     plant: {fileID: 6795495170904118894, guid: 8474fe5d78f3b42d4b926448dfd9c2f3, type: 3}
-    plantsPerSide: 3
+    rows: 3
+    plantsPerRow: 5
+    aligned: 0
   - cropId: tomato
     plant: {fileID: 6680252885907755297, guid: 947b6ad4cbf7543b195f56ee6db0f195, type: 3}
-    plantsPerSide: 2
+    rows: 3
+    plantsPerRow: 2
+    aligned: 0
   - cropId: chili
     plant: {fileID: 6442165812110698396, guid: 8c10e2d4bd5c74d1bb57a64e9a4884dd, type: 3}
-    plantsPerSide: 2
+    rows: 3
+    plantsPerRow: 3
+    aligned: 0
   - cropId: pumpkin
     plant: {fileID: 14834259035301545, guid: 5506f8a76dc2d40528d1f80b1e0461bc, type: 3}
-    plantsPerSide: 1
+    rows: 1
+    plantsPerRow: 2
+    aligned: 0
+  - cropId: potato
+    plant: {fileID: 1792348675374611245, guid: 23a216641e8104605a8a5470e0b110e6, type: 3}
+    rows: 3
+    plantsPerRow: 3
+    aligned: 0
+  - cropId: cabbage
+    plant: {fileID: 4807102961152488328, guid: 4031109c1838543f9aeb704583d57b00, type: 3}
+    rows: 3
+    plantsPerRow: 3
+    aligned: 0
+  - cropId: corn
+    plant: {fileID: 6101975960353825263, guid: 2c3409bdc0bbc478586cb2531589c99f, type: 3}
+    rows: 3
+    plantsPerRow: 3
+    aligned: 0
+  - cropId: strawberry
+    plant: {fileID: 7436410350045702849, guid: 8da2d8f1ef5c04f31bc35d372b477cfe, type: 3}
+    rows: 3
+    plantsPerRow: 4
+    aligned: 0
+  - cropId: eggplant
+    plant: {fileID: 8233708225482661978, guid: 869721760f0734fb2a0670f9fb46cdac, type: 3}
+    rows: 3
+    plantsPerRow: 2
+    aligned: 0
+  - cropId: watermelon
+    plant: {fileID: 3362101844918555559, guid: fdd54d475b9b54c09b6c6764dc8e1a55, type: 3}
+    rows: 1
+    plantsPerRow: 2
+    aligned: 0
+  - cropId: covered
+    plant: {fileID: 7841312176474152761, guid: 32426ade235244533979840c758a41f8, type: 3}
+    rows: 1
+    plantsPerRow: 1
+    aligned: 1

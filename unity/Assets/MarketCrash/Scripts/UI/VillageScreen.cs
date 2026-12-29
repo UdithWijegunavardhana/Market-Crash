@@ -28,13 +28,16 @@ namespace MarketCrash.UI
         private VisualElement sheet;
         private VisualElement ownTools;
         private WeatherChip weather;
+        private CoinFlight coinFlight;
         private SeedTab seeds;
+        private OrdersTab orders;
         private VillageTab[] tabs;
         private VillageTab open;
         private float nextRefresh;
         private string message;
         private float messageUntil;
         private int shownLevel = NoLevel;
+        private int shownCoins = int.MaxValue;
 
         /// <summary>Which farm is on show: 0 is yours, then the neighbours as in VillageSnapshot.MineFirst.</summary>
         public int Visiting { get; private set; }
@@ -60,15 +63,17 @@ namespace MarketCrash.UI
             hintLabel = Root.Q<Label>("hint-label");
             ownTools = Root.Q("own-tools");
             weather = new WeatherChip(Root.Q("weather-chip"));
+            coinFlight = new CoinFlight(Root, coinsPill);
             seeds = new SeedTab(Root, this, Open);
-            tabs = new VillageTab[] { seeds, new MarketTab(Root, this, Open), new OrdersTab(Root, this, Open), new ShopTab(Root, this, Open) };
+            orders = new OrdersTab(Root, this, Open);
+            tabs = new VillageTab[] { seeds, new MarketTab(Root, this, Open), orders, new ShopTab(Root, this, Open) };
             Show(seeds);
 
             Root.Q("level-pill").RegisterCallback<ClickEvent>(_ => TellLevel());
             Root.Q<Button>("previous-button").clicked += () => Visit(-1);
             Root.Q<Button>("next-button").clicked += () => Visit(1);
             Root.Q<Button>("copy-button").clicked += CopyCode;
-            Root.Q<Button>("home-button").clicked += () => Client.CloseVillage();
+            Root.Q<Button>("home-button").clicked += Leave;
         }
 
         /// <summary>The part of the screen between the panels, or false while hidden.</summary>
@@ -112,6 +117,8 @@ namespace MarketCrash.UI
             var level = Village.Mine.Level;
             if (shownLevel != NoLevel && level > shownLevel) Say(LevelNews(level));
             shownLevel = level;
+            if (Village.Own.Coins > shownCoins && Visiting == 0) coinFlight.Launch(sheet, Village.Own.Coins - shownCoins);
+            shownCoins = Village.Own.Coins;
             Refresh();
         }
 
@@ -136,7 +143,8 @@ namespace MarketCrash.UI
             visitRow.EnableInClassList("hidden", Village.Farms.Count < 2);
             visitLabel.text = isMine ? "Your farm" : $"{UiText.Plain(farm.Name)}'s farm";
             ownTools.EnableInClassList("hidden", !isMine);
-            foreach (var tab in tabs) tab.Refresh();
+            open.Refresh();
+            orders.RefreshBadge();
             hintLabel.text = message != null && Time.time < messageUntil ? message : isMine ? open.Hint : $"{UiText.Plain(farm.Name)} keeps the crops covered. Watch the prices!";
         }
 
@@ -170,6 +178,13 @@ namespace MarketCrash.UI
         {
             var opened = Village.Crops.Find(crop => crop.Level == level);
             return opened == null ? $"You reached level {level}!" : $"You reached level {level}! You can grow {opened.Name.ToLowerInvariant()} now.";
+        }
+
+        private void Leave()
+        {
+            shownLevel = NoLevel;
+            shownCoins = int.MaxValue;
+            Client.CloseVillage();
         }
 
         private void Visit(int step)

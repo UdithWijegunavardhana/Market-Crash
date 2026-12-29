@@ -16,7 +16,7 @@ namespace MarketCrash.EditorTools
         {
             var root = new GameObject("Weather").transform;
             root.SetParent(world, false);
-            var water = Water();
+            var water = MeshFactory.SeeThrough("Water", new Color(0.84f, 0.91f, 1f, 0.4f));
 
             var weather = root.gameObject.AddComponent<Weather>();
             weather.Configure(new[]
@@ -89,19 +89,6 @@ namespace MarketCrash.EditorTools
             light.shadows = LightShadows.None;
             light.enabled = false;
             return light;
-        }
-
-        private static Material Water()
-        {
-            var water = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit")) { renderQueue = (int)RenderQueue.Transparent };
-            water.SetColor("_BaseColor", new Color(0.84f, 0.91f, 1f, 0.4f));
-            water.SetFloat("_Surface", 1f);
-            water.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
-            water.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
-            water.SetFloat("_ZWrite", 0f);
-            water.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-            water.SetOverrideTag("RenderType", "Transparent");
-            return MeshFactory.Save(water, "Water.mat");
         }
 
         private static Weather.Look Look(string kind, float sun, float exposure, Color tint, float tintAmount, float rain = 0f, bool lightning = false, float wind = 1f) =>

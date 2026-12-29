@@ -32,6 +32,7 @@ namespace MarketCrash.World
         [Tooltip("Relative to a farm: its forward axis points to the square.")]
         [SerializeField] private CameraRig.Shot farmShot;
         [SerializeField] private NightLights nightLights;
+        [SerializeField] private WildLife wildLife;
         [Tooltip("To try out a time of day: 0 to 23. -1 follows the clock.")]
         [SerializeField] private int fixedHour = FollowClock;
 
@@ -42,7 +43,7 @@ namespace MarketCrash.World
 
         private bool IsOpen => client.Room == null && client.Village != null;
 
-        public void Configure(Village worldVillage, CameraRig cameraRig, Daylight light, Weather sky, NameTags nameTags, VillageScreen villageScreen, CameraRig.Shot farm, NightLights lanterns)
+        public void Configure(Village worldVillage, CameraRig cameraRig, Daylight light, Weather sky, NameTags nameTags, VillageScreen villageScreen, CameraRig.Shot farm, NightLights lanterns, WildLife smallLife)
         {
             village = worldVillage;
             rig = cameraRig;
@@ -52,6 +53,7 @@ namespace MarketCrash.World
             screen = villageScreen;
             farmShot = farm;
             nightLights = lanterns;
+            wildLife = smallLife;
         }
 
         private void Start()
@@ -88,6 +90,7 @@ namespace MarketCrash.World
             {
                 weather.Show(null, Vector3.zero);
                 nightLights.Show(false, Vector3.zero);
+                wildLife.Show(false, Vector3.zero);
                 foreach (var farm in village.Farms) farm.Estate.ShowPlain();
                 return;
             }
@@ -113,17 +116,21 @@ namespace MarketCrash.World
             ShowNow();
         }
 
-        /// <summary>Sends the farmer to the plot that was just planted or harvested.</summary>
+        /// <summary>Sends the farmer to the plot that was just planted or harvested, and stirs up soil or leaves there.</summary>
         private void SendToWork(Village.Resident resident, VillageFarm farm)
         {
             var crops = farm.Plots.Select(planting => planting == null ? null : planting.Crop + planting.Picked).ToArray();
-            var changed = lastCrops.TryGetValue(farm.Id, out var before)
-                ? Enumerable.Range(0, Math.Min(crops.Length, before.Length)).Where(i => crops[i] != before[i]).DefaultIfEmpty(-1).Last()
-                : -1;
+            var known = lastCrops.TryGetValue(farm.Id, out var before);
             lastCrops[farm.Id] = crops;
-            if (changed < 0) return;
-            backAt[farm.Id] = Time.time + WorkSeconds;
-            resident.Farmer.GoTo(resident.Farm.BesidePlot(changed), resident.Farm.Facing, Farmer.Mood.Work);
+            if (!known) return;
+            for (var plot = 0; plot < Math.Min(crops.Length, before.Length); plot++)
+            {
+                if (crops[plot] == before[plot]) continue;
+                if (before[plot] == null) wildLife.PuffSoil(resident.Farm.PlotPosition(plot));
+                else wildLife.PuffLeaves(resident.Farm.PlotPosition(plot));
+                backAt[farm.Id] = Time.time + WorkSeconds;
+                resident.Farmer.GoTo(resident.Farm.BesidePlot(plot), resident.Farm.Facing, Farmer.Mood.Work);
+            }
         }
 
         private static void Rest(Village.Resident resident) =>
@@ -134,7 +141,9 @@ namespace MarketCrash.World
             var now = client.ServerNowMs;
             var place = village.Farms[screen.Visiting].transform.position;
             var hour = fixedHour == FollowClock ? DateTime.Now.Hour : fixedHour;
-            weather.Show(client.Village.WeatherFrom(now).FirstOrDefault()?.Kind, place);
+            var sky = client.Village.WeatherFrom(now).FirstOrDefault()?.Kind;
+            weather.Show(sky, place);
+            wildLife.Show(!IsNight(hour) && !Weather.IsWet(sky), place);
             daylight.Set(weather.Under(MoodAt(hour)));
             nightLights.Show(IsNight(hour), place);
             var farms = client.Village.MineFirst;
