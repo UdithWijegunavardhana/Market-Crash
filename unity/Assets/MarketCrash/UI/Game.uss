@@ -262,8 +262,40 @@
     -unity-text-align: middle-center;
 }
 
-.land-button {
-    width: 260px;
+.shop-button {
+    width: 200px;
     height: 88px;
     margin: 8px 16px 0 0;
+}
+
+.tiles--seven .tile {
+    width: 13.8%;
+}
+
+.shop--land {
+    background-color: var(--color-shop-land);
+}
+
+.shop--house {
+    background-color: var(--color-shop-house);
+}
+
+.shop--tools {
+    background-color: var(--color-shop-tools);
+}
+
+.shop--barn {
+    background-color: var(--color-shop-barn);
+}
+
+.shop--hen {
+    background-color: var(--color-shop-hen);
+}
+
+.shop--sheep {
+    background-color: var(--color-shop-sheep);
+}
+
+.shop--cow {
+    background-color: var(--color-shop-cow);
 }

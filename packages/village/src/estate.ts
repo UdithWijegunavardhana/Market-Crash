@@ -43,7 +43,7 @@ export const UPGRADES: Record<UpgradeId, UpgradeDef> = {
     levels: [
       { name: 'Cottage', price: 0, perk: 'Home' },
       { name: 'Family house', price: 300, perk: housePerk(2) },
-      { name: 'Manor', price: 1000, perk: housePerk(3) },
+      { name: 'Inn', price: 1000, perk: housePerk(3) },
       { name: 'Castle', price: 4000, perk: housePerk(4) },
     ],
   },

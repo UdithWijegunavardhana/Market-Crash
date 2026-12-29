@@ -12,15 +12,18 @@ namespace MarketCrash.World
         [SerializeField] private PlotView[] plots;
         [SerializeField] private Transform farmerSpot;
         [SerializeField] private GameObject vacantSign;
+        [SerializeField] private EstateView estate;
 
         public Vector3 FarmerPosition => farmerSpot.position;
         public Vector3 Facing => transform.forward;
+        public EstateView Estate => estate;
 
-        public void Configure(PlotView[] plotViews, Transform spot, GameObject sign)
+        public void Configure(PlotView[] plotViews, Transform spot, GameObject sign, EstateView estateView)
         {
             plots = plotViews;
             farmerSpot = spot;
             vacantSign = sign;
+            estate = estateView;
         }
 
         /// <param name="owned">Plots the farmer owns, or 0 for a farm nobody took.</param>

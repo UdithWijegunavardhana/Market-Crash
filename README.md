@@ -19,7 +19,7 @@ packages/
   engine/          Room engine: join codes, host, ready check, timed phases, secret moves,
                    voting, chat, bots, reconnects. Pure TypeScript, no network code.
   farming/         Market Crash rules (a game module for the engine). All balance numbers live here.
-  village/         Saved-farm rules: growth times, planting, harvest, land, weather. Pure TypeScript.
+  village/         Saved-farm rules: growth times, planting, harvest, land, weather, upgrades, animals. Pure TypeScript.
   client/          TypeScript reference client. Used by the server's end-to-end test; handy for bots,
                    load tests or a future web client.
 unity/             Unity 6 (URP) game client. See unity/README.md.
@@ -33,6 +33,7 @@ Where things go:
 | --- | --- |
 | Game rules, prices, events, bots | `packages/farming/src/rules.ts` |
 | Saved farms: growth times, starting coins | `packages/village/src/rules.ts` |
+| Houses, tools, barns, animals and their prices | `packages/village/src/estate.ts` |
 | Village weather: how often each kind comes, how crops react | `packages/village/src/weather.ts` |
 | Rooms, phases, timers, reconnects | `packages/engine/src` |
 | Socket events | `packages/engine/src/protocol.ts` + `apps/server/src/rooms/rooms.gateway.ts`, then `docs/protocol.md` and `unity/Assets/MarketCrash/Scripts/Net/Protocol.cs` |
@@ -87,9 +88,25 @@ Everyone in a village has the same weather, which can change every hour: sun, cl
 | Tomato | 1.25 | 1 | 1 | 0.75 | 1 |
 | Chili | 1 | 1 | 0.75 | 0.75 | 2 |
 
+Coins also buy things that everyone in the village can see:
+
+| What | Levels and prices | Effect |
+| --- | --- | --- |
+| House | Cottage (free), family house 300, inn 1000, castle 4000 | Crops sell for 5% more per level |
+| Tools | Wheelbarrow 150, well 500, windmill 1500 | Crops grow 10% faster per level |
+| Barn | Shed 250, barn 800, great barn 2000 | Room for 2 more animals per level |
+
+| Animal | Price | Gives |
+| --- | --- | --- |
+| Hen | 80 | Eggs for 12 every 2 hours |
+| Sheep | 200 | Wool for 36 every 4 hours |
+| Cow | 450 | Milk for 90 every 8 hours |
+
+An animal starts its next product when you collect the last one. The shop buys animals back for half their price. Every purchase leaves at least 8 coins for a seed, so nobody gets stuck.
+
 There are no accounts yet. A farm belongs to the device that made it, through a secret key stored there. Deleting the app's data loses access to the farm.
 
-Still to come, in this order: spending wealth (houses, animals, tools, barns), and a more natural look.
+Still to come: a more natural look.
 
 ## How a quick match plays
 

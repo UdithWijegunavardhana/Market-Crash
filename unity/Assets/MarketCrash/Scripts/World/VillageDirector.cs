@@ -76,6 +76,7 @@ namespace MarketCrash.World
             if (!IsOpen)
             {
                 weather.Show(null, Vector3.zero);
+                foreach (var farm in village.Farms) farm.Estate.ShowPlain();
                 return;
             }
             var state = client.Village;
@@ -85,6 +86,7 @@ namespace MarketCrash.World
             {
                 village.Farms[i].SetOwned(0);
                 village.Farms[i].Clear();
+                village.Farms[i].Estate.ShowPlain();
             }
 
             var farms = state.MineFirst;
@@ -106,7 +108,11 @@ namespace MarketCrash.World
             daylight.Set(weather.Under(hour < NoonHour ? daylight.Morning : hour < SunsetHour ? daylight.Noon : daylight.Sunset));
             var farms = client.Village.MineFirst;
             foreach (var resident in village.Residents)
-                resident.Farm.Show(farms[resident.Index].Plots.Select(planting => (planting?.Crop, GrowthOf(planting, now))).ToList());
+            {
+                var farm = farms[resident.Index];
+                resident.Farm.Show(farm.Plots.Select(planting => (planting?.Crop, GrowthOf(planting, now))).ToList());
+                resident.Farm.Estate.Show(farm.Estate.House, farm.Estate.Barn, farm.Estate.Tools, farm.Estate.Animals.Select(animal => (animal.Kind, animal.IsReady(now))).ToList());
+            }
         }
 
         /// <summary>Plants grow in visible steps, from a sprout to full size only when ripe.</summary>

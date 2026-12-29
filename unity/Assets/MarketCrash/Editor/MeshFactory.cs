@@ -28,6 +28,19 @@ namespace MarketCrash.EditorTools
             return SaveMesh(name, vertices);
         }
 
+        /// <summary>A solid with this front, reaching the same way forward and back. The outline must be convex and counterclockwise.</summary>
+        public static Mesh Extrude(string name, float depth, params Vector2[] outline)
+        {
+            var vertices = new List<Vector3>();
+            Vector3 At(int i, float side) => new Vector3(outline[i % outline.Length].x, outline[i % outline.Length].y, side * depth / 2f);
+            for (var i = 0; i < outline.Length; i++)
+            {
+                if (i > 0 && i < outline.Length - 1) vertices.AddRange(new[] { At(0, 1f), At(i, 1f), At(i + 1, 1f), At(0, -1f), At(i + 1, -1f), At(i, -1f) });
+                vertices.AddRange(new[] { At(i, 1f), At(i, -1f), At(i + 1, -1f), At(i, 1f), At(i + 1, -1f), At(i + 1, 1f) });
+            }
+            return SaveMesh(name, vertices);
+        }
+
         /// <summary>Flat ground around the village that rises into soft hills further out.</summary>
         public static Mesh Ground(float size, int cells, float flatRadius, float hillHeight)
         {

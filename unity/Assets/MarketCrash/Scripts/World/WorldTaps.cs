@@ -6,7 +6,7 @@ using UnityEngine.UIElements;
 namespace MarketCrash.World
 {
     /// <summary>
-    /// Taps on the 3D world: farmers cheer when tapped, and plots of your own farm go to the screen on show. It
+    /// Taps on the 3D world: farmers cheer when tapped, and plots and animals of your own farm go to the screen on show. It
     /// listens on the "tags" layer behind the panels, so a tap on a panel never reaches the world.
     /// </summary>
     public class WorldTaps : MonoBehaviour
@@ -47,6 +47,12 @@ namespace MarketCrash.World
             if (farmer != null)
             {
                 farmer.Greet();
+                return;
+            }
+            var animal = village.Farms[0].Estate.AnimalAt(ray);
+            if (animal >= 0)
+            {
+                villageScreen.TapAnimal(animal);
                 return;
             }
             var plot = village.Farms[0].PlotAt(ray);

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using MarketCrash.Net;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -8,8 +9,8 @@ using UnityEngine.UIElements;
 namespace MarketCrash.UI
 {
     /// <summary>
-    /// Your saved farm: pick a seed and tap a bare plot to plant, tap a ripe one to sell it, buy land, and look
-    /// at the neighbours' farms. Crops grow in real time, also while the app is closed.
+    /// Your saved farm: pick a seed and tap a bare plot to plant, tap a ripe one to sell it, spend your
+    /// coins in the shop, and look at the neighbours' farms. Crops grow in real time, also while the app is closed.
     /// </summary>
     public class VillageScreen : RoomScreen
     {
@@ -24,9 +25,13 @@ namespace MarketCrash.UI
         private VisualElement visitRow;
         private VisualElement sheet;
         private VisualElement ownTools;
-        private Button landButton;
+        private VisualElement[] seedParts;
+        private VisualElement[] shopParts;
+        private Button shopButton;
         private Button harvestButton;
-        private SeedTiles seeds;
+        private PickTiles seeds;
+        private ShopPanel shop;
+        private bool shopping;
         private WeatherChip weather;
         private float nextRefresh;
         private string message;
@@ -51,13 +56,16 @@ namespace MarketCrash.UI
             visitLabel = Root.Q<Label>("visit-label");
             hintLabel = Root.Q<Label>("hint-label");
             ownTools = Root.Q("own-tools");
-            landButton = Root.Q<Button>("land-button");
+            seedParts = new[] { Root.Q("seed-list"), Root.Q("seed-row") };
+            shopParts = new[] { Root.Q("shop-list"), Root.Q("shop-row") };
+            shopButton = Root.Q<Button>("shop-button");
             harvestButton = Root.Q<Button>("harvest-button");
-            seeds = new SeedTiles(Root.Q("seed-list"), () => Say(null));
+            seeds = new PickTiles(Root.Q("seed-list"), "crop--", () => Say(null));
+            shop = new ShopPanel(Root, Act, () => Say(null));
             weather = new WeatherChip(Root.Q("weather-chip"));
 
-            landButton.clicked += () => Act(Client.BuyLand());
-            harvestButton.clicked += () => Act(Client.HarvestPlots(RipePlots()));
+            shopButton.clicked += ToggleShop;
+            harvestButton.clicked += () => Act(HarvestAll());
             Root.Q<Button>("previous-button").clicked += () => Visit(-1);
             Root.Q<Button>("next-button").clicked += () => Visit(1);
             Root.Q<Button>("copy-button").clicked += CopyCode;
@@ -76,10 +84,19 @@ namespace MarketCrash.UI
         {
             if (!IsShown || Visiting != 0) return;
             var plots = Village.Mine.Plots;
-            if (plot >= plots.Count) Say("You don't own this plot yet. You can buy land below.");
+            if (plot >= plots.Count) Say("You don't own this plot yet. The shop sells land.");
             else if (plots[plot] == null) Act(Client.PlantPlot(plot, seeds.PickedId));
             else if (plots[plot].IsRipe(Client.ServerNowMs)) Act(Client.HarvestPlots(new[] { plot }));
-            else Say($"{CropOf(plots[plot].Crop).Name} is ready in {TimeLeft(plots[plot])}");
+            else Say($"{CropOf(plots[plot].Crop).Name} is ready in {TimeLeft(plots[plot].ReadyAt)}");
+        }
+
+        /// <summary>One of your animals was tapped in the 3D world.</summary>
+        public void TapAnimal(int index)
+        {
+            if (!IsShown || Visiting != 0 || index >= Village.Mine.Estate.Animals.Count) return;
+            var animal = Village.Mine.Estate.Animals[index];
+            if (animal.IsReady(Client.ServerNowMs)) Act(Client.CollectProducts());
+            else Say($"{ProductOf(animal)} in {TimeLeft(animal.ReadyAt)}");
         }
 
         protected override void Render(RoomSnapshot room)
@@ -88,6 +105,7 @@ namespace MarketCrash.UI
             seeds.Build(Village.Crops.Select(crop => (crop.Id, crop.Name, UiText.Duration(crop.GrowMinutesNow * 60))));
             foreach (var crop in Village.Crops.Where(crop => crop.GrowMinutesNow != crop.GrowMinutes))
                 seeds.ToneCaption(crop.Id, crop.GrowMinutesNow < crop.GrowMinutes);
+            shop.Build();
             Refresh();
         }
 
@@ -107,14 +125,15 @@ namespace MarketCrash.UI
             visitRow.EnableInClassList("hidden", Village.Farms.Count < 2);
             visitLabel.text = Visiting == 0 ? "Your farm" : $"{UiText.Plain(farm.Name)}'s farm";
             ownTools.EnableInClassList("hidden", Visiting != 0);
-            hintLabel.text = message != null && Time.time < messageUntil ? message : Visiting == 0 ? SeedHint() : NextHarvest(farm);
+            foreach (var part in seedParts) part.EnableInClassList("hidden", shopping);
+            foreach (var part in shopParts) part.EnableInClassList("hidden", !shopping);
+            shopButton.text = shopping ? "Seeds" : "Shop";
+            shop.Refresh();
+            hintLabel.text = message != null && Time.time < messageUntil ? message : Visiting != 0 ? NextHarvest(farm) : shopping ? shop.Hint : SeedHint();
 
-            var ripe = RipePlots().Length;
+            var ripe = RipePlots().Length + ReadyAnimals();
             harvestButton.text = ripe > 0 ? $"Harvest {ripe}" : NextHarvest(Village.Mine);
             harvestButton.SetEnabled(ripe > 0);
-            var landPrice = Village.Mine.LandPrice;
-            landButton.text = landPrice == null ? "No more land" : $"Land {landPrice}";
-            landButton.SetEnabled(landPrice != null);
         }
 
         private string SeedHint()
@@ -132,11 +151,24 @@ namespace MarketCrash.UI
 
         private string NextHarvest(VillageFarm farm)
         {
-            var growing = farm.Plots.Where(planting => planting != null).ToList();
-            if (growing.Count == 0) return "Nothing planted";
-            var next = growing.OrderBy(planting => planting.ReadyAt).First();
-            return next.IsRipe(Client.ServerNowMs) ? "Ready to harvest" : $"{CropOf(next.Crop).Name} in {TimeLeft(next)}";
+            var crops = farm.Plots.Where(planting => planting != null).Select(planting => (name: CropOf(planting.Crop).Name, readyAt: planting.ReadyAt));
+            var products = farm.Estate.Animals.Select(animal => (name: ProductOf(animal), readyAt: animal.ReadyAt));
+            var coming = crops.Concat(products).OrderBy(item => item.readyAt).ToList();
+            if (coming.Count == 0) return "Nothing planted";
+            return coming[0].readyAt <= Client.ServerNowMs ? "Ready to harvest" : $"{coming[0].name} in {TimeLeft(coming[0].readyAt)}";
         }
+
+        private async Task HarvestAll()
+        {
+            var ripe = RipePlots();
+            var products = ReadyAnimals();
+            if (ripe.Length > 0) await Client.HarvestPlots(ripe);
+            if (products > 0) await Client.CollectProducts();
+        }
+
+        private int ReadyAnimals() => Village.Mine.Estate.Animals.Count(animal => animal.IsReady(Client.ServerNowMs));
+
+        private string ProductOf(Animal animal) => UiText.Title(Village.Shop.Animals.First(offer => offer.Kind == animal.Kind).Product);
 
         private int[] RipePlots()
         {
@@ -144,8 +176,8 @@ namespace MarketCrash.UI
             return Enumerable.Range(0, plots.Count).Where(i => plots[i] != null && plots[i].IsRipe(Client.ServerNowMs)).ToArray();
         }
 
-        private string TimeLeft(Planting planting) =>
-            UiText.Duration(Mathf.CeilToInt((planting.ReadyAt - Client.ServerNowMs) / 1000f));
+        private string TimeLeft(long readyAt) =>
+            UiText.Duration(Mathf.CeilToInt((readyAt - Client.ServerNowMs) / 1000f));
 
         private VillageCrop CropOf(string id) => Village.Crops.First(crop => crop.Id == id);
 
@@ -155,13 +187,19 @@ namespace MarketCrash.UI
             Say(null);
         }
 
+        private void ToggleShop()
+        {
+            shopping = !shopping;
+            Say(null);
+        }
+
         private void CopyCode()
         {
             GUIUtility.systemCopyBuffer = Village.Code;
             Say($"Copied {Village.Code}. Friends can join with it.");
         }
 
-        private void Act(System.Threading.Tasks.Task action)
+        private void Act(Task action)
         {
             Say(null);
             Run(action);
