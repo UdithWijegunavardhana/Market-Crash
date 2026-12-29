@@ -52,7 +52,7 @@ Check it's up: open `http://localhost:3000/health`.
 | Setting | Default | Purpose |
 | --- | --- | --- |
 | `PORT` | `3000` | Port to listen on |
-| `VILLAGE_DB` | `apps/server/data/village.db` | SQLite file with every saved farm. Back this file up |
+| `VILLAGE_DB` | `apps/server/data/village.db` | SQLite file with every saved farm. To back it up, stop the server and copy the `data` folder |
 | `VILLAGE_SPEED` | `1` | Speeds up growth for testing: `VILLAGE_SPEED=100` ripens beans in 3 seconds |
 
 Node prints an "SQLite is an experimental feature" warning at start. It is harmless.
