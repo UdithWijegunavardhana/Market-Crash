@@ -1,3 +1,5 @@
+using System;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -7,6 +9,7 @@ namespace MarketCrash.UI
     public static class UiElements
     {
         private const float MinGap = 0.1f;
+        private const int Ribbons = 8;
 
         public static Label Text(string text, params string[] classes) => WithClasses(new Label(text), classes);
 
@@ -71,6 +74,22 @@ namespace MarketCrash.UI
             box.Add(Text(title, "row-title"));
             box.Add(Text(caption, "row-caption"));
             return box;
+        }
+
+        /// <summary>A small button for a list row.</summary>
+        public static Button SmallButton(string text, string style, Action clicked) =>
+            WithClasses(new Button(clicked) { text = text }, new[] { "button", "button--small", "row-button", style });
+
+        /// <summary>List row of another player: initial, login, a caption, and what you can do.</summary>
+        public static VisualElement PersonRow(string login, string caption, bool online, params Button[] buttons)
+        {
+            var row = Box("list-row");
+            row.Add(Avatar(login, login.Sum(letter => letter) % Ribbons));
+            var text = TitleAndCaption(login, caption);
+            text.Q(className: "row-caption").EnableInClassList("status--ready", online);
+            row.Add(text);
+            foreach (var button in buttons) row.Add(button);
+            return row;
         }
 
         private static string IconClass(string id) => $"icon--{id}";

@@ -63,6 +63,19 @@
             </ui:VisualElement>
         </ui:VisualElement>
 
+        <ui:VisualElement name="invite-panel" class="sheet invite-panel hidden">
+            <ui:VisualElement class="row">
+                <ui:Label name="invite-code" class="section-heading fill" />
+                <ui:Button name="copy-code-button" class="button button--small button--sky" />
+                <ui:Button name="invite-close-button" class="button button--stop button--round">
+                    <ui:VisualElement class="icon icon--close" picking-mode="Ignore" />
+                </ui:Button>
+            </ui:VisualElement>
+            <ui:Label name="invite-note" class="muted hint" />
+            <ui:ScrollView name="invite-list" horizontal-scroller-visibility="Hidden" class="people-list" />
+            <ui:Label name="invite-error" class="error hidden" />
+        </ui:VisualElement>
+
         <ui:VisualElement class="fill" picking-mode="Ignore" />
 
         <ui:VisualElement class="sheet game-sheet">
@@ -81,7 +94,7 @@
                     </ui:Button>
                     <ui:Button name="orders-tab" class="button button--round tab">
                         <ui:VisualElement class="icon icon--order" picking-mode="Ignore" />
-                        <ui:Label name="orders-count" class="tile-count hidden" picking-mode="Ignore" />
+                        <ui:Label name="orders-count" class="badge hidden" picking-mode="Ignore" />
                     </ui:Button>
                     <ui:Button name="shop-tab" class="button button--round tab">
                         <ui:VisualElement class="icon icon--shop" picking-mode="Ignore" />

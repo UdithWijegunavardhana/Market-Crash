@@ -58,7 +58,7 @@ namespace MarketCrash.Net
 
         private const string PrefUrl = "party.serverUrl";
         private const string PrefCode = "party.code";
-        private const string PrefToken = "party.token";
+        private const string PrefSeatToken = "party.token";
 
         private SocketIOUnity socket;
         private string savedCode;
@@ -75,7 +75,7 @@ namespace MarketCrash.Net
             DontDestroyOnLoad(gameObject);
             serverUrl = PlayerPrefs.GetString(PrefUrl, DefaultServerUrl());
             savedCode = PlayerPrefs.GetString(PrefCode, "");
-            savedToken = PlayerPrefs.GetString(PrefToken, "");
+            savedToken = PlayerPrefs.GetString(PrefSeatToken, "");
         }
 
         private void Start() => Connect();
@@ -99,6 +99,7 @@ namespace MarketCrash.Net
         public void SetServerUrl(string url)
         {
             serverUrl = url.Trim().TrimEnd('/');
+            Player = null;
             PlayerPrefs.SetString(PrefUrl, serverUrl);
             PlayerPrefs.Save();
             Connect();
@@ -127,7 +128,7 @@ namespace MarketCrash.Net
                 if (socket != current) return;
                 SetConnected(true);
                 if (HasSession) _ = TryResume();
-                _ = ReopenVillage();
+                _ = Return();
             });
             current.OnDisconnected += (_, __) => UnityThread.executeInUpdate(() =>
             {
@@ -144,6 +145,7 @@ namespace MarketCrash.Net
             });
 
             ListenToVillage(current);
+            ListenToAccount(current);
 
             current.Connect();
         }
@@ -206,7 +208,7 @@ namespace MarketCrash.Net
             savedCode = res.Code;
             savedToken = res.Token;
             PlayerPrefs.SetString(PrefCode, savedCode);
-            PlayerPrefs.SetString(PrefToken, savedToken);
+            PlayerPrefs.SetString(PrefSeatToken, savedToken);
             PlayerPrefs.Save();
             return res;
         }
@@ -216,7 +218,7 @@ namespace MarketCrash.Net
             savedCode = "";
             savedToken = "";
             PlayerPrefs.DeleteKey(PrefCode);
-            PlayerPrefs.DeleteKey(PrefToken);
+            PlayerPrefs.DeleteKey(PrefSeatToken);
             PlayerPrefs.Save();
             Room = null;
             StateChanged?.Invoke(null);
@@ -252,6 +254,7 @@ namespace MarketCrash.Net
         {
             if (IsConnected == connected) return;
             IsConnected = connected;
+            identified = false;
             ConnectionChanged?.Invoke(connected);
         }
 

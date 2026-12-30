@@ -7,7 +7,7 @@ using UnityEngine.UIElements;
 
 namespace MarketCrash.UI
 {
-    /// <summary>Open your saved farm, start a quick match or join friends by code. The server address is in the settings.</summary>
+    /// <summary>Open your saved farm, or play with friends: by invite, by code or in a new village. The server address is in the settings.</summary>
     public class HomeScreen : RoomScreen
     {
         private const string PrefName = "party.playerName";
@@ -22,6 +22,9 @@ namespace MarketCrash.UI
         private Label connectionLabel;
         private VisualElement settings;
         private AccountPanel account;
+        private FriendsPanel friends;
+        private InviteCard invite;
+        private Label waitingBadge;
         private Button musicButton;
         private Button soundsButton;
 
@@ -51,19 +54,14 @@ namespace MarketCrash.UI
             codeField.RegisterValueChangedCallback(e => codeField.SetValueWithoutNotify(e.newValue.ToUpperInvariant()));
             serverField.RegisterValueChangedCallback(e => ChangeServer(e.newValue));
             farmButton.clicked += () => Run(GoToFarm());
-            account = new AccountPanel(Root, Run);
-            Root.Q<Button>("account-button").clicked += () =>
-            {
-                settings.AddToClassList("hidden");
-                account.Toggle(Client);
-            };
-            Root.Q<Button>("settings-button").clicked += () =>
-            {
-                account.Close();
-                settings.ToggleInClassList("hidden");
-            };
-            Root.Q<Button>("close-button").clicked += () => settings.AddToClassList("hidden");
-            friendsButton.clicked += () => Run(GoToFriends());
+            account = new AccountPanel(Root);
+            friends = new FriendsPanel(Root, OpenAccount, code => Run(GoToFriends(code)));
+            invite = new InviteCard(Root.Q("invite"), code => Run(Client.AcceptInvite(code, PlayerName())), code => Run(Client.DeclineInvite(code)));
+            waitingBadge = Root.Q<Label>("waiting-badge");
+            Root.Q<Button>("account-button").clicked += OpenFriends;
+            Root.Q<Button>("settings-button").clicked += OpenSettings;
+            Root.Q<Button>("close-button").clicked += ClosePanels;
+            friendsButton.clicked += () => Run(GoToFriends(Client.FriendsCode));
             newFriendsButton.clicked += () => Run(Client.FoundFriendsVillage(PlayerName()));
             joinButton.clicked += () => Run(Client.JoinVillage(codeField.value, PlayerName()));
         }
@@ -72,13 +70,18 @@ namespace MarketCrash.UI
         {
             serverField.SetValueWithoutNotify(Client.ServerUrl);
             Client.ConnectionChanged += ShowConnection;
+            Client.PlayerChanged += OnPlayerChanged;
             ShowConnection(Client.IsConnected);
         }
 
         protected override void Render(RoomSnapshot room)
         {
+            var ready = Client.IsReady;
+            foreach (var button in new[] { farmButton, friendsButton, newFriendsButton, joinButton }) button.SetEnabled(ready);
+            invite.Show(ready ? Client.Player : null);
+            UiElements.SetBadge(waitingBadge, Client.Player?.Waiting ?? 0);
             var hasFriends = Client.FriendsCode.Length > 0;
-            farmButton.text = !Client.IsConnected ? "Connecting..." : Client.HasFarm ? "Go to my farm" : "Start my farm";
+            farmButton.text = !ready ? "Connecting..." : Client.HasFarm ? "Go to my farm" : "Start my farm";
             friendsButton.text = hasFriends ? $"Friends' village {Client.FriendsCode}" : "Play with friends";
             newFriendsButton.EnableInClassList("hidden", !hasFriends);
         }
@@ -95,11 +98,44 @@ namespace MarketCrash.UI
             }
         }
 
-        private async Task GoToFriends()
+        private void OpenFriends()
+        {
+            ClosePanels();
+            if (Client.Player != null) friends.Open(Client);
+            else account.Open(Client);
+        }
+
+        private void OpenAccount()
+        {
+            ClosePanels();
+            account.Open(Client);
+        }
+
+        private void OpenSettings()
+        {
+            ClosePanels();
+            settings.RemoveFromClassList("hidden");
+        }
+
+        private void ClosePanels()
+        {
+            settings.AddToClassList("hidden");
+            account.Close();
+            friends.Close();
+        }
+
+        private void OnPlayerChanged(PlayerSnapshot _)
+        {
+            friends.Refresh();
+            Render(null);
+        }
+
+        /// <param name="code">Empty makes a new village.</param>
+        private async Task GoToFriends(string code)
         {
             try
             {
-                await (Client.FriendsCode.Length > 0 ? Client.OpenFriendsVillage(Client.FriendsCode) : Client.FoundFriendsVillage(PlayerName()));
+                await (code.Length > 0 ? Client.OpenFriendsVillage(code) : Client.FoundFriendsVillage(PlayerName()));
             }
             finally
             {
@@ -110,7 +146,9 @@ namespace MarketCrash.UI
         protected override void OnDestroy()
         {
             base.OnDestroy();
-            if (Client != null) Client.ConnectionChanged -= ShowConnection;
+            if (Client == null) return;
+            Client.ConnectionChanged -= ShowConnection;
+            Client.PlayerChanged -= OnPlayerChanged;
         }
 
         private void ShowConnection(bool connected)
@@ -118,10 +156,6 @@ namespace MarketCrash.UI
             connectionLabel.text = connected ? "Connected" : "Connecting...";
             connectionLabel.EnableInClassList("status--ready", connected);
             Render(null);
-            farmButton.SetEnabled(connected);
-            friendsButton.SetEnabled(connected);
-            newFriendsButton.SetEnabled(connected);
-            joinButton.SetEnabled(connected);
         }
 
         private void ShowSound(bool music, bool sounds)

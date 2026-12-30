@@ -71,7 +71,7 @@ namespace MarketCrash.UI
                 tile.Add(icons);
                 tile.Add(UiElements.Text(option.Name, "tile-title"));
                 tile.Add(UiElements.Text("", "tile-caption"));
-                tile.Add(UiElements.Text("", "tile-count", "hidden"));
+                tile.Add(UiElements.Text("", "badge", "hidden"));
                 tile.RegisterCallback<ClickEvent>(_ =>
                 {
                     Mark(id);
@@ -90,7 +90,7 @@ namespace MarketCrash.UI
             caption.text = option.Caption;
             caption.EnableInClassList("tile-caption--good", option.CaptionTone == Tone.Good);
             caption.EnableInClassList("tile-caption--bad", option.CaptionTone == Tone.Bad);
-            UiElements.SetBadge(tile.Q<Label>(className: "tile-count"), option.Count);
+            UiElements.SetBadge(tile.Q<Label>(className: "badge"), option.Count);
         }
 
         private void Mark(string id)

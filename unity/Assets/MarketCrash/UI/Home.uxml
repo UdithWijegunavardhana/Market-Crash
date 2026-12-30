@@ -4,6 +4,7 @@
         <ui:VisualElement class="row home-top" picking-mode="Ignore">
             <ui:Button name="account-button" class="button button--sky button--round">
                 <ui:VisualElement class="icon icon--friends" picking-mode="Ignore" />
+                <ui:Label name="waiting-badge" class="badge hidden" picking-mode="Ignore" />
             </ui:Button>
             <ui:Button name="settings-button" class="button button--sky button--round">
                 <ui:VisualElement class="icon icon--settings" picking-mode="Ignore" />
@@ -13,6 +14,14 @@
         <ui:Label text="CRASH" class="title title--sun" picking-mode="Ignore" />
         <ui:Label text="Plant smart. Outwit the market." class="subtitle" picking-mode="Ignore" />
         <ui:VisualElement class="fill" picking-mode="Ignore" />
+        <ui:VisualElement name="invite" class="sheet row invite-card hidden">
+            <ui:VisualElement class="row-text">
+                <ui:Label name="invite-title" class="row-title" />
+                <ui:Label name="invite-farmers" class="row-caption" />
+            </ui:VisualElement>
+            <ui:Button name="invite-join-button" text="Join" class="button button--small button--go row-button" />
+            <ui:Button name="invite-decline-button" text="No" class="button button--small button--stop row-button" />
+        </ui:VisualElement>
         <ui:VisualElement class="sheet">
             <ui:TextField name="name-field" label="Your name" max-length="20" class="field" />
             <ui:Button name="farm-button" class="button button--go button--big">
@@ -53,11 +62,29 @@
             </ui:VisualElement>
             <ui:Label name="account-note" class="muted hint" />
             <ui:TextField name="login-field" label="Login" max-length="20" class="field" />
-            <ui:TextField name="password-field" label="Password" max-length="72" password="true" class="field" />
+            <ui:TextField name="old-password-field" label="Password now" max-length="72" password="true" class="field" />
+            <ui:TextField name="password-field" max-length="72" password="true" class="field" />
+            <ui:Label name="account-error" class="error hidden" />
             <ui:VisualElement class="row">
-                <ui:Button name="sign-out-button" text="Sign out" class="button button--stop fill" />
+                <ui:Button name="account-other-button" class="button button--sky fill" />
                 <ui:Button name="account-save-button" class="button button--go fill" />
             </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="friends" class="sheet settings hidden">
+            <ui:VisualElement class="row">
+                <ui:Label text="Friends" class="section-heading fill" />
+                <ui:Button name="my-account-button" class="button button--small button--sky" />
+                <ui:Button name="friends-close-button" class="button button--stop button--round">
+                    <ui:VisualElement class="icon icon--close" picking-mode="Ignore" />
+                </ui:Button>
+            </ui:VisualElement>
+            <ui:VisualElement class="row">
+                <ui:TextField name="friend-field" max-length="20" placeholder-text="Friend's login" class="field code-field" />
+                <ui:Button name="add-friend-button" text="Add" class="button button--go join-button" />
+            </ui:VisualElement>
+            <ui:Label name="friends-error" class="error hidden" />
+            <ui:Label name="friends-note" text="Add friends by their login. When they say yes, you can invite them to your village." class="muted hint" />
+            <ui:ScrollView name="friends-list" horizontal-scroller-visibility="Hidden" class="people-list" />
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

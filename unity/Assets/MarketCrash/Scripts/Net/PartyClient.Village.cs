@@ -1,5 +1,7 @@
 // The long-term village half of PartyClient: the farm keys on this device, and the farm actions.
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using UnityEngine;
 
@@ -8,12 +10,14 @@ namespace MarketCrash.Net
     public partial class PartyClient
     {
         private const string PrefFarmKey = "party.farmKey:";
-        private const string PrefFriendsCode = "party.friendsCode:";
+        private const string PrefFriendsCodes = "party.friendsCode:";
+        private const string PrefLastVillage = "party.lastVillage:";
         private const string LostKeySuffix = ":lost";
+        private const char CodeSeparator = ',';
 
         private bool wantsVillage;
-        /// <summary>Where the key of the open farm is kept.</summary>
-        private string openKeyPref;
+        /// <summary>What opens the current farm again after a lost connection: its key, or its id for a signed-in player.</summary>
+        private object openWith;
 
         /// <summary>Fired on the main thread with every new snapshot, and with null when the village closes.</summary>
         public event Action<VillageSnapshot> VillageChanged;
@@ -21,11 +25,20 @@ namespace MarketCrash.Net
         /// <summary>The open village, or null.</summary>
         public VillageSnapshot Village { get; private set; }
 
-        /// <summary>Whether this device holds the key to your own farm on the current server.</summary>
-        public bool HasFarm => PlayerPrefs.HasKey(FarmKeyPref);
+        /// <summary>Whether you have your own farm on the current server.</summary>
+        public bool HasFarm => Player != null ? Player.OwnFarm != null : PlayerPrefs.HasKey(FarmKeyPref);
 
         /// <summary>Code of the friends' village you were in last. Empty while there is none.</summary>
-        public string FriendsCode => PlayerPrefs.GetString(PrefFriendsCode + serverUrl, "");
+        public string FriendsCode
+        {
+            get
+            {
+                if (Player == null) return DeviceCodes().FirstOrDefault() ?? "";
+                var last = PlayerPrefs.GetString(PrefLastVillage + serverUrl, "");
+                var farms = Player.FriendsFarms;
+                return farms.Any(farm => farm.Code == last) ? last : farms.FirstOrDefault()?.Code ?? "";
+            }
+        }
 
         private string FarmKeyPref => PrefFarmKey + serverUrl;
 
@@ -33,38 +46,46 @@ namespace MarketCrash.Net
         {
             if (HasFarm) throw new ActionException("You already have a farm on this server");
             var farm = await Settle(VillageEvents.Found, new { name = playerName });
-            KeepKey(FarmKeyPref, farm.Key);
-            Remember(new AccountInfo());
+            if (farm.Key != null) PlayerPrefs.SetString(FarmKeyPref, farm.Key);
+            PlayerPrefs.Save();
         }
 
-        public Task OpenVillage() => Open(FarmKeyPref);
+        public Task OpenVillage() => Player != null ? OpenFarm(Player.OwnFarm.FarmId) : OpenWithKey(FarmKeyPref);
 
         /// <summary>Makes a village to play with friends in. Your own farm stays as it is.</summary>
-        public async Task FoundFriendsVillage(string playerName) =>
-            KeepFriendsKey(await Settle(VillageEvents.Found, new { name = playerName, friends = true }));
+        public Task FoundFriendsVillage(string playerName) =>
+            SettleWithFriends(VillageEvents.Found, new { name = playerName, friends = true });
 
         /// <summary>Goes to your farm in a friend's village, or starts one there.</summary>
-        public async Task JoinVillage(string code, string playerName)
+        public Task JoinVillage(string code, string playerName)
         {
             code = code.Trim().ToUpperInvariant();
-            if (PlayerPrefs.HasKey(FriendsKeyPref(code))) await OpenFriendsVillage(code);
-            else KeepFriendsKey(await Settle(VillageEvents.Join, new { code, name = playerName }));
+            return Player == null && PlayerPrefs.HasKey(FriendsKeyPref(code))
+                ? OpenFriendsVillage(code)
+                : SettleWithFriends(VillageEvents.Join, new { code, name = playerName });
         }
 
         public async Task OpenFriendsVillage(string code)
         {
-            await Open(FriendsKeyPref(code));
+            var farm = Player?.Farms.Find(known => known.Code == code);
+            await (farm != null ? OpenFarm(farm.FarmId) : OpenWithKey(FriendsKeyPref(code)));
             RememberFriends(code);
         }
 
-        private async Task Open(string keyPref)
+        private async Task OpenFarm(string farmId)
         {
             wantsVillage = true;
-            openKeyPref = keyPref;
+            openWith = new { farmId };
+            await Call<object>(VillageEvents.Open, openWith);
+        }
+
+        private async Task OpenWithKey(string keyPref)
+        {
+            wantsVillage = true;
+            openWith = new { key = PlayerPrefs.GetString(keyPref) };
             try
             {
-                var account = await Call<AccountInfo>(VillageEvents.Open, new { key = PlayerPrefs.GetString(keyPref) });
-                if (keyPref == FarmKeyPref) Remember(account);
+                await Call<object>(VillageEvents.Open, openWith);
             }
             catch (ActionException e) when (e.Code == "not_found")
             {
@@ -77,6 +98,7 @@ namespace MarketCrash.Net
         public void CloseVillage()
         {
             wantsVillage = false;
+            openWith = null;
             if (IsConnected) _ = Call<object>(VillageEvents.Close, new { });
             Village = null;
             VillageChanged?.Invoke(null);
@@ -101,7 +123,9 @@ namespace MarketCrash.Net
             wantsVillage = true;
             try
             {
-                return await Call<FarmKey>(eventName, payload);
+                var farm = await Call<FarmKey>(eventName, payload);
+                openWith = farm.Key != null ? new { key = farm.Key } : (object)new { farmId = farm.FarmId };
+                return farm;
             }
             catch (ActionException)
             {
@@ -110,25 +134,39 @@ namespace MarketCrash.Net
             }
         }
 
-        private string FriendsKeyPref(string code) => $"{FarmKeyPref}:{code}";
-
-        private void KeepKey(string keyPref, string key)
+        private async Task SettleWithFriends(string eventName, object payload)
         {
-            openKeyPref = keyPref;
-            PlayerPrefs.SetString(keyPref, key);
-            PlayerPrefs.Save();
-        }
-
-        private void KeepFriendsKey(FarmKey farm)
-        {
-            KeepKey(FriendsKeyPref(farm.Code), farm.Key);
+            var farm = await Settle(eventName, payload);
+            if (farm.Key != null) PlayerPrefs.SetString(FriendsKeyPref(farm.Code), farm.Key);
             RememberFriends(farm.Code);
         }
 
+        private string FriendsKeyPref(string code) => $"{FarmKeyPref}:{code}";
+
+        /// <summary>Friends' villages that this device has a key to, the last one first.</summary>
+        private string[] DeviceCodes() =>
+            PlayerPrefs.GetString(PrefFriendsCodes + serverUrl, "").Split(new[] { CodeSeparator }, StringSplitOptions.RemoveEmptyEntries);
+
+        private void KeepDeviceCodes(IEnumerable<string> codes) =>
+            PlayerPrefs.SetString(PrefFriendsCodes + serverUrl, string.Join(CodeSeparator.ToString(), codes));
+
         private void RememberFriends(string code)
         {
-            PlayerPrefs.SetString(PrefFriendsCode + serverUrl, code);
+            if (Player != null) PlayerPrefs.SetString(PrefLastVillage + serverUrl, code);
+            else KeepDeviceCodes(new[] { code }.Concat(DeviceCodes().Where(other => other != code)));
             PlayerPrefs.Save();
+        }
+
+        /// <summary>Your own farm comes first, so it is the one an account takes.</summary>
+        private string[] DeviceKeys() =>
+            new[] { FarmKeyPref }.Concat(DeviceCodes().Select(FriendsKeyPref)).Where(PlayerPrefs.HasKey).Select(pref => PlayerPrefs.GetString(pref)).ToArray();
+
+        private void DropKeys(ICollection<string> keys)
+        {
+            if (keys.Contains(PlayerPrefs.GetString(FarmKeyPref))) PlayerPrefs.DeleteKey(FarmKeyPref);
+            var gone = DeviceCodes().Where(code => keys.Contains(PlayerPrefs.GetString(FriendsKeyPref(code)))).ToList();
+            foreach (var code in gone) PlayerPrefs.DeleteKey(FriendsKeyPref(code));
+            KeepDeviceCodes(DeviceCodes().Except(gone));
         }
 
         /// <summary>Keeps an unknown key under another name, in case the server lost its data only for now.</summary>
@@ -136,7 +174,7 @@ namespace MarketCrash.Net
         {
             PlayerPrefs.SetString(keyPref + LostKeySuffix, PlayerPrefs.GetString(keyPref));
             PlayerPrefs.DeleteKey(keyPref);
-            if (keyPref == FriendsKeyPref(FriendsCode)) PlayerPrefs.DeleteKey(PrefFriendsCode + serverUrl);
+            KeepDeviceCodes(DeviceCodes().Where(code => FriendsKeyPref(code) != keyPref));
             PlayerPrefs.Save();
         }
 
@@ -151,10 +189,10 @@ namespace MarketCrash.Net
 
         private async Task ReopenVillage()
         {
-            if (!wantsVillage || openKeyPref == null || !PlayerPrefs.HasKey(openKeyPref)) return;
+            if (!wantsVillage || openWith == null) return;
             try
             {
-                await Open(openKeyPref);
+                await Call<object>(VillageEvents.Open, openWith);
             }
             catch (ActionException e)
             {

@@ -32,6 +32,7 @@ namespace MarketCrash.UI
         private VisualElement ownTools;
         private WeatherChip weather;
         private StoreChip store;
+        private InvitePanel invites;
         private MarketChip marketChip;
         private MarketReport report;
         private MarketTab market;
@@ -75,6 +76,7 @@ namespace MarketCrash.UI
             ownTools = Root.Q("own-tools");
             weather = new WeatherChip(Root.Q("weather-chip"), Root.Q("forecast"), CloseChipPanels);
             store = new StoreChip(Root.Q("store-chip"), Root.Q("store-panel"), CloseChipPanels);
+            invites = new InvitePanel(Root.Q("invite-panel"));
             marketChip = new MarketChip(Root.Q("market-chip"), TellMarketDay);
             report = new MarketReport(Root.Q("market-report"), Refresh);
             coinFlight = new CoinFlight(Root, coinsPill);
@@ -88,9 +90,19 @@ namespace MarketCrash.UI
             Root.Q<Button>("previous-button").clicked += () => Visit(-1);
             Root.Q<Button>("next-button").clicked += () => Visit(1);
             inviteButton = Root.Q<Button>("copy-button");
-            inviteButton.clicked += CopyCode;
+            inviteButton.clicked += Invite;
             Root.Q<Button>("home-button").clicked += Leave;
         }
+
+        protected override void OnClientReady() => Client.PlayerChanged += OnPlayerChanged;
+
+        protected override void OnDestroy()
+        {
+            base.OnDestroy();
+            if (Client != null) Client.PlayerChanged -= OnPlayerChanged;
+        }
+
+        private void OnPlayerChanged(PlayerSnapshot _) => invites.Refresh();
 
         /// <summary>The part of the screen between the panels, or false while hidden.</summary>
         public bool TryGetFreeArea(out Vector2 area)
@@ -138,7 +150,7 @@ namespace MarketCrash.UI
                 Say(LevelNews(level));
                 SoundPlayer.Play(Sound.LevelUp);
             }
-            if (shownLevel == NoLevel && Village.MarketOnly && Village.Farms.Count == 1) Say($"This is a village for friends. They join with the code {Village.Code}.");
+            if (shownLevel == NoLevel && Village.MarketOnly && Village.Farms.Count == 1) Say($"This is a village for friends. Tap the blue button to invite them.");
             shownLevel = level;
             if (Village.Own.Coins > shownCoins && Visiting == 0)
             {
@@ -192,6 +204,7 @@ namespace MarketCrash.UI
         {
             weather.Panel.Close();
             store.Panel.Close();
+            invites.Close();
         }
 
         private void TellMarketDay()
@@ -250,8 +263,16 @@ namespace MarketCrash.UI
             Say(null);
         }
 
-        private void CopyCode()
+        /// <summary>Only villages for friends take invites. Your own one has nothing but its code.</summary>
+        private void Invite()
         {
+            if (Village.MarketOnly)
+            {
+                var wasOpen = invites.IsOpen;
+                CloseChipPanels();
+                if (!wasOpen) invites.Open(Client);
+                return;
+            }
             GUIUtility.systemCopyBuffer = Village.Code;
             Say($"Copied your village code {Village.Code}. Friends can join with it.");
         }
