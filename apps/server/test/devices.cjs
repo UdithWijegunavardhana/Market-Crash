@@ -22,7 +22,7 @@ async function start(prepare = () => {}) {
 
 async function listen() {
   app = await NestFactory.create(AppModule, { logger: false });
-  await app.listen(0);
+  await app.listen(0, '127.0.0.1');
 }
 
 async function restart() {

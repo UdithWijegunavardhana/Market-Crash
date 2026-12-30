@@ -3,6 +3,8 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { device, start, stop } = require('./devices.cjs');
 
+const QUIET_MS = 2000;
+
 test.beforeEach(async () => {
   process.env.VILLAGE_SPEED = '3000';
   await start();
@@ -18,7 +20,14 @@ async function neighbours() {
   bob.farm = await bob('village:join', { code: ann.farm.code, name: 'Bob' });
   await ann.until(() => ann.village?.farms.length === 2);
   await bob.until(() => bob.village);
+  await untilMarketIsFar(ann);
   return [ann, bob];
+}
+
+/** A market in the middle of a test would end deals and empty carts. */
+async function untilMarketIsFar(player) {
+  const { opensAt } = player.village.marketDay;
+  if (opensAt - Date.now() < QUIET_MS) await player.until(() => player.village.marketDay.opensAt > opensAt);
 }
 
 const plotsOf = ({ village }) => village.farms.find(({ id }) => id === village.you).plots;

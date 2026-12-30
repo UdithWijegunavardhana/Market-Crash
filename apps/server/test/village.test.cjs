@@ -17,7 +17,7 @@ test.afterEach(() => sockets.splice(0).forEach((socket) => socket.close()));
 
 async function startServer() {
   const app = await NestFactory.create(AppModule, { logger: false });
-  await app.listen(0);
+  await app.listen(0, '127.0.0.1');
   return { app, url: `http://127.0.0.1:${app.getHttpServer().address().port}` };
 }
 
