@@ -12,4 +12,6 @@ All model packs are CC0 (public domain). Credit is optional. Only the models the
 
 `Generated/` is made by `Editor/VillageBuilder.cs`.
 
-The UI font in `UI/Fonts/` is Lato by Łukasz Dziedzic, under the SIL Open Font License (see `OFL.txt` there).
+`UI/Icons/` is made by `Editor/IconBuilder.cs` out of these models.
+
+The UI fonts in `UI/Fonts/` are Lilita One by Juan Montoreano and Nunito by The Nunito Project Authors, both under the SIL Open Font License (see the `OFL-` files there). `Nunito-ExtraBold.ttf` is the 800 weight of the variable font.

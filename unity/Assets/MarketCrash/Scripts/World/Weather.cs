@@ -52,6 +52,8 @@ namespace MarketCrash.World
             lightning = lightningLight;
         }
 
+        public static bool IsWet(string kind) => kind == "rain" || kind == "storm";
+
         /// <param name="kind">As sent by the server. Null or unknown kinds are plain, dry weather.</param>
         /// <param name="place">Where the camera looks. Rain falls around it.</param>
         public void Show(string kind, Vector3 place)

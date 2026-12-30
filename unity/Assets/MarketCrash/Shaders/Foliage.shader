@@ -1,4 +1,4 @@
-// URP's Simple Lit lighting for plants that sway in the wind.
+// URP's Simple Lit lighting for plants that sway in the wind. Both sides of a leaf show.
 Shader "Market Crash/Foliage"
 {
     Properties
@@ -14,6 +14,7 @@ Shader "Market Crash/Foliage"
     SubShader
     {
         Tags { "RenderType" = "Opaque" "RenderPipeline" = "UniversalPipeline" "UniversalMaterialType" = "SimpleLit" }
+        Cull Off
 
         Pass
         {
@@ -23,7 +24,7 @@ Shader "Market Crash/Foliage"
             HLSLPROGRAM
             #pragma target 2.0
             #pragma vertex Vertex
-            #pragma fragment LitPassFragmentSimple
+            #pragma fragment Fragment
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX
             #pragma multi_compile_fragment _ _ADDITIONAL_LIGHTS
@@ -43,6 +44,14 @@ Shader "Market Crash/Foliage"
                 UNITY_SETUP_INSTANCE_ID(input);
                 input.positionOS.xyz = Sway(input.positionOS.xyz);
                 return LitPassVertexSimple(input);
+            }
+
+            half4 Fragment(Varyings input, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : SV_Target
+            {
+                input.normalWS = Facing(input.normalWS, IS_FRONT_VFACE(face, true, false));
+                half4 color;
+                LitPassFragmentSimple(input, color);
+                return color;
             }
             ENDHLSL
         }
@@ -104,7 +113,7 @@ Shader "Market Crash/Foliage"
             HLSLPROGRAM
             #pragma target 2.0
             #pragma vertex Vertex
-            #pragma fragment DepthNormalsFragment
+            #pragma fragment Fragment
             #pragma multi_compile_instancing
             #include "Packages/com.unity.render-pipelines.universal/Shaders/SimpleLitInput.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/SimpleLitDepthNormalsPass.hlsl"
@@ -115,6 +124,14 @@ Shader "Market Crash/Foliage"
                 UNITY_SETUP_INSTANCE_ID(input);
                 input.positionOS.xyz = Sway(input.positionOS.xyz);
                 return DepthNormalsVertex(input);
+            }
+
+            half4 Fragment(Varyings input, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : SV_Target
+            {
+                input.normalWS = Facing(input.normalWS, IS_FRONT_VFACE(face, true, false));
+                half4 normal;
+                DepthNormalsFragment(input, normal);
+                return normal;
             }
             ENDHLSL
         }

@@ -19,7 +19,7 @@ packages/
   engine/          Room engine: join codes, host, ready check, timed phases, secret moves,
                    voting, chat, bots, reconnects. Pure TypeScript, no network code.
   farming/         Market Crash rules (a game module for the engine). All balance numbers live here.
-  village/         Saved-farm rules: growth times, planting, harvest, land, weather, upgrades, animals. Pure TypeScript.
+  village/         Saved-farm rules: crops, soil, store, market, orders, levels, land, weather, upgrades, animals. Pure TypeScript.
   client/          TypeScript reference client. Used by the server's end-to-end test; handy for bots,
                    load tests or a future web client.
 unity/             Unity 6 (URP) game client. See unity/README.md.
@@ -32,7 +32,8 @@ Where things go:
 | Change | Where |
 | --- | --- |
 | Game rules, prices, events, bots | `packages/farming/src/rules.ts` |
-| Saved farms: growth times, starting coins | `packages/village/src/rules.ts` |
+| Saved farms: crops, prices, growth times, soil | `packages/village/src/crops.ts` |
+| Saved farms: market, orders, levels | `market.ts`, `orders.ts` and `level.ts` in `packages/village/src` |
 | Houses, tools, barns, animals and their prices | `packages/village/src/estate.ts` |
 | Village weather: how often each kind comes, how crops react | `packages/village/src/weather.ts` |
 | Rooms, phases, timers, reconnects | `packages/engine/src` |
@@ -76,17 +77,44 @@ See [unity/README.md](unity/README.md): Unity 6000.7.1f1 with URP, SocketIOUnity
 
 ## How saved farms work
 
-A new farm starts with 100 coins and 3 plots. Seeds cost coins, crops ripen after 5 minutes (beans) to 8 hours (pumpkin), and harvests pay a fixed price per crop. Ripe crops wait for you and never rot. More land costs more each time, up to 12 plots. Up to 8 farms share a village, and friends join with its 5-letter code.
+A new farm starts with 100 coins and 3 plots. You plant seeds, bring the harvest into your store as crates, and sell the crates at the market or to customers. Ripe crops wait for you and never rot. More land costs more each time, up to 12 plots. Up to 8 farms share a village, and friends join with its 5-letter code. What others grow stays secret: their plots are under covers.
 
-Everyone in a village has the same weather, which can change every hour: sun, clouds, rain, storms and heat. It speeds growth up or slows it down, differently for each crop. Rice loves rain and chili loves heat, so the 12-hour forecast helps you choose. Weather never destroys crops.
+| Crop | Level | Seed | Usual price per crate | First harvest | Harvests per planting |
+| --- | --- | --- | --- | --- | --- |
+| Beans | 1 | 8 | 5 | 5 min | 1 |
+| Carrot | 1 | 10 | 6 | 15 min | 1 |
+| Potato | 1 | 12 | 8 | 30 min | 1 |
+| Rice | 2 | 15 | 9 | 1 h | 1 |
+| Cabbage | 3 | 18 | 12 | 1.5 h | 1 |
+| Tomato | 4 | 40 | 10 | 2 h | 3, every hour |
+| Corn | 5 | 22 | 17 | 3 h | 1 |
+| Strawberry | 6 | 44 | 11 | 2.5 h | 4, every hour |
+| Chili | 7 | 48 | 15 | 4 h | 3, every 2 h |
+| Eggplant | 8 | 54 | 18 | 5 h | 3, every 2.5 h |
+| Watermelon | 9 | 34 | 31 | 6 h | 1 |
+| Pumpkin | 10 | 36 | 40 | 8 h | 1 |
+
+- **Levels.** Harvests and orders give experience, and higher levels open new crops.
+- **Soil.** A plot gives 4 crates. The same crop twice in a row gives 3. Any other crop after beans gives 5.
+- **Store.** It holds 40 crates, and 40 more per barn level.
+- **Market.** Every crate sold lowers the price of the next one for the whole village, down to 40%. Half of what is unsold is eaten every 2 hours. Demand also drifts between 80% and 135% over the day.
+- **Orders.** Three customers ask for certain crates and pay 40% more than the usual price. After you fill or decline an order, the next customer comes 20 minutes later.
+
+Everyone in a village has the same weather, which can change every hour: sun, clouds, rain, storms and heat. It speeds growth up or slows it down, differently for each crop, so the 12-hour forecast helps you choose. Weather never destroys crops.
 
 | Growing speed | Sunny | Cloudy | Rain | Storm | Heat |
 | --- | --- | --- | --- | --- | --- |
 | Beans, pumpkin | 1 | 1 | 1.25 | 1.25 | 0.75 |
 | Carrot | 1 | 1 | 1.5 | 1 | 0.75 |
+| Potato | 1 | 1.25 | 1.25 | 0.75 | 0.75 |
 | Rice | 1 | 1 | 2 | 2 | 0.5 |
+| Cabbage | 1 | 1.25 | 1.25 | 1 | 0.5 |
 | Tomato | 1.25 | 1 | 1 | 0.75 | 1 |
+| Corn | 1.25 | 1 | 1.25 | 0.5 | 1 |
+| Strawberry | 1.25 | 1 | 1 | 0.5 | 0.75 |
 | Chili | 1 | 1 | 0.75 | 0.75 | 2 |
+| Eggplant | 1.25 | 1 | 1 | 0.75 | 1.5 |
+| Watermelon | 1.25 | 0.75 | 1 | 0.75 | 1.5 |
 
 Coins also buy things that everyone in the village can see:
 
@@ -94,7 +122,7 @@ Coins also buy things that everyone in the village can see:
 | --- | --- | --- |
 | House | Cottage (free), family house 300, inn 1000, castle 4000 | Crops sell for 5% more per level |
 | Tools | Wheelbarrow 150, well 500, windmill 1500 | Crops grow 10% faster per level |
-| Barn | Shed 250, barn 800, great barn 2000 | Room for 2 more animals per level |
+| Barn | Shed 250, barn 800, great barn 2000 | Room for 2 more animals and 40 more crates per level |
 
 | Animal | Price | Gives |
 | --- | --- | --- |
@@ -102,7 +130,7 @@ Coins also buy things that everyone in the village can see:
 | Sheep | 200 | Wool for 36 every 4 hours |
 | Cow | 450 | Milk for 90 every 8 hours |
 
-An animal starts its next product when you collect the last one. The shop buys animals back for half their price. Every purchase leaves at least 8 coins for a seed, so nobody gets stuck.
+An animal starts its next product when you collect the last one. The shop buys animals back for half their price. Every purchase in the shop leaves at least 8 coins for a seed, and beans never cost more than you have, so nobody gets stuck.
 
 There are no accounts yet. A farm belongs to the device that made it, through a secret key stored there. Deleting the app's data loses access to the farm.
 

@@ -1,5 +1,6 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
     <ui:Style src="Common.uss" />
+    <ui:Style src="Icons.uss" />
     <ui:Template name="Home" src="Home.uxml" />
     <ui:Template name="Lobby" src="Lobby.uxml" />
     <ui:Template name="Game" src="Game.uxml" />

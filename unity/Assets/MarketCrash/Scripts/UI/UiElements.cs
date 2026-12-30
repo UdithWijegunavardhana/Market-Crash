@@ -1,4 +1,3 @@
-using MarketCrash.Games.Farming;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -13,14 +12,33 @@ namespace MarketCrash.UI
 
         public static VisualElement Box(params string[] classes) => WithClasses(new VisualElement(), classes);
 
-        /// <summary>Colored disc with the crop's initial. Colors are the crop-- classes in Common.uss.</summary>
-        public static Label CropToken(CropDef crop) => CropToken(crop.Id, crop.Name);
+        /// <summary>Picture of a crop, shop item, kind of weather or symbol. The ids are the icon-- classes in Icons.uss.</summary>
+        public static VisualElement Icon(string id)
+        {
+            var icon = Box("icon", IconClass(id));
+            icon.pickingMode = PickingMode.Ignore;
+            return icon;
+        }
 
-        public static Label CropToken(string cropId, string cropName) =>
-            Token(cropName, $"crop--{cropId}");
+        /// <summary>Changes the picture of an icon element.</summary>
+        public static void SetIcon(VisualElement icon, string id)
+        {
+            if (icon.ClassListContains(IconClass(id))) return;
+            icon.ClearClassList();
+            icon.AddToClassList("icon");
+            icon.AddToClassList(IconClass(id));
+        }
 
-        /// <summary>Disc with an initial. The class gives it a color.</summary>
-        public static Label Token(string name, string colorClass) => Text(UiText.Initial(name), "avatar", colorClass);
+        /// <summary>A number in the corner of something. Zero hides it.</summary>
+        public static void SetBadge(Label badge, int count)
+        {
+            badge.text = count.ToString();
+            badge.EnableInClassList("hidden", count == 0);
+        }
+
+        /// <summary>Disc with a player's initial, in the color of that farmer's hat ribbon.</summary>
+        /// <param name="seat">Place in the room, which also decides the ribbon.</param>
+        public static Label Avatar(string playerName, int seat) => Text(UiText.Initial(playerName), "avatar", $"avatar--{seat}");
 
         /// <summary>
         /// The space between two panels: top and bottom edge, as fractions of the screen from the top.
@@ -40,6 +58,8 @@ namespace MarketCrash.UI
             box.Add(Text(caption, "row-caption"));
             return box;
         }
+
+        private static string IconClass(string id) => $"icon--{id}";
 
         private static T WithClasses<T>(T element, string[] classes) where T : VisualElement
         {

@@ -19,10 +19,11 @@ unity/
         UI/
           RoomScreen.cs        Base class: shows, hides and redraws a screen from RoomSnapshot
           HomeScreen.cs, LobbyScreen.cs, GameScreen.cs, ResultsScreen.cs
-          VillageScreen.cs     The saved farm: plant, harvest, shop, visit neighbours
+          VillageScreen.cs     The saved farm: status, tabs and visits to neighbours
+          VillageTab.cs        Base class of its tabs: SeedTab, MarketTab, OrdersTab and ShopTab
           WeatherChip.cs       Weather now and next, with a forecast that opens on tap
           PickTiles.cs         Row of tiles to pick from: seeds, and things in the shop
-          ShopPanel.cs         Buy land, upgrades and animals on the saved farm
+          DragScroll.cs, CoinFlight.cs   Drag tile rows with the mouse, coins that fly to your purse
           UiWarmUp.cs          Works around a Unity startup race that scrambled the UI
           TalkPanel.cs, PlantPanel.cs, HarvestPanel.cs   One per stage, inside GameScreen
         World/
@@ -31,14 +32,18 @@ unity/
           EstateView.cs, FarmAnimal.cs   House, barn, tools and animals of a farm
           Weather.cs           Light, wind, rain and lightning for each kind of weather
           NightLights.cs       Lanterns and fireflies after dark
+          WildLife.cs          Butterflies, and puffs of soil and leaves when you work
+          PlantGrowth.cs       Grows one plant through its stages, from seedling to ripe
+          FrameRate.cs         Caps the game at 60 FPS to save battery
           Village.cs, Farm.cs, PlotView.cs, Farmer.cs, CropCatalog.cs
           WorldTaps.cs         Tap a plot to plant the picked seed, tap a farmer to say hello
           CameraGestures.cs    Drag to rotate, pinch or scroll to zoom, twist to turn
           CameraRig.cs, Daylight.cs, NameTags.cs, Mover.cs
-      UI/                    UI Toolkit layouts (.uxml), styles (.uss) and PanelSettings
+      UI/                    UI Toolkit layouts (.uxml), styles (.uss), Icons/, Fonts/ and PanelSettings
       Editor/
         ProjectSetup.cs      "Market Crash" menu: scene setup, Mac and Android builds
-        VillageBuilder.cs    Builds the World object (SceneryBuilder, NightBuilder, WeatherBuilder, EstateBuilder, PrefabFactory, MeshFactory and ArtImport help it)
+        VillageBuilder.cs    Builds the World object (SceneryBuilder, PlantBuilder, LifeBuilder, NightBuilder, WeatherBuilder, EstateBuilder, PrefabFactory, MeshFactory and ArtImport help it)
+        IconBuilder.cs       Takes the pictures in UI/Icons/ from the game's own models
       Shaders/               Foliage: leaves and grass that sway in the wind
       Art/                   Model packs (see Art/CREDITS.md) and Generated/ meshes and materials
       Prefabs/               Crops and farmers, made by PrefabFactory
@@ -69,7 +74,7 @@ To start a fresh URP project instead, create one from the **Universal 3D** templ
 2. In Unity, open `Assets/Lobby.unity`. It is already wired. If something is missing, run **Market Crash > Set Up Project**.
 3. Press Play. Choose **Start my farm** for a saved farm, or **Quick match**, then add a bot or two and press **Start game**.
 
-The server address can be changed on the home screen and is remembered:
+The server address can be changed in the settings on the home screen (the gear) and is remembered:
 
 - Editor on the same computer: `http://localhost:3000` (the default)
 - Android emulator: `http://10.0.2.2:3000` (the default on Android)
@@ -79,9 +84,13 @@ The server address can be changed on the home screen and is remembered:
 
 ## The 3D village
 
-**Market Crash > Rebuild Village** makes the whole `World` object, the prefabs and `Art/Generated/` again from code. It replaces them, so make lasting changes in `VillageBuilder.cs`, `SceneryBuilder.cs` and `PrefabFactory.cs`, not by hand in the scene. Set Up Project leaves an existing village alone.
+**Market Crash > Rebuild Village** makes the whole `World` object, the prefabs and `Art/Generated/` again from code. It replaces them, so make lasting changes in `VillageBuilder.cs`, `SceneryBuilder.cs`, `PlantBuilder.cs` and `PrefabFactory.cs`, not by hand in the scene. Set Up Project leaves an existing village alone.
 
 On a saved farm, morning, noon, evening and night follow the player's own clock. To look at another time of day, set **Fixed Hour** (0 to 23, or -1 for the clock) on the `VillageDirector` component of `World/Director`.
+
+## The UI look
+
+Colors, buttons, panels and pills are in `UI/Common.uss`; use its `--color-` tokens instead of new colors. Icons are pictures of 3D models: `UiElements.Icon("carrot")` in code, or the classes `icon icon--carrot` in a layout. To add one, add a subject in `IconBuilder.cs`, run **Market Crash > Rebuild Icons**, and add its class to `UI/Icons.uss`.
 
 ## Build for Mac
 

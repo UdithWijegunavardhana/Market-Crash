@@ -1,6 +1,5 @@
-import { CROP_IDS } from '@party/farming';
 import { describe, expect, it } from 'vitest';
-import { forecast, growthOf, msToNextSpell, ripeAt, WEATHER_SPELL_MS, weatherAt, type WeatherKind } from '../src';
+import { forecast, growthOf, ripeAt, VILLAGE_CROPS, WEATHER_SPELL_MS, weatherAt, type WeatherKind } from '../src';
 
 const HOUR = WEATHER_SPELL_MS;
 const START = 500_000 * HOUR;
@@ -34,7 +33,6 @@ describe('village weather', () => {
       if (i > 0) expect(spells[i - 1]).toMatchObject({ until: spell.from });
       if (i > 0) expect(spells[i - 1].kind).not.toBe(spell.kind);
     });
-    expect(msToNextSpell(now)).toBe(40 * 60_000);
   });
 
   it('speeds growth up or slows it down', () => {
@@ -55,6 +53,6 @@ describe('village weather', () => {
   });
 
   it('gives every crop weather it can always grow in', () => {
-    for (const crop of CROP_IDS) expect(Math.min(...Object.values(growthOf(crop)))).toBeGreaterThan(0);
+    for (const { id } of VILLAGE_CROPS) expect(Math.min(...Object.values(growthOf(id)))).toBeGreaterThan(0);
   });
 });

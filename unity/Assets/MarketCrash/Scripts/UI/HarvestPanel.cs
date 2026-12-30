@@ -66,7 +66,7 @@ namespace MarketCrash.UI
             var price = report.Prices[crop.Id];
             var change = ChangeOf(crop, price);
             var tile = UiElements.Box("tile");
-            tile.Add(UiElements.CropToken(crop));
+            tile.Add(UiElements.Icon(crop.Id));
             tile.Add(UiElements.Text(price.ToString(), "tile-number"));
             tile.Add(UiElements.Text($"{UiText.Signed(change)}%", "tile-change", ToneOf(change)));
             return tile;
@@ -84,7 +84,7 @@ namespace MarketCrash.UI
             if (mine != null && mine.Plant.TryGetValue(crop.Id, out var own) && own > 0) planted += $", {own} yours";
 
             var row = UiElements.Box("list-row");
-            row.Add(UiElements.CropToken(crop));
+            row.Add(UiElements.Icon(crop.Id));
             row.Add(UiElements.TitleAndCaption(crop.Name, planted));
             row.Add(UiElements.Text($"{UiText.Signed(change)}%", "status", ToneOf(change)));
             row.Add(UiElements.Text(price.ToString(), "row-number"));

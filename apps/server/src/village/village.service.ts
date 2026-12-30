@@ -5,11 +5,14 @@ import {
   buyAnimal,
   buyLand,
   collect,
+  declineOrder,
+  deliver,
   type FarmKey,
   harvest,
-  msToNextSpell,
+  msToNextSlot,
   newVillage,
   plant,
+  sell,
   sellAnimal,
   snapshotFor,
   upgrade,
@@ -23,8 +26,8 @@ import { type FarmOwner, VillageStore } from './village.store';
 // No I, O, 0 or 1 so codes are easy to read out loud. One letter longer than room codes, so clients can tell them apart.
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 const CODE_LENGTH = 5;
-/** Timers may fire a moment early, so the new spell has surely begun. */
-const WEATHER_MARGIN_MS = 50;
+/** Timers may fire a moment early, so the new prices and weather are surely in force. */
+const NEWS_MARGIN_MS = 50;
 
 const hash = (key: string) => createHash('sha256').update(key).digest('hex');
 
@@ -34,17 +37,17 @@ export class VillageService implements OnModuleInit, OnModuleDestroy {
   /** Time in the village runs this many times faster. For testing. */
   private readonly speed = Math.max(1, Number(process.env.VILLAGE_SPEED) || 1);
   private readonly viewers = new Map<string, Set<Socket>>();
-  private weatherTimer?: NodeJS.Timeout;
+  private newsTimer?: NodeJS.Timeout;
 
   constructor(private readonly store: VillageStore) {}
 
   onModuleInit() {
-    this.awaitWeather();
+    this.awaitNews();
   }
 
   /** The store closes too, so players dropped by the shutdown must not trigger another broadcast. */
   onModuleDestroy() {
-    clearTimeout(this.weatherTimer);
+    clearTimeout(this.newsTimer);
     this.viewers.clear();
   }
 
@@ -79,7 +82,7 @@ export class VillageService implements OnModuleInit, OnModuleDestroy {
   }
 
   harvest(socket: Socket, plots: unknown) {
-    this.change(socket, (village, farmId, now) => harvest(village, farmId, plots, now));
+    this.change(socket, (village, farmId, now) => harvest(village, farmId, plots, now, this.speed));
   }
 
   buyLand(socket: Socket) {
@@ -102,12 +105,24 @@ export class VillageService implements OnModuleInit, OnModuleDestroy {
     this.change(socket, (village, farmId, now) => collect(village, farmId, now, this.speed));
   }
 
-  /** Sends everyone a fresh forecast whenever the weather may change. */
-  private awaitWeather() {
-    this.weatherTimer = setTimeout(() => {
+  sell(socket: Socket, crop: unknown, crates: unknown) {
+    this.change(socket, (village, farmId, now) => sell(village, farmId, crop, crates, now, this.speed));
+  }
+
+  deliver(socket: Socket, order: unknown) {
+    this.change(socket, (village, farmId, now) => deliver(village, farmId, order, now, this.speed));
+  }
+
+  decline(socket: Socket, order: unknown) {
+    this.change(socket, (village, farmId, now) => declineOrder(village, farmId, order, now, this.speed));
+  }
+
+  /** Sends everyone fresh prices and the forecast whenever they may change. The weather only turns when prices may move too. */
+  private awaitNews() {
+    this.newsTimer = setTimeout(() => {
       for (const villageId of this.viewers.keys()) this.broadcast(villageId);
-      this.awaitWeather();
-    }, msToNextSpell(Date.now(), this.speed) + WEATHER_MARGIN_MS);
+      this.awaitNews();
+    }, msToNextSlot(Date.now(), this.speed) + NEWS_MARGIN_MS);
   }
 
   private settle(socket: Socket, village: Village, name: unknown): FarmKey {

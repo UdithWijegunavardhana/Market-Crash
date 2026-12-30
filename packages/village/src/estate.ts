@@ -31,11 +31,12 @@ export interface AnimalDef {
 const HOUSE_BONUS_PERCENT = 5;
 const TOOLS_BONUS_PERCENT = 10;
 const BARN_ROOM = 2;
+const STORE_ROOM = 40;
 const REFUND_SHARE = 0.5;
 
 const housePerk = (level: number) => `Crops sell for ${(level - 1) * HOUSE_BONUS_PERCENT}% more`;
 const toolsPerk = (level: number) => `Crops grow ${level * TOOLS_BONUS_PERCENT}% faster`;
-const barnPerk = (level: number) => `Room for ${level * BARN_ROOM} animals`;
+const barnPerk = (level: number) => `Room for ${level * BARN_ROOM} animals and ${(level + 1) * STORE_ROOM} crates`;
 
 export const UPGRADES: Record<UpgradeId, UpgradeDef> = {
   house: {
@@ -76,12 +77,15 @@ export const newEstate = (): Estate => ({ house: 1, tools: 0, barn: 0, animals: 
 /** Farms saved before there were estates have none yet. */
 export const estateOf = (farm: { estate?: Estate }): Estate => farm.estate ?? newEstate();
 
-export const salePrice = (estate: Estate, basePrice: number) =>
-  Math.round((basePrice * (100 + (estate.house - 1) * HOUSE_BONUS_PERCENT)) / 100);
+/** Not rounded yet, as the market still has its say. */
+export const salePrice = (estate: Estate, basePrice: number) => (basePrice * (100 + (estate.house - 1) * HOUSE_BONUS_PERCENT)) / 100;
 
 /** Being 10% faster means 10% more growth in the same time. */
 export const growTime = (estate: Estate, growMs: number) => (growMs * 100) / (100 + estate.tools * TOOLS_BONUS_PERCENT);
 
 export const barnRoom = (estate: Estate) => estate.barn * BARN_ROOM;
+
+/** Crates a farm can keep. There is a little room without a barn too. */
+export const storeRoom = (estate: Estate) => (estate.barn + 1) * STORE_ROOM;
 
 export const refundOf = (kind: AnimalKind) => ANIMALS[kind].price * REFUND_SHARE;

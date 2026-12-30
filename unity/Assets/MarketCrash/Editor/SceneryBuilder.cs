@@ -8,19 +8,23 @@ namespace MarketCrash.EditorTools
     /// <summary>Builds everything around the farms that never moves: ground, paths, market, pond, woods and wild plants.</summary>
     public static class SceneryBuilder
     {
-        private const float WoodsStart = 25f;
-        private const float WoodsEnd = 78f;
+        private const float WoodsStart = 46f;
+        private const float WoodsEnd = 100f;
         private const float RoadHeight = 0.03f;
         private const float EdgeHeight = 0.02f;
         private const float PatchHeight = 0.011f;
         private const float PatchWobble = 0.3f;
-        private const float RoadLength = 7f;
-        private const float RoadMiddle = 9.3f;
-        private const float PondSlot = 4.5f;
-        private const float PondDistance = 21.5f;
+        private const float RoadLength = 19f;
+        private const float RoadMiddle = 15.8f;
+        private const float PondSlot = 4.32f;
+        private const float PondDistance = 32.5f;
         private const float PondRadius = 2.5f;
-        private const int WildPlants = 900;
+        private const int WildPlants = 2600;
         private const float ClumpSize = 0.23f;
+        private const float RoadBend = 0.9f;
+        private const float LandmarkDistance = 16.5f;
+        private const float BeltStart = 21f;
+        private const float BeltEnd = 48f;
 
         private static readonly string[] Grasses = { "grass", "grass_large", "grass_leafs", "grass", "grass_large", "plant_bushSmall" };
         private static readonly string[] Flowers = { "flower_yellowA", "flower_redA", "flower_purpleA" };
@@ -36,6 +40,7 @@ namespace MarketCrash.EditorTools
             BuildMarket(parent);
             BuildPond(parent);
             BuildWoods(parent);
+            BuildBelts(parent);
             BuildWildPlants(parent);
             foreach (var part in parent.GetComponentsInChildren<Transform>())
                 GameObjectUtility.SetStaticEditorFlags(part.gameObject, StaticEditorFlags.BatchingStatic);
@@ -44,7 +49,7 @@ namespace MarketCrash.EditorTools
         private static void BuildGround(Transform parent)
         {
             var grass = MeshFactory.Mottled("Grass", Rgb(92, 134, 58), Rgb(138, 168, 84), 1.7f);
-            var ground = PrefabFactory.Shape(parent, "Ground", MeshFactory.Ground(190f, 110, WoodsStart, 26f),
+            var ground = PrefabFactory.Shape(parent, "Ground", MeshFactory.Ground(250f, 130, WoodsStart, 28f),
                 MeshFactory.Paint("Grass", Color.white, 0.02f, grass), Vector3.zero, Vector3.one, Quaternion.identity);
             ground.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
 
@@ -54,7 +59,7 @@ namespace MarketCrash.EditorTools
                 MeshFactory.Paint("GrassDry", Color.white, 0.02f, MeshFactory.Mottled("GrassDry", Rgb(106, 141, 61), Rgb(148, 171, 87), 1.7f)),
             };
             var taken = new List<(Vector3 place, float reach)>();
-            for (var i = 0; i < 140; i++)
+            for (var i = 0; i < 420; i++)
             {
                 var place = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f) * new Vector3(0f, PatchHeight, Random.Range(7f, WoodsStart - 3f));
                 var size = new Vector3(Random.Range(0.8f, 2.6f), 1f, Random.Range(0.8f, 2.6f));
@@ -75,10 +80,10 @@ namespace MarketCrash.EditorTools
             {
                 var turn = VillageBuilder.Around(i).eulerAngles.y;
                 var middle = VillageBuilder.Around(i) * new Vector3(0f, 0f, RoadMiddle);
-                Flat(parent, "Road Edge", MeshFactory.Ribbon($"RoadEdge{i % 3}", RoadLength + 0.3f, 2.35f, 0.3f, 16, 20 + i % 3), edge, middle + Vector3.up * EdgeHeight, Vector3.one, turn);
-                Flat(parent, "Road", MeshFactory.Ribbon($"Road{i % 3}", RoadLength, 1.55f, 0.28f, 16, 30 + i % 3), dirt, middle + Vector3.up * (RoadHeight - 0.004f), Vector3.one, turn);
+                Flat(parent, "Road Edge", MeshFactory.Ribbon($"RoadEdge{i % 3}", RoadLength + 0.3f, 2.35f, 0.3f, 34, 20 + i % 3, RoadBend), edge, middle + Vector3.up * EdgeHeight, Vector3.one, turn);
+                Flat(parent, "Road", MeshFactory.Ribbon($"Road{i % 3}", RoadLength, 1.55f, 0.28f, 34, 30 + i % 3, RoadBend), dirt, middle + Vector3.up * (RoadHeight - 0.004f), Vector3.one, turn);
                 var farm = VillageBuilder.Around(i) * new Vector3(0f, 0f, VillageBuilder.FarmDistance);
-                Flat(parent, "Yard", MeshFactory.Blob("Yard", 1f, 0.16f, 40, 40), edge, farm + Vector3.up * EdgeHeight, new Vector3(4.1f, 1f, 3.7f), turn);
+                Flat(parent, "Yard", MeshFactory.Blob("Yard", 1f, 0.16f, 40, 40), edge, farm + Vector3.up * EdgeHeight, new Vector3(5.1f, 1f, 6.1f), turn);
             }
         }
 
@@ -116,6 +121,7 @@ namespace MarketCrash.EditorTools
             var mud = MeshFactory.Paint("Mud", Rgb(150, 118, 80), 0.1f);
             Flat(parent, "Pond Shore", MeshFactory.Blob("PondShore", PondRadius + 0.4f, 0.14f, 36, 51), mud, middle + Vector3.up * RoadHeight, Vector3.one, 0f);
             Flat(parent, "Pond", MeshFactory.Blob("Pond", PondRadius, 0.14f, 36, 51), MeshFactory.Paint("Pond", Rgb(70, 134, 158), 0.93f), middle + Vector3.up * (RoadHeight + 0.015f), Vector3.one, 0f);
+            LifeBuilder.Ripples(parent, middle + Vector3.up * (RoadHeight + 0.03f), PondRadius * 1.1f);
             for (var i = 0; i < 6; i++)
             {
                 var place = Quaternion.Euler(0f, i * 63f, 0f) * new Vector3(0f, 0f, Random.Range(0.5f, 1.6f));
@@ -135,7 +141,7 @@ namespace MarketCrash.EditorTools
             for (var i = 0; i < landmarks.Length; i++)
             {
                 var slot = i + (i < 3 ? 1.5f : 2.5f);
-                PrefabFactory.Part(parent, "Village/building_" + landmarks[i], VillageBuilder.Around(slot) * new Vector3(0f, 0f, 23.5f), 4f, slot * 45f + 180f);
+                PrefabFactory.Part(parent, "Village/building_" + landmarks[i], VillageBuilder.Around(slot) * new Vector3(0f, 0f, LandmarkDistance), 4f, slot * 45f + 180f);
             }
 
             var trees = new[] { "tree_default", "tree_oak", "tree_detailed", "tree_fat", "tree_pineRoundA", "tree_pineRoundC", "tree_small" };
@@ -144,6 +150,21 @@ namespace MarketCrash.EditorTools
                 var angle = Random.Range(0f, 360f);
                 var distance = Mathf.Lerp(WoodsStart + 1f, WoodsEnd, Mathf.Sqrt(Random.value));
                 PlaceOnGround(parent, "Nature/" + Any(trees), angle, distance, Random.Range(2.6f, 4.6f));
+            }
+        }
+
+        /// <summary>Rows of trees and bushes between the farms, so nobody can see what the neighbours grow.</summary>
+        private static void BuildBelts(Transform parent)
+        {
+            var trees = new[] { "tree_default", "tree_oak", "tree_detailed", "tree_fat", "tree_pineRoundA", "tree_small" };
+            var bushes = new[] { "plant_bushLarge", "plant_bushDetailed", "plant_bushSmall" };
+            for (var i = 0; i < VillageBuilder.FarmCount; i++)
+            for (var distance = BeltStart; distance < BeltEnd; distance += Random.Range(1.5f, 2.3f))
+            {
+                var angle = (i + 0.5f) * 360f / VillageBuilder.FarmCount;
+                float Aside(float reach) => Random.Range(-reach, reach) / distance * Mathf.Rad2Deg;
+                PlaceOnGround(parent, "Nature/" + Any(trees), angle + Aside(1.3f), distance, Random.Range(2.4f, 3.9f));
+                PlaceOnGround(parent, "Nature/" + Any(bushes), angle + Aside(2.4f), distance + 0.7f, Random.Range(2.2f, 4.2f));
             }
         }
 
@@ -167,9 +188,9 @@ namespace MarketCrash.EditorTools
             var slot = Mathf.Round(angle * VillageBuilder.FarmCount / 360f);
             var onFarm = Quaternion.Inverse(VillageBuilder.Around(slot)) * place;
             var across = Mathf.Abs(onFarm.x);
-            if (across < 1.4f && distance < VillageBuilder.FarmDistance) return false;
-            if (across < 4.4f && distance > VillageBuilder.FarmDistance - 3.2f && distance < VillageBuilder.FarmDistance + 7.5f) return false;
-            if (across < 6.6f && distance > VillageBuilder.FarmDistance + 1f && distance < VillageBuilder.FarmDistance + 6f) return false;
+            if (across < 1.5f + RoadBend && distance < VillageBuilder.FarmDistance) return false;
+            if (across < 5.4f && distance > VillageBuilder.FarmDistance - 6f && distance < VillageBuilder.FarmDistance + 11f) return false;
+            if (across < 6.8f && distance > VillageBuilder.FarmDistance + 4.5f && distance < VillageBuilder.FarmDistance + 9.5f) return false;
             return Vector3.Distance(place, VillageBuilder.Around(PondSlot) * new Vector3(0f, 0f, PondDistance)) > PondRadius + 0.6f;
         }
 

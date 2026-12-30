@@ -15,7 +15,7 @@ namespace MarketCrash.World
     /// </summary>
     public class WorldDirector : MonoBehaviour
     {
-        private const float YoungGrowth = 0.65f;
+        private const float YoungGrowth = 0.45f;
         private const float RipeGrowth = 1f;
         private const float OwnFarmSeconds = 4f;
         private const float MaxTourSeconds = 2.4f;
@@ -40,7 +40,7 @@ namespace MarketCrash.World
         private float harvestStarted;
         private int harvestSeq = -1;
 
-        private IEnumerable<string> CropIds => catalog.Entries.Select(entry => entry.cropId);
+        private IEnumerable<string> CropIds => catalog.Entries.Select(entry => entry.cropId).Where(id => id != Planting.Covered);
 
         public void Configure(Village worldVillage, CameraRig cameraRig, Daylight light, NameTags nameTags, GameScreen game,
             CropCatalog crops, CameraRig.Shot home, CameraRig.Shot square, CameraRig.Shot winner, CameraRig.Shot farm)

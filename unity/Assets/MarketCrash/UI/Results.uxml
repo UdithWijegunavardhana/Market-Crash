@@ -1,14 +1,14 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
     <ui:VisualElement class="screen" picking-mode="Ignore">
-        <ui:Label name="winner-label" class="title title--world" picking-mode="Ignore" />
-        <ui:Label name="summary-label" class="subtitle subtitle--world" picking-mode="Ignore" />
+        <ui:Label name="winner-label" class="title title--result" picking-mode="Ignore" />
+        <ui:Label name="summary-label" class="subtitle" picking-mode="Ignore" />
         <ui:VisualElement class="fill" picking-mode="Ignore" />
         <ui:VisualElement class="sheet">
             <ui:ScrollView name="ranking-list" class="ranking-list" />
             <ui:Label name="hint-label" text="Waiting for the host to start a rematch" class="muted hint hidden" />
             <ui:Label name="error-label" class="error hidden" />
-            <ui:Button name="rematch-button" text="Rematch" class="button button--primary hidden" />
-            <ui:Button name="leave-button" text="Leave room" class="button" />
+            <ui:Button name="rematch-button" text="Rematch" class="button button--go hidden" />
+            <ui:Button name="leave-button" text="Leave room" class="button button--stop" />
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

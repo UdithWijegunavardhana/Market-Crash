@@ -10,6 +10,7 @@ namespace MarketCrash.EditorTools
     public static class EstateBuilder
     {
         private const int PensPerSide = 3;
+        private const int HousesWithChimney = 3;
 
         private static readonly Vector2[] BarnOutline =
         {
@@ -22,11 +23,12 @@ namespace MarketCrash.EditorTools
         private const float BarnDepth = 2.2f;
         private const float RoofThickness = 0.1f;
 
+        /// <param name="depth">How much further back the buildings stand, behind the field.</param>
         /// <param name="roof">Color name of the house models.</param>
         /// <param name="treeTurn">So the oaks do not all look the same.</param>
-        public static EstateView Build(Transform farm, string roof, float treeTurn, EstateView.AnimalPrefab[] animals)
+        public static EstateView Build(Transform farm, float depth, string roof, float treeTurn, EstateView.AnimalPrefab[] animals)
         {
-            var root = Group(farm, "Estate", Vector3.zero);
+            var root = Group(farm, "Estate", Vector3.back * depth);
             var home = new Vector3(-1.5f, 0f, -5.1f);
             var houses = new[]
             {
@@ -35,6 +37,7 @@ namespace MarketCrash.EditorTools
                 Fit(PrefabFactory.Part(root, "Village/building_tavern_" + roof, home + Vector3.back * 0.3f, 1f), 3.3f),
                 Fit(PrefabFactory.Part(root, "Village/building_castle_" + roof, home + Vector3.back * 0.6f, 1f), 3.9f),
             };
+            foreach (var house in houses.Take(HousesWithChimney)) LifeBuilder.Smoke(house);
             var barns = new[] { Barn(root, 1, 0.72f), Barn(root, 2, 0.92f), Barn(root, 3, 1.1f) };
             var tools = new[]
             {
@@ -48,7 +51,7 @@ namespace MarketCrash.EditorTools
             {
                 var side = i % 2 == 0 ? 1f : -1f;
                 var row = i / 2;
-                return Group(root, $"Animal Spot {i + 1}", new Vector3(side * (row == 1 ? 2.65f : 1.6f), 0f, 3.9f + row * 0.75f));
+                return Group(root, $"Animal Spot {i + 1}", new Vector3(side * (row == 1 ? 2.65f : 1.6f), 0f, 6.3f + depth + row * 0.85f));
             }).ToArray();
 
             var estate = root.gameObject.AddComponent<EstateView>();
@@ -71,7 +74,7 @@ namespace MarketCrash.EditorTools
             return mill;
         }
 
-        private static GameObject Barn(Transform parent, int level, float scale)
+        public static GameObject Barn(Transform parent, int level, float scale)
         {
             var barn = Group(parent, $"Barn {level}", new Vector3(2.45f, 0f, -5.5f));
             barn.localScale = Vector3.one * scale;

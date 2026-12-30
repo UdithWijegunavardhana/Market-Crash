@@ -9,7 +9,7 @@ using UnityEngine.UIElements;
 namespace MarketCrash.UI
 {
     /// <summary>
-    /// A running game: a slim status bar and forecast on top, and one small panel per stage below, so the
+    /// A running game: your coins, land and rank with the forecast on top, and one small panel per stage below, so the
     /// farm stays in view.
     /// </summary>
     public class GameScreen : RoomScreen
@@ -18,11 +18,12 @@ namespace MarketCrash.UI
 
         private Label phaseLabel;
         private Label timerLabel;
-        private Label statsLabel;
+        private Label coinsLabel;
+        private Label plotsLabel;
+        private Label rankLabel;
         private Label forecastLabel;
-        private VisualElement header;
+        private VisualElement banner;
         private VisualElement sheet;
-        private VisualElement forecastCard;
         private VisualElement talkRoot;
         private VisualElement plantRoot;
         private VisualElement harvestRoot;
@@ -42,10 +43,11 @@ namespace MarketCrash.UI
         {
             phaseLabel = Root.Q<Label>("phase-label");
             timerLabel = Root.Q<Label>("timer-label");
-            statsLabel = Root.Q<Label>("stats-label");
-            header = Root.Q(className: "header");
+            coinsLabel = Root.Q<Label>("coins-label");
+            plotsLabel = Root.Q<Label>("plots-label");
+            rankLabel = Root.Q<Label>("rank-label");
+            banner = Root.Q("banner");
             sheet = Root.Q(className: "sheet");
-            forecastCard = Root.Q("forecast-card");
             forecastLabel = Root.Q<Label>("forecast-label");
             talkRoot = Root.Q("talk-panel");
             plantRoot = Root.Q("plant-panel");
@@ -67,7 +69,7 @@ namespace MarketCrash.UI
         public bool TryGetFreeArea(out Vector2 area)
         {
             area = default;
-            return IsShown && UiElements.TryGetGap(forecastCard.ClassListContains("hidden") ? header : forecastCard, sheet, out area);
+            return IsShown && UiElements.TryGetGap(banner, sheet, out area);
         }
 
         /// <summary>One of your plots was tapped in the 3D world. Ignored outside the plant stage.</summary>
@@ -93,25 +95,21 @@ namespace MarketCrash.UI
 
         private void RenderHeader(RoomSnapshot room, FarmingView view)
         {
-            phaseLabel.text = room.Phase.Label;
-            statsLabel.text = StatsOf(room, view);
+            phaseLabel.text = view.Stage == Stages.Plant ? $"{room.Phase.Label} ({room.Players.Count(p => p.Submitted)}/{room.Players.Count} ready)" : room.Phase.Label;
+            RenderStats(room, view);
 
-            forecastCard.EnableInClassList("hidden", view.Stage == Stages.Harvest);
+            forecastLabel.EnableInClassList("hidden", view.Stage == Stages.Harvest);
             forecastLabel.text = $"<b>{UiText.Plain(view.Forecast?.Title)}</b>: {UiText.Plain(view.Forecast?.Description)}";
             skipButton.EnableInClassList("hidden", !room.IsHost);
         }
 
-        private static string StatsOf(RoomSnapshot room, FarmingView view)
+        private void RenderStats(RoomSnapshot room, FarmingView view)
         {
-            var stats = new List<string>();
-            if (view.Me != null)
-            {
-                stats.Add($"{view.Me.Money} coins");
-                stats.Add($"{view.Me.Plots}/{view.Me.MaxPlots} plots");
-                stats.Add($"rank {view.Standings.FindIndex(s => s.PlayerId == room.You) + 1}/{view.Standings.Count}");
-            }
-            if (view.Stage == Stages.Plant) stats.Add($"{room.Players.Count(p => p.Submitted)}/{room.Players.Count} ready");
-            return string.Join(" | ", stats);
+            foreach (var label in new[] { coinsLabel, plotsLabel, rankLabel }) label.parent.EnableInClassList("hidden", view.Me == null);
+            if (view.Me == null) return;
+            coinsLabel.text = view.Me.Money.ToString();
+            plotsLabel.text = $"{view.Me.Plots}/{view.Me.MaxPlots}";
+            rankLabel.text = $"{view.Standings.FindIndex(s => s.PlayerId == room.You) + 1}/{view.Standings.Count}";
         }
 
         private void Update()
@@ -119,6 +117,7 @@ namespace MarketCrash.UI
             if (!IsShown) return;
             var hasDeadline = Client.Room?.Phase?.Deadline != null;
             var seconds = Mathf.CeilToInt(Client.PhaseSecondsLeft);
+            timerLabel.parent.EnableInClassList("hidden", !hasDeadline);
             timerLabel.text = hasDeadline ? seconds.ToString() : "";
             timerLabel.EnableInClassList("status--bad", hasDeadline && seconds <= UrgentSeconds);
         }

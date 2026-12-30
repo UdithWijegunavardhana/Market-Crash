@@ -1,6 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Threading.Tasks;
 using MarketCrash.Net;
 using UnityEngine;
@@ -9,33 +6,38 @@ using UnityEngine.UIElements;
 namespace MarketCrash.UI
 {
     /// <summary>
-    /// Your saved farm: pick a seed and tap a bare plot to plant, tap a ripe one to sell it, spend your
-    /// coins in the shop, and look at the neighbours' farms. Crops grow in real time, also while the app is closed.
+    /// Your saved farm. Tap a bare plot to plant and a ripe one to harvest, sell on the market or to customers, spend
+    /// your coins in the shop, and look at the neighbours' farms. Crops grow in real time, also while the app is closed.
     /// </summary>
-    public class VillageScreen : RoomScreen
+    public class VillageScreen : RoomScreen, IVillageDesk
     {
         private const float RefreshSeconds = 0.5f;
         private const float MessageSeconds = 4f;
+        private const int NoLevel = 0;
 
-        private Label titleLabel;
-        private Label statsLabel;
+        private Label coinsLabel;
+        private Label plotsLabel;
+        private Label levelLabel;
         private Label visitLabel;
         private Label hintLabel;
+        private VisualElement coinsPill;
+        private VisualElement levelTrack;
+        private VisualElement levelBar;
         private VisualElement chips;
         private VisualElement visitRow;
         private VisualElement sheet;
         private VisualElement ownTools;
-        private VisualElement[] seedParts;
-        private VisualElement[] shopParts;
-        private Button shopButton;
-        private Button harvestButton;
-        private PickTiles seeds;
-        private ShopPanel shop;
-        private bool shopping;
         private WeatherChip weather;
+        private CoinFlight coinFlight;
+        private SeedTab seeds;
+        private OrdersTab orders;
+        private VillageTab[] tabs;
+        private VillageTab open;
         private float nextRefresh;
         private string message;
         private float messageUntil;
+        private int shownLevel = NoLevel;
+        private int shownCoins = int.MaxValue;
 
         /// <summary>Which farm is on show: 0 is yours, then the neighbours as in VillageSnapshot.MineFirst.</summary>
         public int Visiting { get; private set; }
@@ -50,26 +52,28 @@ namespace MarketCrash.UI
         {
             chips = Root.Q("chips");
             sheet = Root.Q(className: "sheet");
-            titleLabel = Root.Q<Label>("title-label");
-            statsLabel = Root.Q<Label>("stats-label");
+            coinsPill = Root.Q("coins-pill");
+            coinsLabel = Root.Q<Label>("coins-label");
+            plotsLabel = Root.Q<Label>("plots-label");
+            levelLabel = Root.Q<Label>("level-label");
+            levelTrack = Root.Q("level-track");
+            levelBar = Root.Q("level-bar");
             visitRow = Root.Q("visit-row");
             visitLabel = Root.Q<Label>("visit-label");
             hintLabel = Root.Q<Label>("hint-label");
             ownTools = Root.Q("own-tools");
-            seedParts = new[] { Root.Q("seed-list"), Root.Q("seed-row") };
-            shopParts = new[] { Root.Q("shop-list"), Root.Q("shop-row") };
-            shopButton = Root.Q<Button>("shop-button");
-            harvestButton = Root.Q<Button>("harvest-button");
-            seeds = new PickTiles(Root.Q("seed-list"), "crop--", () => Say(null));
-            shop = new ShopPanel(Root, Act, () => Say(null));
             weather = new WeatherChip(Root.Q("weather-chip"));
+            coinFlight = new CoinFlight(Root, coinsPill);
+            seeds = new SeedTab(Root, this, Open);
+            orders = new OrdersTab(Root, this, Open);
+            tabs = new VillageTab[] { seeds, new MarketTab(Root, this, Open), orders, new ShopTab(Root, this, Open) };
+            Show(seeds);
 
-            shopButton.clicked += ToggleShop;
-            harvestButton.clicked += () => Act(HarvestAll());
+            Root.Q("level-pill").RegisterCallback<ClickEvent>(_ => TellLevel());
             Root.Q<Button>("previous-button").clicked += () => Visit(-1);
             Root.Q<Button>("next-button").clicked += () => Visit(1);
             Root.Q<Button>("copy-button").clicked += CopyCode;
-            Root.Q<Button>("home-button").clicked += () => Client.CloseVillage();
+            Root.Q<Button>("home-button").clicked += Leave;
         }
 
         /// <summary>The part of the screen between the panels, or false while hidden.</summary>
@@ -85,9 +89,9 @@ namespace MarketCrash.UI
             if (!IsShown || Visiting != 0) return;
             var plots = Village.Mine.Plots;
             if (plot >= plots.Count) Say("You don't own this plot yet. The shop sells land.");
-            else if (plots[plot] == null) Act(Client.PlantPlot(plot, seeds.PickedId));
-            else if (plots[plot].IsRipe(Client.ServerNowMs)) Act(Client.HarvestPlots(new[] { plot }));
-            else Say($"{CropOf(plots[plot].Crop).Name} is ready in {TimeLeft(plots[plot].ReadyAt)}");
+            else if (plots[plot] == null) PlantOrPickSeed(plot);
+            else if (plots[plot].IsRipe(Client.ServerNowMs)) seeds.Harvest(plot);
+            else Say($"{Village.CropOf(plots[plot].Crop).Name} is ready in {UiText.TimeLeft(plots[plot].ReadyAt, Client.ServerNowMs)}");
         }
 
         /// <summary>One of your animals was tapped in the 3D world.</summary>
@@ -96,16 +100,25 @@ namespace MarketCrash.UI
             if (!IsShown || Visiting != 0 || index >= Village.Mine.Estate.Animals.Count) return;
             var animal = Village.Mine.Estate.Animals[index];
             if (animal.IsReady(Client.ServerNowMs)) Act(Client.CollectProducts());
-            else Say($"{ProductOf(animal)} in {TimeLeft(animal.ReadyAt)}");
+            else Say($"{Village.ProductOf(animal)} in {UiText.TimeLeft(animal.ReadyAt, Client.ServerNowMs)}");
         }
+
+        public void Act(Task action, string done = null)
+        {
+            Say(null);
+            Run(done == null ? action : ActThenSay(action, done));
+        }
+
+        void IVillageDesk.Refresh() => Say(null);
 
         protected override void Render(RoomSnapshot room)
         {
             Visiting = Mathf.Min(Visiting, Village.Farms.Count - 1);
-            seeds.Build(Village.Crops.Select(crop => (crop.Id, crop.Name, UiText.Duration(crop.GrowMinutesNow * 60))));
-            foreach (var crop in Village.Crops.Where(crop => crop.GrowMinutesNow != crop.GrowMinutes))
-                seeds.ToneCaption(crop.Id, crop.GrowMinutesNow < crop.GrowMinutes);
-            shop.Build();
+            var level = Village.Mine.Level;
+            if (shownLevel != NoLevel && level > shownLevel) Say(LevelNews(level));
+            shownLevel = level;
+            if (Village.Own.Coins > shownCoins && Visiting == 0) coinFlight.Launch(sheet, Village.Own.Coins - shownCoins);
+            shownCoins = Village.Own.Coins;
             Refresh();
         }
 
@@ -119,67 +132,60 @@ namespace MarketCrash.UI
         private void Refresh()
         {
             var farm = Village.MineFirst[Visiting];
-            titleLabel.text = $"Village {Village.Code}";
-            statsLabel.text = $"{farm.Coins} coins | {farm.Plots.Count}/{Village.MaxPlots} plots | {UiText.Plural(Village.Farms.Count, "farm")}";
+            var isMine = Visiting == 0;
+            coinsPill.EnableInClassList("hidden", !isMine);
+            levelTrack.EnableInClassList("hidden", !isMine);
+            coinsLabel.text = Village.Own.Coins.ToString();
+            plotsLabel.text = $"{farm.Plots.Count}/{Village.MaxPlots}";
+            levelLabel.text = farm.Level.ToString();
+            levelBar.style.width = Length.Percent(Village.Own.LevelProgress * 100f);
             weather.Show(Village.WeatherFrom(Client.ServerNowMs), Client.ServerNowMs);
             visitRow.EnableInClassList("hidden", Village.Farms.Count < 2);
-            visitLabel.text = Visiting == 0 ? "Your farm" : $"{UiText.Plain(farm.Name)}'s farm";
-            ownTools.EnableInClassList("hidden", Visiting != 0);
-            foreach (var part in seedParts) part.EnableInClassList("hidden", shopping);
-            foreach (var part in shopParts) part.EnableInClassList("hidden", !shopping);
-            shopButton.text = shopping ? "Seeds" : "Shop";
-            shop.Refresh();
-            hintLabel.text = message != null && Time.time < messageUntil ? message : Visiting != 0 ? NextHarvest(farm) : shopping ? shop.Hint : SeedHint();
-
-            var ripe = RipePlots().Length + ReadyAnimals();
-            harvestButton.text = ripe > 0 ? $"Harvest {ripe}" : NextHarvest(Village.Mine);
-            harvestButton.SetEnabled(ripe > 0);
+            visitLabel.text = isMine ? "Your farm" : $"{UiText.Plain(farm.Name)}'s farm";
+            ownTools.EnableInClassList("hidden", !isMine);
+            open.Refresh();
+            orders.RefreshBadge();
+            hintLabel.text = message != null && Time.time < messageUntil ? message : isMine ? open.Hint : $"{UiText.Plain(farm.Name)} keeps the crops covered. Watch the prices!";
         }
 
-        private string SeedHint()
+        /// <summary>A bare plot only gets a seed that the player can see is picked.</summary>
+        private void PlantOrPickSeed(int plot)
         {
-            var seed = CropOf(seeds.PickedId);
-            return $"{seed.Name}: costs {seed.SeedCost}, sells for {seed.Price}. {Taste(seed)}";
+            if (open == seeds) seeds.Plant(plot);
+            else Open(seeds);
         }
 
-        private static string Taste(VillageCrop seed)
+        private void Open(VillageTab tab)
         {
-            var likes = seed.Growth.Where(growth => growth.Value > 1f).Select(growth => growth.Key).ToList();
-            var dislikes = seed.Growth.Where(growth => growth.Value < 1f).Select(growth => growth.Key).ToList();
-            return $"Likes {string.Join(" and ", likes)}, not {string.Join(" or ", dislikes)}.";
+            Show(tab);
+            Say(null);
         }
 
-        private string NextHarvest(VillageFarm farm)
+        private void Show(VillageTab tab)
         {
-            var crops = farm.Plots.Where(planting => planting != null).Select(planting => (name: CropOf(planting.Crop).Name, readyAt: planting.ReadyAt));
-            var products = farm.Estate.Animals.Select(animal => (name: ProductOf(animal), readyAt: animal.ReadyAt));
-            var coming = crops.Concat(products).OrderBy(item => item.readyAt).ToList();
-            if (coming.Count == 0) return "Nothing planted";
-            return coming[0].readyAt <= Client.ServerNowMs ? "Ready to harvest" : $"{coming[0].name} in {TimeLeft(coming[0].readyAt)}";
+            open = tab;
+            foreach (var other in tabs) other.SetOpen(other == tab);
         }
 
-        private async Task HarvestAll()
+        private void TellLevel()
         {
-            var ripe = RipePlots();
-            var products = ReadyAnimals();
-            if (ripe.Length > 0) await Client.HarvestPlots(ripe);
-            if (products > 0) await Client.CollectProducts();
+            if (Visiting != 0) return;
+            var missing = Village.Own.NextLevelXp - Village.Own.Xp;
+            Say(missing > 0 ? $"Level {Village.Mine.Level}. {missing} more experience to the next one." : "You are a master farmer. There is nothing left to learn.");
         }
 
-        private int ReadyAnimals() => Village.Mine.Estate.Animals.Count(animal => animal.IsReady(Client.ServerNowMs));
-
-        private string ProductOf(Animal animal) => UiText.Title(Village.Shop.Animals.First(offer => offer.Kind == animal.Kind).Product);
-
-        private int[] RipePlots()
+        private string LevelNews(int level)
         {
-            var plots = Village.Mine.Plots;
-            return Enumerable.Range(0, plots.Count).Where(i => plots[i] != null && plots[i].IsRipe(Client.ServerNowMs)).ToArray();
+            var opened = Village.Crops.Find(crop => crop.Level == level);
+            return opened == null ? $"You reached level {level}!" : $"You reached level {level}! You can grow {opened.Name.ToLowerInvariant()} now.";
         }
 
-        private string TimeLeft(long readyAt) =>
-            UiText.Duration(Mathf.CeilToInt((readyAt - Client.ServerNowMs) / 1000f));
-
-        private VillageCrop CropOf(string id) => Village.Crops.First(crop => crop.Id == id);
+        private void Leave()
+        {
+            shownLevel = NoLevel;
+            shownCoins = int.MaxValue;
+            Client.CloseVillage();
+        }
 
         private void Visit(int step)
         {
@@ -187,22 +193,17 @@ namespace MarketCrash.UI
             Say(null);
         }
 
-        private void ToggleShop()
-        {
-            shopping = !shopping;
-            Say(null);
-        }
-
         private void CopyCode()
         {
             GUIUtility.systemCopyBuffer = Village.Code;
-            Say($"Copied {Village.Code}. Friends can join with it.");
+            Say($"Copied your village code {Village.Code}. Friends can join with it.");
         }
 
-        private void Act(Task action)
+        private async Task ActThenSay(Task action, string done)
         {
-            Say(null);
-            Run(action);
+            var levelBefore = shownLevel;
+            await action;
+            if (IsShown && shownLevel == levelBefore) Say(done);
         }
 
         private void Say(string text)

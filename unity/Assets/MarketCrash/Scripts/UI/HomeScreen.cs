@@ -6,7 +6,7 @@ using UnityEngine.UIElements;
 
 namespace MarketCrash.UI
 {
-    /// <summary>Open your saved farm, start a quick match, join friends by code, and choose the server.</summary>
+    /// <summary>Open your saved farm, start a quick match or join friends by code. The server address is in the settings.</summary>
     public class HomeScreen : RoomScreen
     {
         private const string PrefName = "party.playerName";
@@ -20,6 +20,7 @@ namespace MarketCrash.UI
         private Button hostButton;
         private Button joinButton;
         private Label connectionLabel;
+        private VisualElement settings;
 
         protected override string ScreenName => "home";
 
@@ -34,11 +35,14 @@ namespace MarketCrash.UI
             hostButton = Root.Q<Button>("host-button");
             joinButton = Root.Q<Button>("join-button");
             connectionLabel = Root.Q<Label>("connection-label");
+            settings = Root.Q("settings");
 
             nameField.SetValueWithoutNotify(PlayerPrefs.GetString(PrefName, DefaultName));
             codeField.RegisterValueChangedCallback(e => codeField.SetValueWithoutNotify(e.newValue.ToUpperInvariant()));
             serverField.RegisterValueChangedCallback(e => ChangeServer(e.newValue));
             farmButton.clicked += () => Run(GoToFarm());
+            Root.Q<Button>("settings-button").clicked += () => settings.ToggleInClassList("hidden");
+            Root.Q<Button>("close-button").clicked += () => settings.AddToClassList("hidden");
             hostButton.clicked += () => Run(Client.CreateRoom(PlayerName()));
             joinButton.clicked += () => Run(JoinFriends(codeField.value.Trim()));
         }
@@ -51,7 +55,7 @@ namespace MarketCrash.UI
         }
 
         protected override void Render(RoomSnapshot room) =>
-            farmButton.text = Client.HasFarm ? "Go to my farm" : "Start my farm";
+            farmButton.text = !Client.IsConnected ? "Connecting..." : Client.HasFarm ? "Go to my farm" : "Start my farm";
 
         private async Task GoToFarm()
         {
@@ -79,6 +83,7 @@ namespace MarketCrash.UI
         {
             connectionLabel.text = connected ? "Connected" : "Connecting...";
             connectionLabel.EnableInClassList("status--ready", connected);
+            Render(null);
             farmButton.SetEnabled(connected);
             hostButton.SetEnabled(connected);
             joinButton.SetEnabled(connected);
