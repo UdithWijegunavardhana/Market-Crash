@@ -50,7 +50,7 @@ unity/
       UI/                    UI Toolkit layouts (.uxml), styles (.uss), Icons/, Fonts/ and PanelSettings
       Editor/
         ProjectSetup.cs      "Market Crash" menu: scene setup, Mac, Android and iOS builds
-        IosPermissions.cs    Adds the local network text to iOS builds
+        IosPermissions.cs, IosServerAddress.cs   Add the local network text and this computer's address to iOS builds
         VillageBuilder.cs    Builds the World object (SceneryBuilder, PlantBuilder, LifeBuilder, NightBuilder, WeatherBuilder, EstateBuilder, PrefabFactory, MeshFactory and ArtImport help it)
         VillageMap.cs        Where farms, roads, buildings and ponds are. Change the layout here
         GoodsBuilder.cs, AudioBuilder.cs, NatureSounds.cs   Market crates, and the sounds made in code
@@ -122,7 +122,7 @@ Needs a Mac with Xcode, and **iOS Build Support** for this editor version. In Xc
 1. Choose **Market Crash > Build iOS (Development)**. The result is an Xcode project in `Builds/iOS`.
 2. Open `Builds/iOS/Unity-iPhone.xcodeproj`. Under **Signing & Capabilities** of the `Unity-iPhone` target, pick your team. If Apple says the bundle identifier is taken, change it to one of your own.
 3. Connect the iPhone by cable, choose it at the top of the window and press **Run**. If iOS does not trust the developer, allow it in **Settings > General > VPN & Device Management**.
-4. In the game, open the gear on the home screen and enter your computer's Wi-Fi address, such as `http://192.168.1.20:3000`. Allow local network access when iOS asks.
+4. Allow local network access when iOS asks. The app starts with the Wi-Fi address of the computer that built it. If that address changes, build again or enter the new one under the gear on the home screen.
 
 With a free Apple ID the app stops opening after 7 days. Run it from Xcode again to renew it.
 

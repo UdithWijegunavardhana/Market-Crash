@@ -4,6 +4,7 @@
 // UI code calls the async actions (CreateRoom, JoinRoom, SendMove, ...) and listens to StateChanged.
 // Never change game state locally: send an action, then render the next RoomSnapshot.
 using System;
+using System.IO;
 using System.Threading.Tasks;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Serialization;
@@ -52,6 +53,9 @@ namespace MarketCrash.Net
         public float PhaseSecondsLeft =>
             Room?.Phase?.Deadline is long deadline ? Mathf.Max(0f, (deadline - ServerNowMs) / 1000f) : 0f;
 
+        /// <summary>Written into the app by the iOS build.</summary>
+        public const string BuiltInAddressFile = "server-address.txt";
+
         private const string PrefUrl = "party.serverUrl";
         private const string PrefCode = "party.code";
         private const string PrefToken = "party.token";
@@ -69,12 +73,21 @@ namespace MarketCrash.Net
             }
             Instance = this;
             DontDestroyOnLoad(gameObject);
-            serverUrl = PlayerPrefs.GetString(PrefUrl, Application.platform == RuntimePlatform.Android ? androidServerUrl : serverUrl);
+            serverUrl = PlayerPrefs.GetString(PrefUrl, DefaultServerUrl());
             savedCode = PlayerPrefs.GetString(PrefCode, "");
             savedToken = PlayerPrefs.GetString(PrefToken, "");
         }
 
         private void Start() => Connect();
+
+        /// <summary>iOS test builds carry the address of the computer that built them, because localhost is the phone itself.</summary>
+        private string DefaultServerUrl()
+        {
+            if (Application.platform == RuntimePlatform.Android) return androidServerUrl;
+            if (Application.platform != RuntimePlatform.IPhonePlayer) return serverUrl;
+            var path = Path.Combine(Application.streamingAssetsPath, BuiltInAddressFile);
+            return File.Exists(path) ? File.ReadAllText(path).Trim() : serverUrl;
+        }
 
         private void OnDestroy()
         {
