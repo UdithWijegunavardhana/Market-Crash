@@ -3,7 +3,8 @@ import { villageCrop } from './crops';
 import { estateOf } from './estate';
 import { cratePrices, withSupply } from './market';
 import { newOrder, NEXT_ORDER_MINUTES, type Order } from './orders';
-import { farmIn, farmLevel, MINUTE_MS, ordersOf, type Store, storeOf, takeCrates, updateFarm, type Village, type VillageFarm, without, xpOf } from './rules';
+import { farmIn, farmLevel, ordersOf, type Store, storeOf, takeCrates, updateFarm, type Village, type VillageFarm, without, xpOf } from './rules';
+import { MINUTE_MS } from './time';
 
 /** Sells crates from the store at today's price, which falls with every crate. Friends wait for the market day instead. */
 export function sell(village: Village, farmId: string, crop: unknown, crates: unknown, now: number, speed = 1): Village {

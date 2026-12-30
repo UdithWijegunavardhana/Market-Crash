@@ -9,6 +9,10 @@ export const AccountEvents = {
   /** Signs in again with the token of a Session, after every connect. */
   Resume: 'account:resume',
   Password: 'account:password',
+  /** Sets a new password with the recovery code instead of the old one. Answered with a Session. */
+  Recover: 'account:recover',
+  /** Makes a new recovery code, for who knows the password. Answered with the code. */
+  NewCode: 'account:newCode',
   /** Makes this device's token useless. */
   SignOut: 'account:signOut',
   /** Server to client: a PlayerSnapshot after every change, or null when this device was signed out. */
@@ -21,6 +25,8 @@ export interface Session {
   token: string;
   /** Farm keys from this device whose farms now belong to the account. The others stay good. */
   claimed: string[];
+  /** Opens the account when the password is forgotten. Only sent when it is new, so the player must write it down. */
+  recoveryCode?: string;
 }
 
 /** friend: both agreed. asked: you asked them. asks: they asked you. */
@@ -41,6 +47,10 @@ export interface PlayerSnapshot {
   friends: { login: string; online: boolean; status: FriendStatus }[];
   /** Villages that friends want this player to join. */
   invites: { code: string; from: string; farmers: string[] }[];
+  /** Logins of players who cannot ask or invite this one. They are not told. */
+  blocked: string[];
+  /** False for accounts from before there were recovery codes. */
+  hasRecoveryCode: boolean;
 }
 
 export interface Credentials {

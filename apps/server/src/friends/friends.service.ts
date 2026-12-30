@@ -10,6 +10,7 @@ import { VillageStore } from '../village/village.store';
 import { type Friend, FriendsStore } from './friends.store';
 
 const MAX_FRIENDS = 100;
+const MAX_BLOCKED = 500;
 const REQUESTS_PER_PLAYER = 30;
 
 /** Friend requests, and invites from one friend to another. */
@@ -34,8 +35,9 @@ export class FriendsService {
     const known = this.knownTo(me.id, login);
     if (known?.status === 'asks') return this.answer(socket, login, true);
     if (known) throw new RoomError('bad_state', known.status === 'friend' ? `${login} is your friend already` : `You asked ${login} already`);
-    const other = this.playerStore.byLogin(login);
-    if (!other) throw new RoomError('not_found', 'Nobody has that login');
+    const other = this.player(login);
+    if (this.store.blockedBy(me.id).includes(login)) throw new RoomError('bad_state', `You blocked ${login}`);
+    if (this.store.blockedBy(other.id).includes(me.login)) throw new RoomError('not_allowed', `${login} takes no requests now`);
     for (const id of [me.id, other.id]) if (this.store.friendsOf(id).length >= MAX_FRIENDS) throw new RoomError('full', 'That is too many friends');
     this.store.ask(me.id, other.id);
     this.players.tell(me.id, other.id);
@@ -54,6 +56,24 @@ export class FriendsService {
     const other = this.friend(me.id, rawLogin);
     this.store.part(me.id, other.id);
     this.players.tell(me.id, other.id);
+  }
+
+  /** The other one is not told. */
+  block(socket: Socket, rawLogin: unknown) {
+    const me = this.players.get(socket);
+    const login = parseLogin(rawLogin);
+    if (login === me.login) throw new RoomError('bad_request', 'That is you');
+    if (this.store.blockedBy(me.id).length >= MAX_BLOCKED) throw new RoomError('full', 'You blocked too many players');
+    this.requests.count(me.id);
+    const other = this.player(login);
+    this.store.block(me.id, other.id);
+    this.players.tell(me.id, other.id);
+  }
+
+  unblock(socket: Socket, rawLogin: unknown) {
+    const me = this.players.get(socket);
+    this.store.unblock(me.id, this.player(parseLogin(rawLogin)).id);
+    this.players.tell(me.id);
   }
 
   /** Invites a friend to the village that is open on this device. */
@@ -78,6 +98,12 @@ export class FriendsService {
     this.store.removeInvite(me.id, village.id);
     this.players.tell(me.id);
     return null;
+  }
+
+  private player(login: string) {
+    const player = this.playerStore.byLogin(login);
+    if (!player) throw new RoomError('not_found', 'Nobody has that login');
+    return player;
   }
 
   private knownTo(playerId: string, login: string): Friend | undefined {

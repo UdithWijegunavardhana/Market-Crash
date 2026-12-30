@@ -20,11 +20,17 @@ export const LINES = [
   { id: 'help', text: 'Help the village!' },
 ] as const;
 
+/** What farmers say by themselves after doing something. */
+const NOTES = [{ id: 'watered', text: 'I watered your plants, {name}!' }] as const;
+const NAME = '{name}';
+
 export interface Message {
   id: number;
   farm: string;
-  line: (typeof LINES)[number]['id'];
+  line: (typeof LINES | typeof NOTES)[number]['id'];
   crop?: VillageCropId;
+  /** The farm it is for, when it is for one. */
+  to?: string;
   at: number;
 }
 
@@ -36,16 +42,20 @@ export function say(village: Village, farmId: string, rawLine: unknown, rawCrop:
   const aboutCrop = line.text.includes(CROP);
   if (aboutCrop && !isVillageCrop(rawCrop)) throw new RoomError('bad_request', 'Unknown crop');
   const messages = messagesOf(village);
-  if (messages.some(({ farm, at }) => farm === farmId && at > now - PAUSE_MS)) throw new RoomError('bad_state', 'Wait a moment');
+  if (messages.some(({ farm, at, to }) => farm === farmId && !to && at > now - PAUSE_MS)) throw new RoomError('bad_state', 'Wait a moment');
+  return tell(village, { farm: farmId, line: line.id, ...(aboutCrop && { crop: rawCrop as VillageCropId }), at: now });
+}
+
+/** Adds a message, and forgets the oldest one. */
+export function tell(village: Village, message: Omit<Message, 'id'>): Village {
   const { id, village: counted } = nextId(village);
-  const message: Message = { id, farm: farmId, line: line.id, ...(aboutCrop && { crop: rawCrop as VillageCropId }), at: now };
-  return { ...counted, messages: [...messages, message].slice(-KEPT) };
+  return { ...counted, messages: [...messagesOf(village), { id, ...message }].slice(-KEPT) };
 }
 
 export const messagesOf = (village: Village): Message[] => village.messages ?? [];
 
-/** The words of a message, or of a line that waits for a crop. */
-export function wordsOf({ line, crop }: Pick<Message, 'line' | 'crop'>): string {
-  const { text } = LINES.find(({ id }) => id === line)!;
-  return crop ? text.replace(CROP, villageCrop(crop).many) : text;
+/** The words of a message. */
+export function wordsOf(village: Village, { line, crop, to }: Message): string {
+  const { text } = [...LINES, ...NOTES].find(({ id }) => id === line)!;
+  return text.replace(CROP, () => (crop ? villageCrop(crop).many : CROP)).replace(NAME, () => (to ? farmIn(village, to).name : NAME));
 }

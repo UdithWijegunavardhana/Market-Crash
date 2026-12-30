@@ -65,3 +65,18 @@ test('everyone is told when somebody helps the village', async () => {
   await bob.until(() => bob.village.goal.helpers[ann.farm.farmId] === 2);
   assert.equal(bob.village.goal.wants[0].got, 2);
 });
+
+test('neighbours water, guess and supply the town', async () => {
+  const [ann, bob] = await neighbours();
+  await bob('village:plant', { plot: 0, crop: 'potato' });
+  await ann('village:water', { farm: bob.farm.farmId });
+  await bob.until(() => bob.village.messages.length === 1);
+  assert.equal(bob.village.messages[0].text, 'I watered your plants, Bob!');
+  await assert.rejects(ann('village:water', { farm: ann.farm.farmId }), /Choose a neighbour/);
+  await ann('village:guess', { crop: 'potato' });
+  await assert.rejects(ann('village:guess', { crop: 'gold' }), /Unknown crop/);
+  await grow(ann);
+  await ann('village:supply', { crates: 1 });
+  await bob.until(() => bob.village.townOrder.got === 1);
+  assert.equal(bob.village.townOrder.mine, 0);
+});

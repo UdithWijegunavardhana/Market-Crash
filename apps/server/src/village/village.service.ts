@@ -9,6 +9,7 @@ import {
   declineOrder,
   deliver,
   type FarmKey,
+  guessMarket,
   harvest,
   helpVillage,
   loadCart,
@@ -16,15 +17,18 @@ import {
   msToNextSlot,
   newVillage,
   plant,
+  removeFarm,
   say,
   sell,
   sellAnimal,
   snapshotFor,
+  supplyTown,
   takeBackOffer,
   upgrade,
   upToDate,
   type Village,
   VillageEvents,
+  waterFor,
 } from '@party/village';
 import { randomInt, randomUUID } from 'node:crypto';
 import type { Socket } from 'socket.io';
@@ -32,6 +36,7 @@ import { PlayerStore } from '../account/player.store';
 import { Players } from '../account/players';
 import { FriendsStore } from '../friends/friends.store';
 import { hashSecret, newSecret } from '../secret';
+import { Contests } from './contests';
 import { type FarmOwner, VillageStore } from './village.store';
 
 // No I, O, 0 or 1 so codes are easy to read out loud. One letter longer than room codes, so clients can tell them apart.
@@ -56,6 +61,7 @@ export class VillageService implements OnModuleInit, OnModuleDestroy {
     private readonly playerStore: PlayerStore,
     private readonly players: Players,
     private readonly friends: FriendsStore,
+    private readonly contests: Contests,
   ) {}
 
   onModuleInit() {
@@ -119,13 +125,8 @@ export class VillageService implements OnModuleInit, OnModuleDestroy {
   }
 
   close(socket: Socket) {
-    const owner = ownerOf(socket);
-    if (!owner) return;
-    socket.data.farm = undefined;
-    const viewers = this.viewers.get(owner.villageId);
-    viewers?.delete(socket);
-    if (viewers?.size === 0) this.viewers.delete(owner.villageId);
-    this.broadcast(owner.villageId);
+    const owner = this.stopViewing(socket);
+    if (owner) this.broadcast(owner.villageId);
   }
 
   plant(socket: Socket, plot: unknown, crop: unknown) {
@@ -192,6 +193,34 @@ export class VillageService implements OnModuleInit, OnModuleDestroy {
     this.change(socket, (village, farmId) => takeBackOffer(village, farmId, offer));
   }
 
+  guess(socket: Socket, crop: unknown) {
+    this.change(socket, (village, farmId) => guessMarket(village, farmId, crop));
+  }
+
+  water(socket: Socket, farm: unknown) {
+    this.change(socket, (village, farmId, now) => waterFor(village, farmId, farm, now, this.speed));
+  }
+
+  supply(socket: Socket, crates: unknown) {
+    this.change(socket, (village, farmId) => supplyTown(village, farmId, crates));
+  }
+
+  /** Takes a farm out of the village. The village gets a new code, so who had to leave cannot come back with the old one. */
+  remove(socket: Socket, farm: unknown) {
+    const { villageId, farmId: founderId } = this.viewing(socket);
+    const farmId = String(farm);
+    const left = removeFarm(this.load(villageId), founderId, farm);
+    const playerId = this.playerStore.ownerOf(farmId);
+    this.store.saveWithoutFarm({ ...left, code: this.newCode() }, farmId);
+    for (const viewer of [...(this.viewers.get(villageId) ?? [])]) {
+      if (ownerOf(viewer)?.farmId !== farmId) continue;
+      this.stopViewing(viewer);
+      viewer.emit(VillageEvents.State, null);
+    }
+    this.broadcast(villageId);
+    this.players.tell(...this.playerStore.playersIn(villageId), ...(playerId ? [playerId] : []));
+  }
+
   /** Sends everyone fresh prices and the forecast whenever they may change. The weather only turns when prices may move too. */
   private awaitNews() {
     this.newsTimer = setTimeout(() => {
@@ -232,6 +261,16 @@ export class VillageService implements OnModuleInit, OnModuleDestroy {
     this.broadcast(owner.villageId);
   }
 
+  private stopViewing(socket: Socket): FarmOwner | undefined {
+    const owner = ownerOf(socket);
+    if (!owner) return undefined;
+    socket.data.farm = undefined;
+    const viewers = this.viewers.get(owner.villageId);
+    viewers?.delete(socket);
+    if (viewers?.size === 0) this.viewers.delete(owner.villageId);
+    return owner;
+  }
+
   private change(socket: Socket, apply: (village: Village, farmId: string, now: number) => Village) {
     const owner = this.viewing(socket);
     this.store.save(apply(this.load(owner.villageId), owner.farmId, Date.now()));
@@ -243,9 +282,11 @@ export class VillageService implements OnModuleInit, OnModuleDestroy {
     if (viewers.length === 0) return;
     const village = this.load(villageId);
     const online = new Set(viewers.flatMap((viewer) => ownerOf(viewer)?.farmId ?? []));
+    const now = Date.now();
+    const rival = this.contests.rivalOf(village, now, this.speed);
     for (const viewer of viewers) {
       const owner = ownerOf(viewer);
-      if (owner) viewer.emit(VillageEvents.State, snapshotFor(village, owner.farmId, online, Date.now(), this.speed));
+      if (owner) viewer.emit(VillageEvents.State, snapshotFor(village, owner.farmId, online, now, this.speed, rival));
     }
   }
 
@@ -253,9 +294,10 @@ export class VillageService implements OnModuleInit, OnModuleDestroy {
   private load(id: string): Village {
     const village = this.store.byId(id);
     if (!village) throw new RoomError('not_found', 'Village not found');
-    const current = upToDate(village, Date.now(), this.speed);
+    const now = Date.now();
+    const current = upToDate(village, now, this.speed);
     if (current !== village) this.store.save(current);
-    return current;
+    return this.contests.settle(current, now, this.speed);
   }
 
   private newCode(): string {

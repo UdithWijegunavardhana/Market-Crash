@@ -1,7 +1,8 @@
 import { cleanName, RoomError } from '@party/engine';
 import { landPrice, MAX_PLOTS, START_MONEY, START_PLOTS } from '@party/farming';
 import { CHEAPEST_SEED, CRATES, cratesOf, isVillageCrop, VILLAGE_CROPS, villageCrop, type VillageCropDef, type VillageCropId } from './crops';
-import { type Estate, estateOf, growTime, storeRoom } from './estate';
+import type { ContestResult } from './contest';
+import { type Estate, estateOf, storeRoom } from './estate';
 import type { Goal } from './goal';
 import { levelOf, xpFor } from './level';
 import type { Market } from './market';
@@ -9,11 +10,17 @@ import type { MarketDay } from './marketDay';
 import type { Offer } from './offers';
 import { firstOrders, type Order } from './orders';
 import type { MarketWeek } from './ranking';
+import type { MarketStory } from './story';
+import { growMsOf, type SeasonTally } from './season';
 import type { Message } from './talk';
+import { MINUTE_MS } from './time';
+import type { TownOrder } from './townOrder';
 import { ripeAt } from './weather';
 
 export const MAX_FARMS = 8;
-export const MINUTE_MS = 60_000;
+const STARTER_SEEDS = 20;
+/** Level of a neighbour from which newcomers get starter seeds. */
+const AHEAD_LEVEL = 3;
 
 /** A growing or ripe crop. Times and crates are fixed when planting, so later balance changes never move them. */
 export interface Planting {
@@ -42,11 +49,19 @@ export interface VillageFarm {
   store?: Store;
   /** Crates on the cart for the next market day. */
   cart?: Store;
+  /** Which crop the farmer thinks most crates will come of. */
+  guess?: VillageCropId;
   /** What each plot grew last. */
   soil?: (VillageCropId | null)[];
   orders?: Order[];
   /** Weeks in which this farm earned most at the markets. */
   trophies?: number;
+  /** Seasons in which this farm earned most at the markets. */
+  crowns?: number;
+  /** Neighbours whose plants this farmer watered since the last market. */
+  watered?: { day: number; farms: string[] };
+  /** Seeds that still cost half, for who comes to a village that is well ahead. */
+  starterSeeds?: number;
 }
 
 export interface Village {
@@ -60,9 +75,15 @@ export interface Village {
   market?: Market;
   /** Missing until somebody looks at the village. */
   marketDay?: MarketDay;
+  /** Of the last market days, newest first. */
+  stories?: MarketStory[];
   /** Missing until somebody looks at the village, like the goal. */
   week?: MarketWeek;
   goal?: Goal;
+  season?: SeasonTally;
+  townOrder?: TownOrder;
+  /** The last week against another village. */
+  contest?: ContestResult;
   /** What was said last, oldest first. */
   messages?: Message[];
   offers?: Offer[];
@@ -104,6 +125,7 @@ export function addFarm(village: Village, farmId: string, rawName: unknown): Vil
     coins: START_MONEY,
     plots: Array.from({ length: START_PLOTS }, () => null),
     xp: 0,
+    ...(village.farms.some((other) => farmLevel(other) >= AHEAD_LEVEL) && { starterSeeds: STARTER_SEEDS }),
   };
   return { ...village, farms: [...village.farms, farm] };
 }
@@ -121,10 +143,11 @@ export function plant(village: Village, farmId: string, plot: unknown, crop: unk
     const planting: Planting = {
       crop,
       plantedAt: now,
-      readyAt: ripeAt(village.id, crop, growTime(estateOf(farm), seed.growMinutes * MINUTE_MS), now, speed),
+      readyAt: ripeAt(village.id, crop, growMsOf(estateOf(farm), crop, seed.growMinutes, now, speed), now, speed),
       crates: cratesOf(crop, farm.soil?.[index]),
     };
-    return { ...farm, coins: farm.coins - cost, plots: farm.plots.map((old, i) => (i === index ? planting : old)) };
+    const plots = farm.plots.map((old, i) => (i === index ? planting : old));
+    return { ...farm, coins: farm.coins - cost, plots, ...(farm.starterSeeds && { starterSeeds: farm.starterSeeds - 1 }) };
   });
 }
 
@@ -150,7 +173,7 @@ export function harvest(village: Village, farmId: string, rawPlots: unknown, now
       gathered += crates;
       store[crop] = (store[crop] ?? 0) + crates;
       xp += villageCrop(crop).price * crates;
-      plots[index] = nextPicking(planting, (minutes) => ripeAt(village.id, crop, growTime(estate, minutes * MINUTE_MS), now, speed), now);
+      plots[index] = nextPicking(planting, (minutes) => ripeAt(village.id, crop, growMsOf(estate, crop, minutes, now, speed), now, speed), now);
       soil[index] = crop;
     }
     if (gathered === 0) throw new RoomError('bad_move', 'Your store is full. Sell something first.');
@@ -201,7 +224,8 @@ export function without(store: Store, crop: VillageCropId, crates: number): Stor
 
 /** The cheapest seed never costs more than a farmer has, so a crash cannot end a farm. */
 export function seedCost(farm: VillageFarm, seed: VillageCropDef): number {
-  return seed.seedCost === CHEAPEST_SEED ? Math.min(seed.seedCost, farm.coins) : seed.seedCost;
+  const price = farm.starterSeeds ? Math.ceil(seed.seedCost / 2) : seed.seedCost;
+  return seed.seedCost === CHEAPEST_SEED ? Math.min(price, farm.coins) : price;
 }
 
 function ripe(planting: Planting | null, now: number): Planting {

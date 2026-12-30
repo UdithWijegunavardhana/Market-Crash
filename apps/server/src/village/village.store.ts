@@ -16,14 +16,16 @@ export class VillageStore {
   private readonly insertKey;
   private readonly selectOwner;
   private readonly deleteKeys;
+  private readonly deleteOwner;
 
   constructor(private readonly db: GameDatabase) {
     this.selectById = db.prepare('SELECT state FROM villages WHERE id = ?');
     this.selectByCode = db.prepare('SELECT state FROM villages WHERE code = ?');
-    this.upsertVillage = db.prepare('INSERT INTO villages (id, code, state) VALUES (?, ?, ?) ON CONFLICT (id) DO UPDATE SET state = excluded.state');
+    this.upsertVillage = db.prepare('INSERT INTO villages (id, code, state) VALUES (?, ?, ?) ON CONFLICT (id) DO UPDATE SET code = excluded.code, state = excluded.state');
     this.insertKey = db.prepare('INSERT INTO farm_keys (key_hash, village_id, farm_id) VALUES (?, ?, ?)');
     this.selectOwner = db.prepare('SELECT village_id, farm_id FROM farm_keys WHERE key_hash = ?');
     this.deleteKeys = db.prepare('DELETE FROM farm_keys WHERE farm_id = ?');
+    this.deleteOwner = db.prepare('DELETE FROM player_farms WHERE farm_id = ?');
   }
 
   byId(id: string): Village | undefined {
@@ -43,6 +45,15 @@ export class VillageStore {
     this.db.together(() => {
       this.save(village);
       own();
+    });
+  }
+
+  /** Saves a village without a farm it had, and forgets whose it was. */
+  saveWithoutFarm(village: Village, farmId: string) {
+    this.db.together(() => {
+      this.save(village);
+      this.deleteKeys.run(farmId);
+      this.deleteOwner.run(farmId);
     });
   }
 

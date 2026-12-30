@@ -121,4 +121,24 @@ export class VillageGateway implements OnGatewayDisconnect {
   takeBackOffer(@ConnectedSocket() s: Socket, @MessageBody() b: Body): Ack {
     return answer(() => (this.villages.takeBackOffer(s, b?.offer), null));
   }
+
+  @SubscribeMessage(VillageEvents.Guess)
+  guess(@ConnectedSocket() s: Socket, @MessageBody() b: Body): Ack {
+    return answer(() => (this.villages.guess(s, b?.crop), null));
+  }
+
+  @SubscribeMessage(VillageEvents.Water)
+  water(@ConnectedSocket() s: Socket, @MessageBody() b: Body): Ack {
+    return answer(() => (this.villages.water(s, b?.farm), null));
+  }
+
+  @SubscribeMessage(VillageEvents.Supply)
+  supply(@ConnectedSocket() s: Socket, @MessageBody() b: Body): Ack {
+    return answer(() => (this.villages.supply(s, b?.crates), null));
+  }
+
+  @SubscribeMessage(VillageEvents.Remove)
+  remove(@ConnectedSocket() s: Socket, @MessageBody() b: Body): Ack {
+    return answer(() => (this.villages.remove(s, b?.farm), null));
+  }
 }

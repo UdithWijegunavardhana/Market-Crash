@@ -65,7 +65,12 @@ export class Players implements OnModuleDestroy {
 
   /** The player's sockets on other devices. */
   othersOf(socket: Socket): Socket[] {
-    return [...(this.sockets.get(this.get(socket).id) ?? [])].filter((other) => other !== socket);
+    return this.socketsOf(this.get(socket).id).filter((other) => other !== socket);
+  }
+
+  /** The player's sockets on all devices. */
+  socketsOf(playerId: string): Socket[] {
+    return [...(this.sockets.get(playerId) ?? [])];
   }
 
   /** Sends fresh snapshots to those of the players who are online. */
@@ -93,6 +98,8 @@ export class Players implements OnModuleDestroy {
         const { code, farmers } = this.summaryOf(villageId);
         return { code, from, farmers };
       }),
+      blocked: this.friends.blockedBy(id),
+      hasRecoveryCode: this.store.hasRecovery(id),
     };
   }
 
