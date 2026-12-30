@@ -44,7 +44,7 @@ export class VillageGateway implements OnGatewayDisconnect {
 
   @SubscribeMessage(VillageEvents.Plant)
   plant(@ConnectedSocket() s: Socket, @MessageBody() b: Body): Ack {
-    return answer(() => (this.villages.plant(s, b?.plot, b?.crop), null));
+    return answer(() => (this.villages.plant(s, b?.plot, b?.crop, b?.giant), null));
   }
 
   @SubscribeMessage(VillageEvents.Harvest)
@@ -135,6 +135,81 @@ export class VillageGateway implements OnGatewayDisconnect {
   @SubscribeMessage(VillageEvents.Supply)
   supply(@ConnectedSocket() s: Socket, @MessageBody() b: Body): Ack {
     return answer(() => (this.villages.supply(s, b?.crates), null));
+  }
+
+  @SubscribeMessage(VillageEvents.ProposeDeal)
+  proposeDeal(@ConnectedSocket() s: Socket, @MessageBody() b: Body): Ack {
+    return answer(() => (this.villages.proposeDeal(s, b?.to, b?.gives, b?.wants), null));
+  }
+
+  @SubscribeMessage(VillageEvents.AnswerDeal)
+  answerDeal(@ConnectedSocket() s: Socket, @MessageBody() b: Body): Ack {
+    return answer(() => (this.villages.answerDeal(s, b?.deal, b?.accept), null));
+  }
+
+  @SubscribeMessage(VillageEvents.TakeBackDeal)
+  takeBackDeal(@ConnectedSocket() s: Socket, @MessageBody() b: Body): Ack {
+    return answer(() => (this.villages.takeBackDeal(s, b?.deal), null));
+  }
+
+  @SubscribeMessage(VillageEvents.Spy)
+  spy(@ConnectedSocket() s: Socket, @MessageBody() b: Body): Ack {
+    return answer(() => (this.villages.spy(s, b?.farm), null));
+  }
+
+  @SubscribeMessage(VillageEvents.Haggle)
+  haggle(@ConnectedSocket() s: Socket, @MessageBody() b: Body): Ack {
+    return answer(() => (this.villages.haggle(s, b?.crop), null));
+  }
+
+  @SubscribeMessage(VillageEvents.AskPrice)
+  askPrice(@ConnectedSocket() s: Socket, @MessageBody() b: Body): Ack {
+    return answer(() => (this.villages.askPrice(s, b?.price), null));
+  }
+
+  @SubscribeMessage(VillageEvents.Cool)
+  cool(@ConnectedSocket() s: Socket, @MessageBody() b: Body): Ack {
+    return answer(() => (this.villages.cool(s, b?.crop, b?.crates, b?.back), null));
+  }
+
+  @SubscribeMessage(VillageEvents.ChooseWanted)
+  chooseWanted(@ConnectedSocket() s: Socket, @MessageBody() b: Body): Ack {
+    return answer(() => (this.villages.chooseWanted(s, b?.crop), null));
+  }
+
+  @SubscribeMessage(VillageEvents.PlantRow)
+  plantRow(@ConnectedSocket() s: Socket, @MessageBody() b: Body): Ack {
+    return answer(() => (this.villages.plantRow(s, b?.crop), null));
+  }
+
+  @SubscribeMessage(VillageEvents.WaterField)
+  waterField(@ConnectedSocket() s: Socket): Ack {
+    return answer(() => (this.villages.waterField(s), null));
+  }
+
+  @SubscribeMessage(VillageEvents.HarvestField)
+  harvestField(@ConnectedSocket() s: Socket): Ack {
+    return answer(() => (this.villages.harvestField(s), null));
+  }
+
+  @SubscribeMessage(VillageEvents.BringFood)
+  bringFood(@ConnectedSocket() s: Socket, @MessageBody() b: Body): Ack {
+    return answer(() => (this.villages.bringFood(s, b?.crop, b?.crates), null));
+  }
+
+  @SubscribeMessage(VillageEvents.Vote)
+  vote(@ConnectedSocket() s: Socket, @MessageBody() b: Body): Ack {
+    return answer(() => (this.villages.vote(s, b?.farm), null));
+  }
+
+  @SubscribeMessage(VillageEvents.BuySeeds)
+  buySeeds(@ConnectedSocket() s: Socket): Ack {
+    return answer(() => (this.villages.buySeeds(s), null));
+  }
+
+  @SubscribeMessage(VillageEvents.Wear)
+  wear(@ConnectedSocket() s: Socket, @MessageBody() b: Body): Ack {
+    return answer(() => (this.villages.wear(s, b?.title, b?.hat), null));
   }
 
   @SubscribeMessage(VillageEvents.Remove)

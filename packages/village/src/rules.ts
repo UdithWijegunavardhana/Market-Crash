@@ -2,16 +2,24 @@ import { cleanName, RoomError } from '@party/engine';
 import { landPrice, MAX_PLOTS, START_MONEY, START_PLOTS } from '@party/farming';
 import { CHEAPEST_SEED, CRATES, cratesOf, isVillageCrop, VILLAGE_CROPS, villageCrop, type VillageCropDef, type VillageCropId } from './crops';
 import type { ContestResult } from './contest';
+import type { Deal, DealsDone } from './deals';
 import { type Estate, estateOf, storeRoom } from './estate';
+import type { Festival, FestivalResult } from './festival';
+import type { Field } from './field';
 import type { Goal } from './goal';
+import type { Haggle } from './haggle';
+import type { Jobs } from './jobs';
 import { levelOf, xpFor } from './level';
 import type { Market } from './market';
 import type { MarketDay } from './marketDay';
+import { GIANT_CRATES, type MerchantVisit } from './merchant';
 import type { Offer } from './offers';
 import { firstOrders, type Order } from './orders';
+import type { FarmRecord, HatId } from './profile';
 import type { MarketWeek } from './ranking';
 import type { MarketStory } from './story';
 import { growMsOf, type SeasonTally } from './season';
+import type { Hint } from './spy';
 import type { Message } from './talk';
 import { MINUTE_MS } from './time';
 import type { TownOrder } from './townOrder';
@@ -32,6 +40,8 @@ export interface Planting {
   crates?: number;
   /** How often it has been harvested already. */
   picked?: number;
+  /** Grown from a seed of the merchant. */
+  giant?: boolean;
 }
 
 export type Store = Partial<Record<VillageCropId, number>>;
@@ -62,6 +72,19 @@ export interface VillageFarm {
   watered?: { day: number; farms: string[] };
   /** Seeds that still cost half, for who comes to a village that is well ahead. */
   starterSeeds?: number;
+  /** Crates that wait for a later market, for rent. */
+  cold?: Store;
+  /** Seeds of the merchant, by crop. */
+  giantSeeds?: Store;
+  /** What this farmer found out about carts, and how often somebody looked at this one. */
+  spied?: { day: number; hints: Hint[] };
+  spiedOn?: { day: number; times: number };
+  /** The talk with the shopkeeper before a market. */
+  haggle?: Haggle;
+  record?: FarmRecord;
+  /** Badge and hat that the farmer chose to show. */
+  title?: string;
+  hat?: HatId;
 }
 
 export interface Village {
@@ -87,6 +110,16 @@ export interface Village {
   /** What was said last, oldest first. */
   messages?: Message[];
   offers?: Offer[];
+  /** For the next market. */
+  deals?: Deal[];
+  dealsDone?: DealsDone;
+  /** Missing while nothing grows there. */
+  field?: Field;
+  jobs?: Jobs;
+  /** Missing between festivals. */
+  festival?: Festival;
+  lastFestival?: FestivalResult;
+  merchant?: MerchantVisit;
   /** Id of the newest message or offer. */
   lastId?: number;
 }
@@ -130,23 +163,30 @@ export function addFarm(village: Village, farmId: string, rawName: unknown): Vil
   return { ...village, farms: [...village.farms, farm] };
 }
 
-/** @param speed Time in the village, weather included, runs this many times faster. For testing. */
-export function plant(village: Village, farmId: string, plot: unknown, crop: unknown, now: number, speed = 1): Village {
+/**
+ * @param speed Time in the village, weather included, runs this many times faster. For testing.
+ * @param giant True to use a seed of the merchant.
+ */
+export function plant(village: Village, farmId: string, plot: unknown, crop: unknown, now: number, speed = 1, giant: unknown = false): Village {
   return updateFarm(village, farmId, (farm) => {
     const index = ownedPlot(farm, plot);
     if (!isVillageCrop(crop)) throw new RoomError('bad_request', 'Unknown crop');
     const seed = villageCrop(crop);
     if (farmLevel(farm) < seed.level) throw new RoomError('bad_move', `${seed.name} needs level ${seed.level}`);
     if (farm.plots[index]) throw new RoomError('bad_move', 'Something is already growing there');
-    const cost = seedCost(farm, seed);
+    const fromMerchant = giant === true;
+    if (fromMerchant && !farm.giantSeeds?.[crop]) throw new RoomError('bad_move', `You have no giant ${seed.many}`);
+    const cost = fromMerchant ? 0 : seedCost(farm, seed);
     if (farm.coins < cost) throw new RoomError('bad_move', `Not enough coins for ${seed.name}`);
     const planting: Planting = {
       crop,
       plantedAt: now,
       readyAt: ripeAt(village.id, crop, growMsOf(estateOf(farm), crop, seed.growMinutes, now, speed), now, speed),
-      crates: cratesOf(crop, farm.soil?.[index]),
+      crates: cratesOf(crop, farm.soil?.[index]) * (fromMerchant ? GIANT_CRATES : 1),
+      ...(fromMerchant && { giant: true }),
     };
     const plots = farm.plots.map((old, i) => (i === index ? planting : old));
+    if (fromMerchant) return { ...farm, plots, giantSeeds: without(farm.giantSeeds!, crop, 1) };
     return { ...farm, coins: farm.coins - cost, plots, ...(farm.starterSeeds && { starterSeeds: farm.starterSeeds - 1 }) };
   });
 }

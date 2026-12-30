@@ -1,6 +1,7 @@
 import { RoomError } from '@party/engine';
 import { hash } from './chance';
 import { villageCrop, type VillageCropId } from './crops';
+import { count } from './profile';
 import { knownToAll, type Store, storeSize, takeCrates, updateFarm, type Village, xpOf } from './rules';
 
 const PROJECTS = [
@@ -50,7 +51,7 @@ export function helpVillage(village: Village, farmId: string, crop: unknown, cra
   const helped = updateFarm(village, farmId, (farm) => {
     const taken = takeCrates(farm, crop, typeof crates === 'number' ? Math.min(crates, missing) : crates);
     brought = taken.crates;
-    return { ...farm, store: taken.left };
+    return count({ ...farm, store: taken.left }, 'helped', brought);
   });
   const id = crop as VillageCropId;
   const next: Goal = {

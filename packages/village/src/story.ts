@@ -1,9 +1,11 @@
 import { villageCrop } from './crops';
+import { type DealsDone, vowText } from './deals';
 import type { MarketDayReport } from './marketDay';
 import { A_LOT, type Rumour } from './rumour';
 import type { Village } from './rules';
 
 const KEPT = 6;
+const MOST_VOWS = 3;
 const NUMBERS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight'];
 
 /** What is told about a market day afterwards. */
@@ -15,10 +17,10 @@ export interface MarketStory {
 
 /** Adds the story of a market day, and forgets the oldest one. Newest first. */
 export const tellStory = (village: Village, report: MarketDayReport, rumour?: Rumour): MarketStory[] =>
-  [{ day: report.day, lines: storyOf(report, rumour) }, ...(village.stories ?? [])].slice(0, KEPT);
+  [{ day: report.day, lines: [...storyOf(report, rumour), ...dealLines(village, report.day)] }, ...(village.stories ?? [])].slice(0, KEPT);
 
 export function storyOf(report: MarketDayReport, rumour?: Rumour): string[] {
-  return [priceLine(report), winnerLine(report), wantedLine(report), rumourLine(report, rumour), guessLine(report)].filter((line) => line !== null);
+  return [priceLine(report), winnerLine(report), wantedLine(report), rumourLine(report, rumour), shopkeeperLine(report), guessLine(report)].filter((line) => line !== null);
 }
 
 /** The crop whose price moved most. */
@@ -47,6 +49,19 @@ function rumourLine({ farms }: MarketDayReport, rumour?: Rumour): string | null 
   const biggest = Math.max(...farms.map(({ cart }) => cart[rumour.crop] ?? 0));
   const isTrue = biggest >= (rumour.kind === 'lots' ? A_LOT : 1);
   return `The rumour about ${villageCrop(rumour.crop).many} was ${isTrue ? 'true' : 'wrong'}.`;
+}
+
+function shopkeeperLine({ farms }: MarketDayReport): string | null {
+  const clever = farms.filter(({ fixed }) => fixed);
+  return clever.length === 0 ? null : `${namesOf(clever)} had a fixed price from the shopkeeper.`;
+}
+
+/** Broken promises first. */
+function dealLines({ dealsDone, farms }: Village, day: number): string[] {
+  if (dealsDone?.day !== day) return [];
+  const nameOf = (id: string) => farms.find((farm) => farm.id === id)!.name;
+  const line = (vow: DealsDone['vows'][number]) => `${nameOf(vow.farm)} promised ${nameOf(vow.to)} to ${vowText(vow)}, and ${vow.kept ? 'kept' : 'broke'} the promise.`;
+  return [...dealsDone.vows].sort((a, b) => Number(a.kept) - Number(b.kept)).slice(0, MOST_VOWS).map(line);
 }
 
 function guessLine({ farms }: MarketDayReport): string | null {

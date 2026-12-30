@@ -31,14 +31,14 @@ describe('market day', () => {
 
   it('crashes what everyone brings and pays well for what few thought of', () => {
     const village = packed({ potato: 24 }, { potato: 24 }, { potato: 24 }, { carrot: 24 });
-    expect(priceOf(village, 'potato')).toBe(Math.round(villageCrop('potato').price * 0.5));
-    expect(priceOf(village, 'carrot')).toBe(Math.round(villageCrop('carrot').price * 1.5));
+    expect(priceOf(village, 'potato')).toBe(Math.round(villageCrop('potato').price * (28 / 72) ** 2));
+    expect(priceOf(village, 'carrot')).toBe(Math.round(villageCrop('carrot').price * (28 / 24) ** 2));
   });
 
   it('stays within bounds, however much or little comes', () => {
     const herd = packed(...Array.from({ length: 8 }, () => ({ potato: 24 })));
-    expect(priceOf(herd, 'potato')).toBe(Math.round(8 * 0.4));
-    expect(priceOf(packed({ corn: 1 }), 'corn')).toBe(Math.round(17 * 1.8));
+    expect(priceOf(herd, 'potato')).toBe(Math.round(8 * 0.15));
+    expect(priceOf(packed({ corn: 1 }), 'corn')).toBe(Math.round(17 * 2.5));
   });
 
   it('buys twice as much of the wanted crop', () => {
@@ -50,11 +50,11 @@ describe('market day', () => {
   it('pays every farmer, empties the carts and says who brought what', () => {
     const village = packed({ potato: 12 }, {});
     const after = settleMarketDay(village, LATER);
-    expect(after.farms[0].coins - village.farms[0].coins).toBe(12 * 8);
+    expect(after.farms[0].coins - village.farms[0].coins).toBe(113);
     expect(after.farms[1].coins).toBe(village.farms[1].coins);
     expect(after.farms.map(cartOf)).toEqual([{}, {}]);
     expect(after.marketDay!.last!.farms).toEqual([
-      { id: 'f0', name: 'Farmer 0', cart: { potato: 12 }, earned: 96 },
+      { id: 'f0', name: 'Farmer 0', cart: { potato: 12 }, earned: 113 },
       { id: 'f1', name: 'Farmer 1', cart: {}, earned: 0 },
     ]);
     expect(settleMarketDay(after, LATER + 1)).toBe(after);
@@ -63,7 +63,7 @@ describe('market day', () => {
   it('pays once, also when nobody looked for a week', () => {
     const village = packed({ potato: 12 });
     const after = settleMarketDay(village, NOW + 21 * MARKET_DAY_MS);
-    expect(after.farms[0].coins - village.farms[0].coins).toBe(96);
+    expect(after.farms[0].coins - village.farms[0].coins).toBe(113);
     const quiet = settleMarketDay(after, NOW + 22 * MARKET_DAY_MS);
     expect(quiet.farms).toEqual(after.farms);
     expect(quiet.marketDay!.last).toEqual(after.marketDay!.last);
@@ -80,7 +80,7 @@ describe('market day', () => {
     expect(seen.farms.map(({ coming }) => coming)).toEqual([true, false]);
     expect(JSON.stringify([seen.farms, seen.own.cart, seen.marketDay])).not.toContain('potato');
     expect(snapshotFor(village, 'f0', new Set(), NOW).own.cart).toEqual({ potato: 12 });
-    expect(seen.marketDay).toEqual({ opensAt: LATER, wanted: 'pumpkin', demand: 12, cartRoom: CART_ROOM, rumour: null, last: null, guessPrize: GUESS_PRIZE });
+    expect(seen.marketDay).toMatchObject({ opensAt: LATER, wanted: 'pumpkin', demand: 13, cartRoom: CART_ROOM, rumour: null, last: null, guessPrize: GUESS_PRIZE });
   });
 
   it('only takes crates that are there and that fit', () => {
