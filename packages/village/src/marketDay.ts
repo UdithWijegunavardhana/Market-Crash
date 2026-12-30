@@ -2,7 +2,8 @@ import { RoomError } from '@party/engine';
 import { hash } from './chance';
 import { VILLAGE_CROPS, villageCrop, type VillageCropId } from './crops';
 import { estateOf, salePrice } from './estate';
-import { cartOf, farmLevel, MINUTE_MS, type Store, storeOf, storeSize, takeCrates, updateFarm, type Village, type VillageFarm } from './rules';
+import { cartOf, knownToAll, MINUTE_MS, type Store, storeOf, storeSize, takeCrates, updateFarm, type Village, type VillageFarm } from './rules';
+import type { Rumour } from './rumour';
 
 /** Village time from one market day to the next. A multiple of MARKET_SLOT_MS, so the news of it goes out on time. */
 export const MARKET_DAY_MS = 4 * 60 * MINUTE_MS;
@@ -20,6 +21,8 @@ export interface MarketDay {
   day: number;
   /** The town buys twice as much of this. Everybody knows, so everybody may bring it. */
   wanted: VillageCropId;
+  /** What people say about the carts, once the market is near. */
+  rumour?: Rumour;
   last?: MarketDayReport;
 }
 
@@ -58,7 +61,8 @@ export function settleMarketDay(village: Village, now: number, speed = 1): Villa
   const { marketDay } = village;
   if (marketDay?.day === day) return village;
   const sold = marketDay && cartsOf(village) > 0 ? sellCarts(village, marketDay) : village;
-  return { ...sold, marketDay: { ...sold.marketDay, day, wanted: drawWanted(sold, day) } };
+  const last = sold.marketDay?.last;
+  return { ...sold, marketDay: { day, wanted: drawWanted(sold, day), ...(last && { last }) } };
 }
 
 function sellCarts(village: Village, { day, wanted }: MarketDay): Village {
@@ -91,8 +95,7 @@ function priceFactors(village: Village, wanted: VillageCropId): Map<VillageCropI
 
 /** Something that every farmer in the village can grow. */
 function drawWanted(village: Village, day: number): VillageCropId {
-  const lowest = Math.min(...village.farms.map(farmLevel));
-  const known = VILLAGE_CROPS.filter((crop) => crop.level <= lowest);
+  const known = knownToAll(village);
   return known[hash(`${village.id}:wanted:${day}`) % known.length].id;
 }
 

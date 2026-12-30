@@ -2,6 +2,7 @@ import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { RoomError } from '@party/engine';
 import {
   addFarm,
+  answerOffer,
   buyAnimal,
   buyLand,
   collect,
@@ -9,15 +10,19 @@ import {
   deliver,
   type FarmKey,
   harvest,
+  helpVillage,
   loadCart,
+  makeOffer,
   msToNextSlot,
   newVillage,
   plant,
+  say,
   sell,
   sellAnimal,
-  settleMarketDay,
   snapshotFor,
+  takeBackOffer,
   upgrade,
+  upToDate,
   type Village,
   VillageEvents,
 } from '@party/village';
@@ -167,6 +172,26 @@ export class VillageService implements OnModuleInit, OnModuleDestroy {
     this.change(socket, (village, farmId, now) => declineOrder(village, farmId, order, now, this.speed));
   }
 
+  say(socket: Socket, line: unknown, crop: unknown) {
+    this.change(socket, (village, farmId, now) => say(village, farmId, line, crop, now));
+  }
+
+  help(socket: Socket, crop: unknown, crates: unknown) {
+    this.change(socket, (village, farmId) => helpVillage(village, farmId, crop, crates));
+  }
+
+  offer(socket: Socket, to: unknown, crop: unknown, crates: unknown, price: unknown) {
+    this.change(socket, (village, farmId) => makeOffer(village, farmId, to, crop, crates, price));
+  }
+
+  answerOffer(socket: Socket, offer: unknown, accept: unknown) {
+    this.change(socket, (village, farmId) => answerOffer(village, farmId, offer, accept));
+  }
+
+  takeBackOffer(socket: Socket, offer: unknown) {
+    this.change(socket, (village, farmId) => takeBackOffer(village, farmId, offer));
+  }
+
   /** Sends everyone fresh prices and the forecast whenever they may change. The weather only turns when prices may move too. */
   private awaitNews() {
     this.newsTimer = setTimeout(() => {
@@ -224,13 +249,13 @@ export class VillageService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  /** Also holds the market day if one has come since the last look. */
+  /** Also does everything that has come due since the last look, such as a market day. */
   private load(id: string): Village {
     const village = this.store.byId(id);
     if (!village) throw new RoomError('not_found', 'Village not found');
-    const settled = settleMarketDay(village, Date.now(), this.speed);
-    if (settled !== village) this.store.save(settled);
-    return settled;
+    const current = upToDate(village, Date.now(), this.speed);
+    if (current !== village) this.store.save(current);
+    return current;
   }
 
   private newCode(): string {
