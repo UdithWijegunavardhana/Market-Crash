@@ -50,6 +50,20 @@ namespace MarketCrash.UI
             return gap.y - gap.x > MinGap;
         }
 
+        /// <summary>What a crop sold for, and how far that is from its usual price.</summary>
+        public static VisualElement PriceTile(string cropId, int price, int usualPrice)
+        {
+            var change = UiText.PercentChange(price, usualPrice);
+            var tile = Box("tile");
+            tile.Add(Icon(cropId));
+            tile.Add(Text(price.ToString(), "tile-number"));
+            tile.Add(Text($"{UiText.Signed(change)}%", "tile-change", ToneOf(change)));
+            return tile;
+        }
+
+        /// <summary>Green for a gain, red for a loss.</summary>
+        public static string ToneOf(int change) => change > 0 ? "status--ready" : change < 0 ? "status--bad" : "status--waiting";
+
         /// <summary>A title over a smaller caption, filling the free width of a list row.</summary>
         public static VisualElement TitleAndCaption(string title, string caption)
         {

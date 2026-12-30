@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using MarketCrash.Net;
 using MarketCrash.UI;
 using MarketCrash.World;
 using UnityEditor;
@@ -11,22 +12,20 @@ using UnityEngine.UIElements;
 namespace MarketCrash.EditorTools
 {
     /// <summary>
-    /// Builds the 3D village in the open scene: the square, eight farms around it, the countryside, light and
+    /// Builds the 3D village in the open scene: the market, eight farms, the countryside, light and
     /// camera. Everything goes under one "World" object, which is replaced on every run.
     /// </summary>
     public static class VillageBuilder
     {
         private const string WorldName = "World";
-        public const int FarmCount = 8;
-        public const float FarmDistance = 31f;
         private const float PlotSize = 2.3f;
         private const float PlotStray = 0.16f;
         private const int PlotRows = 4;
         private const float YardDepth = 3.4f;
         private const int SoilShapes = 4;
-        public const float SquareRadius = 7f;
         private const float FenceScale = 1.6f;
         private const float FenceOffset = 0.465f;
+        private const int LanternSteps = 24;
 
         private static readonly string[] Roofs = { "red", "blue", "yellow", "green" };
 
@@ -54,7 +53,7 @@ namespace MarketCrash.EditorTools
 
             var village = Group(world, "Village").gameObject.AddComponent<Village>();
             var animals = EstateBuilder.BuildAnimals();
-            var farms = Enumerable.Range(0, FarmCount).Select(i => BuildFarm(village.transform, i, crops, animals)).ToArray();
+            var farms = VillageMap.Farms.Select((place, i) => BuildFarm(village.transform, place, i, crops, animals)).ToArray();
             var (spots, winner) = BuildSpots(village.transform);
             village.Configure(farms, PrefabFactory.BuildFarmers(), PlayerColors, spots, winner);
 
@@ -63,7 +62,8 @@ namespace MarketCrash.EditorTools
 
         private static void BuildMovingParts(Transform world)
         {
-            var mill = PrefabFactory.Part(world, "Village/building_windmill_yellow", Around(0.5f) * new Vector3(0f, 0f, 16.5f), 5.5f, 22.5f + 180f);
+            var windmill = VillageMap.Buildings.First(building => building.model.StartsWith("windmill"));
+            var mill = SceneryBuilder.Build(world, windmill);
             PrefabUtility.UnpackPrefabInstance(mill, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
             mill.GetComponentsInChildren<Transform>().First(t => t.name.Contains("fan")).gameObject.AddComponent<Mover>().Configure(new Vector3(0f, 0f, 25f));
 
@@ -72,15 +72,15 @@ namespace MarketCrash.EditorTools
             for (var i = 0; i < 16; i++)
             {
                 var cloud = PrefabFactory.Part(clouds, i % 2 == 0 ? "Village/cloud_big" : "Village/cloud_small",
-                    Quaternion.Euler(0f, i * 22.5f, 0f) * new Vector3(0f, Random.Range(20f, 30f), Random.Range(48f, 80f)), Random.Range(2.4f, 4f), Random.Range(0f, 360f));
+                    Quaternion.Euler(0f, i * 22.5f, 0f) * new Vector3(0f, Random.Range(20f, 30f), Random.Range(80f, 115f)), Random.Range(2.4f, 4f), Random.Range(0f, 360f));
                 foreach (var part in cloud.GetComponentsInChildren<Renderer>()) part.shadowCastingMode = ShadowCastingMode.Off;
             }
         }
 
-        private static Farm BuildFarm(Transform parent, int index, CropCatalog crops, EstateView.AnimalPrefab[] animals)
+        private static Farm BuildFarm(Transform parent, VillageMap.Place place, int index, CropCatalog crops, EstateView.AnimalPrefab[] animals)
         {
             var farm = Group(parent, $"Farm {index + 1}");
-            farm.SetPositionAndRotation(Around(index) * new Vector3(0f, 0f, -FarmDistance), Around(index));
+            farm.SetPositionAndRotation(place.position, place.Rotation);
 
             var columns = new[] { 0f, 1f, -1f };
             var fallow = MeshFactory.Paint("Fallow", Rgb(148, 150, 84), 0.02f);
@@ -166,7 +166,8 @@ namespace MarketCrash.EditorTools
             SetUpGrading(world);
 
             var farmShot = Shot(new Vector3(0f, 0f, -1.2f), new Vector3(0f, 0.9f, 1f), 10.4f, height: 11.5f);
-            director.AddComponent<VillageDirector>().Configure(village, rig, daylight, WeatherBuilder.Build(world), tags, document.GetComponent<VillageScreen>(), farmShot, NightBuilder.Build(world, LanternPlaces()), LifeBuilder.Build(world));
+            director.AddComponent<VillageDirector>().Configure(village, rig, daylight, WeatherBuilder.Build(world), tags, document.GetComponent<VillageScreen>(), farmShot,
+                Shot(new Vector3(0f, 0.7f, -4.1f), new Vector3(0f, 0.5f, -1f), 5.6f, 0.1f), GoodsBuilder.Build(world, crops.Entries.Select(entry => entry.cropId).Where(id => id != Planting.Covered)), NightBuilder.Build(world, LanternPlaces()), LifeBuilder.Build(world), AudioBuilder.Build(world));
             director.AddComponent<WorldDirector>().Configure(village, rig, daylight, tags, document.GetComponent<GameScreen>(), crops,
                 home: Shot(new Vector3(0f, 1f, 0f), new Vector3(0f, 0.62f, -1f), 31f, 0.1f),
                 square: Shot(new Vector3(0f, 0.9f, -3.2f), new Vector3(0f, 0.36f, -1f), 5.4f, 0.14f),
@@ -174,11 +175,17 @@ namespace MarketCrash.EditorTools
                 farm: farmShot);
         }
 
-        /// <summary>One beside the house of each farm, behind the plots, and four around the back of the square, so none stands in front of the camera.</summary>
+        /// <summary>One beside the house of each farm, behind the plots, and the rest along the roads.</summary>
         private static IEnumerable<(Vector3 position, float turn)> LanternPlaces()
         {
-            for (var i = 0; i < FarmCount; i++) yield return (Around(i) * new Vector3(3.2f, 0f, FarmDistance + 3.3f + YardDepth), i * 45f + 270f);
-            foreach (var slot in new[] { 1.5f, 2.5f, 5.5f, 6.5f }) yield return (Around(slot) * new Vector3(0f, 0f, SquareRadius - 0.6f), slot * 45f + 180f);
+            foreach (var farm in VillageMap.Farms) yield return (farm.At(-3.2f, -3.3f - YardDepth), farm.turn + 90f);
+            foreach (var road in VillageMap.Roads.Where(road => road.path.Count > 2 * LanternSteps))
+            for (var i = LanternSteps / 2; i < road.path.Count - 1; i += LanternSteps)
+            {
+                var along = Quaternion.LookRotation(road.path[i + 1] - road.path[i]);
+                var beside = road.path[i] + along * Vector3.right * (road.width / 2f + 0.5f);
+                if (VillageMap.Gap(beside) > 0.2f && !VillageMap.BlocksView(beside) && beside.magnitude < VillageMap.FlatRadius) yield return (beside, along.eulerAngles.y - 90f);
+            }
         }
 
         private static void SetUpLight(Daylight daylight)
@@ -251,8 +258,6 @@ namespace MarketCrash.EditorTools
             group.SetParent(parent, false);
             return group;
         }
-
-        public static Quaternion Around(float slot) => Quaternion.Euler(0f, slot * 360f / FarmCount, 0f);
 
         private static CameraRig.Shot Shot(Vector3 focus, Vector3 direction, float width, float lift = 0f, float height = 0f) =>
             new CameraRig.Shot { focus = focus, direction = direction, width = width, lift = lift, height = height };

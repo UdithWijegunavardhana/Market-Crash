@@ -194,6 +194,11 @@
     background-color: var(--color-sky);
 }
 
+.button--quiet {
+    border-color: var(--color-off-edge);
+    background-color: var(--color-off);
+}
+
 .button--stop {
     border-color: var(--color-stop-edge);
     background-color: var(--color-stop);

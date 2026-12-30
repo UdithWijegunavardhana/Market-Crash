@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using MarketCrash.Audio;
 using UnityEngine;
 
 namespace MarketCrash.World
@@ -52,6 +53,12 @@ namespace MarketCrash.World
             lightning = lightningLight;
         }
 
+        /// <summary>0 is dry, 1 the heaviest rain.</summary>
+        public float Rain => current.rain;
+
+        /// <summary>1 is a breeze.</summary>
+        public float WindNow => wind;
+
         public static bool IsWet(string kind) => kind == "rain" || kind == "storm";
 
         /// <param name="kind">As sent by the server. Null or unknown kinds are plain, dry weather.</param>
@@ -99,7 +106,9 @@ namespace MarketCrash.World
             windTime += Time.deltaTime * (0.8f + 0.6f * wind);
             Shader.SetGlobalVector(Wind, new Vector4(wind, windTime));
             var sinceFlash = Time.time - nextFlash;
-            lightning.enabled = current.lightning && sinceFlash >= 0f && sinceFlash < FlashSeconds;
+            var flashes = current.lightning && sinceFlash >= 0f && sinceFlash < FlashSeconds;
+            if (flashes && !lightning.enabled) SoundPlayer.Play(Sound.Thunder);
+            lightning.enabled = flashes;
             if (lightning.enabled) lightning.intensity = lightningIntensity * (1f - sinceFlash / FlashSeconds);
             else if (sinceFlash >= FlashSeconds) nextFlash = Time.time + UnityEngine.Random.Range(MinFlashGap, MaxFlashGap);
         }

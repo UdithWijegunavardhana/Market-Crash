@@ -1,5 +1,6 @@
 using System;
 using System.Threading.Tasks;
+using MarketCrash.Audio;
 using MarketCrash.Net;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -21,6 +22,9 @@ namespace MarketCrash.UI
         private Button joinButton;
         private Label connectionLabel;
         private VisualElement settings;
+        private AccountPanel account;
+        private Button musicButton;
+        private Button soundsButton;
 
         protected override string ScreenName => "home";
 
@@ -37,11 +41,27 @@ namespace MarketCrash.UI
             connectionLabel = Root.Q<Label>("connection-label");
             settings = Root.Q("settings");
 
+            musicButton = Root.Q<Button>("music-button");
+            soundsButton = Root.Q<Button>("sounds-button");
+            musicButton.clicked += () => ShowSound(SoundPlayer.MusicOn = !SoundPlayer.MusicOn, SoundPlayer.SoundsOn);
+            soundsButton.clicked += () => ShowSound(SoundPlayer.MusicOn, SoundPlayer.SoundsOn = !SoundPlayer.SoundsOn);
+            ShowSound(SoundPlayer.MusicOn, SoundPlayer.SoundsOn);
+
             nameField.SetValueWithoutNotify(PlayerPrefs.GetString(PrefName, DefaultName));
             codeField.RegisterValueChangedCallback(e => codeField.SetValueWithoutNotify(e.newValue.ToUpperInvariant()));
             serverField.RegisterValueChangedCallback(e => ChangeServer(e.newValue));
             farmButton.clicked += () => Run(GoToFarm());
-            Root.Q<Button>("settings-button").clicked += () => settings.ToggleInClassList("hidden");
+            account = new AccountPanel(Root, Run);
+            Root.Q<Button>("account-button").clicked += () =>
+            {
+                settings.AddToClassList("hidden");
+                account.Toggle(Client);
+            };
+            Root.Q<Button>("settings-button").clicked += () =>
+            {
+                account.Close();
+                settings.ToggleInClassList("hidden");
+            };
             Root.Q<Button>("close-button").clicked += () => settings.AddToClassList("hidden");
             hostButton.clicked += () => Run(Client.CreateRoom(PlayerName()));
             joinButton.clicked += () => Run(JoinFriends(codeField.value.Trim()));
@@ -87,6 +107,14 @@ namespace MarketCrash.UI
             farmButton.SetEnabled(connected);
             hostButton.SetEnabled(connected);
             joinButton.SetEnabled(connected);
+        }
+
+        private void ShowSound(bool music, bool sounds)
+        {
+            musicButton.text = music ? "Music on" : "Music off";
+            soundsButton.text = sounds ? "Sounds on" : "Sounds off";
+            musicButton.EnableInClassList("button--quiet", !music);
+            soundsButton.EnableInClassList("button--quiet", !sounds);
         }
 
         private void ChangeServer(string url)

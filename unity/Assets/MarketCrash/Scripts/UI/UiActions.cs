@@ -1,4 +1,5 @@
 using System.Threading.Tasks;
+using MarketCrash.Audio;
 using MarketCrash.Net;
 using UnityEngine.UIElements;
 
@@ -18,6 +19,7 @@ namespace MarketCrash.UI
             catch (ActionException e)
             {
                 SetError(errorLabel, e.Message);
+                SoundPlayer.Play(Sound.Refuse);
             }
         }
 

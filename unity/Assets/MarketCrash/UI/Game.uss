@@ -232,6 +232,22 @@
     margin: 0;
 }
 
+#report-done {
+    margin-left: 12px;
+}
+
+.news-chips {
+    align-items: flex-start;
+}
+
+.market-chip {
+    margin: 0 0 10px 0;
+}
+
+.market-chip #market-wanted {
+    margin: 0 4px 0 14px;
+}
+
 .weather-text {
     font-size: 28px;
     color: var(--color-text);
@@ -338,6 +354,10 @@
     height: 104px;
     margin: 0 10px 0 0;
     padding: 0;
+}
+
+.side-button--slim {
+    width: 132px;
 }
 
 .level-track {

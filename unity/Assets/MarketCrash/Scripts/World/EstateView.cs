@@ -31,6 +31,9 @@ namespace MarketCrash.World
         private readonly List<FarmAnimal> animals = new List<FarmAnimal>();
         private readonly List<string> kinds = new List<string>();
 
+        /// <summary>Kind of each animal on the farm.</summary>
+        public IReadOnlyList<string> Herd => kinds;
+
         public void Configure(GameObject[] houseLevels, GameObject[] barnLevels, GameObject[] toolLevels, GameObject tree, Transform[] spots, AnimalPrefab[] prefabs)
         {
             houses = houseLevels;

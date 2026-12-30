@@ -1,5 +1,21 @@
 # Art credits
 
+The recordings in `Audio/` are CC0 too, all from opengameart.org unless noted:
+
+| Files | From | Author |
+| --- | --- | --- |
+| `Music/apple_cider.ogg` | Apple Cider | see opengameart.org/content/apple-cider |
+| `Music/calm_track.ogg` | Calm Track | see opengameart.org/content/calm-track |
+| `tap`, `refuse`, `confirm` | Interface Sounds | Kenney |
+| `harvest_*`, `coins_*` | 50 RPG sound effects | Kenney |
+| `plant_*`, `build_*`, `bell` | 100 CC0 SFX | see opengameart.org/content/100-cc0-sfx |
+| `level_up` | UI Sounds | see opengameart.org/content/ui-sounds |
+| `sheep_1` | Sheep Baa | see opengameart.org/node/132779 |
+| `sheep_2`, `cow_*` | Baby Animals | see opengameart.org/content/baby-animals-sounds-pack |
+| `hens` | Hens, worried (1039) | BigSoundBank, bigsoundbank.com |
+
+`Audio/Generated/` is made by `Editor/NatureSounds.cs`.
+
 All model packs are CC0 (public domain). Credit is optional. Only the models the game uses are included.
 
 | Folder | Pack | Author |
