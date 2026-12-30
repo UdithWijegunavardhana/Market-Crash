@@ -11,6 +11,8 @@ export const LINES = [
   { id: 'bringing', text: `I'm bringing ${CROP}!` },
   { id: 'avoid', text: `Don't bring ${CROP}!` },
   { id: 'need', text: `Who has ${CROP}?` },
+  { id: 'rain', text: 'Rain is coming!' },
+  { id: 'heat', text: 'It will get hot!' },
   { id: 'hello', text: 'Hello!' },
   { id: 'thanks', text: 'Thank you!' },
   { id: 'luck', text: 'Good luck!' },

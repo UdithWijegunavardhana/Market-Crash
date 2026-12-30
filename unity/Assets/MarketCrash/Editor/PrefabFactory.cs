@@ -9,7 +9,7 @@ using UnityEngine;
 namespace MarketCrash.EditorTools
 {
     /// <summary>Builds the farmer prefabs out of the model packs, and helps the other builders put parts together.</summary>
-    public static class PrefabFactory
+    public static partial class PrefabFactory
     {
         private const string Folder = "Assets/MarketCrash/Prefabs/";
         private const float FarmerScale = 0.62f;
@@ -93,28 +93,8 @@ namespace MarketCrash.EditorTools
             animator.applyRootMotion = false;
 
             var farmer = root.AddComponent<Farmer>();
-            farmer.Configure(animator, AddHat(model.transform));
+            farmer.Configure(animator, AddHats(model.transform));
             return SavePrefab(root).GetComponent<Farmer>();
-        }
-
-        /// <summary>Straw hat resting on the head. Returns the ribbon, which takes the player's color.</summary>
-        private static Renderer AddHat(Transform model)
-        {
-            var bones = model.GetComponentsInChildren<Transform>();
-            var head = bones.First(bone => bone.name == "head");
-            var skull = bones.First(bone => bone.name.EndsWith("_Head")).GetComponent<Renderer>().bounds;
-            var straw = MeshFactory.Paint("Straw", new Color(0.93f, 0.78f, 0.45f));
-            var ribbon = MeshFactory.Paint("Ribbon", Color.white);
-            var hatMesh = MeshFactory.Lathe("Hat", 14, new Vector2(0f, 0.02f), new Vector2(0.98f, -0.1f), new Vector2(1f, -0.06f),
-                new Vector2(0.56f, 0.06f), new Vector2(0.5f, 0.42f), new Vector2(0.34f, 0.54f), new Vector2(0f, 0.56f));
-            var bandMesh = MeshFactory.Lathe("HatBand", 14, new Vector2(0.57f, 0.06f), new Vector2(0.555f, 0.18f), new Vector2(0.5f, 0.18f));
-
-            var width = Mathf.Max(skull.size.x, skull.size.z) * 0.86f;
-            var place = new Vector3(skull.center.x, skull.max.y - skull.size.y * 0.22f, skull.center.z);
-            var hat = Shape(null, "Hat", hatMesh, straw, place, Vector3.one * width, Quaternion.Euler(-6f, 0f, 0f));
-            var band = Shape(hat.transform, "Band", bandMesh, ribbon, Vector3.zero, Vector3.one, Quaternion.identity);
-            hat.transform.SetParent(head, true);
-            return band.GetComponent<Renderer>();
         }
 
         public static GameObject SavePrefab(GameObject root)

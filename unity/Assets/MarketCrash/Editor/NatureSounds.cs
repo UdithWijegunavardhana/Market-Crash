@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace MarketCrash.EditorTools
 {
-    /// <summary>Makes the sounds of nature out of noise and tones: rain, wind, birds, crickets and thunder.</summary>
+    /// <summary>Makes the sounds of nature out of noise and tones: rain, wind, birds, crickets and thunder. And the thump of a price that crashes.</summary>
     public static class NatureSounds
     {
         public const string Folder = "Assets/MarketCrash/Audio/Generated/";
@@ -21,6 +21,7 @@ namespace MarketCrash.EditorTools
             Loop("birds", 24f, Birds);
             Loop("crickets", 8f, Crickets);
             Save("thunder", Thunder(5f));
+            Save("crash", Crash(1.4f));
             AssetDatabase.Refresh();
         }
 
@@ -113,6 +114,24 @@ namespace MarketCrash.EditorTools
                 var rolls = 0.45f + 0.9f * Mathf.PerlinNoise(time * 2.6f, 8f);
                 sound[i] = rumble[i] * 9f * rolls * Mathf.Exp(-time * 0.75f) + crack[i] * 1.1f * Mathf.Exp(-time * 6f);
                 sound[i] *= Mathf.Clamp01(time * 30f) * Mathf.Clamp01((seconds - time) * 1.5f);
+            }
+            return sound;
+        }
+
+        /// <summary>A tone that slides down, and a heavy thump where it lands.</summary>
+        private static float[] Crash(float seconds)
+        {
+            const float landsAt = 0.55f;
+            var length = (int)(seconds * Rate);
+            var thump = LowPass(Noise(length, new System.Random(9)), 700f);
+            var sound = new float[length];
+            var turn = 0f;
+            for (var i = 0; i < length; i++)
+            {
+                var time = (float)i / Rate;
+                turn += 2f * Mathf.PI * Mathf.Lerp(620f, 110f, time / landsAt) / Rate;
+                if (time < landsAt) sound[i] = (Mathf.Sin(turn) + 0.4f * Mathf.Sin(2f * turn)) * 0.35f * Mathf.Clamp01(time * 40f);
+                else sound[i] = (Mathf.Sin(Turn(70f, i)) * 0.9f + thump[i] * 2.4f) * Mathf.Exp(-(time - landsAt) * 7f);
             }
             return sound;
         }

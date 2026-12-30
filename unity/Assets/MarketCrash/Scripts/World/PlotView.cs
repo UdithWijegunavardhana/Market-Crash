@@ -19,6 +19,7 @@ namespace MarketCrash.World
         private const float Overshoot = 1.9f;
         private const float RipeBounce = 0.05f;
         private const float RipeBounceSpeed = 4f;
+        private const float GiantSize = 1.45f;
 
         [SerializeField] private GameObject soil;
         [SerializeField] private GameObject wild;
@@ -33,6 +34,7 @@ namespace MarketCrash.World
         private float elapsed = GrowSeconds;
         private bool isNew;
         private bool beckons;
+        private float size = 1f;
 
         public void Configure(GameObject soilObject, GameObject wildGrass, CropCatalog cropCatalog)
         {
@@ -60,9 +62,11 @@ namespace MarketCrash.World
         /// <param name="growth">1 is ripe.</param>
         /// <param name="delay">Seconds to wait before growing, to ripple across a field.</param>
         /// <param name="invites">Whether the plants bob gently, to ask for a tap.</param>
-        public void Show(string newCropId, float growth, float delay = 0f, bool invites = false)
+        /// <param name="giant">Whether they grow from a seed of the merchant.</param>
+        public void Show(string newCropId, float growth, float delay = 0f, bool invites = false, bool giant = false)
         {
             beckons = invites;
+            size = giant ? GiantSize : 1f;
             if (cropId == newCropId && Mathf.Approximately(toGrowth, growth)) return;
             isNew = cropId != newCropId;
             if (isNew) Replant(newCropId);
@@ -106,7 +110,7 @@ namespace MarketCrash.World
             if (bed == null) return;
             if (elapsed >= GrowSeconds)
             {
-                if (beckons) bed.localScale = new Vector3(1f, 1f + RipeBounce * Mathf.Sin(Time.time * RipeBounceSpeed), 1f);
+                if (beckons) bed.localScale = SizeAt(1f + RipeBounce * Mathf.Sin(Time.time * RipeBounceSpeed));
                 return;
             }
             elapsed += Time.deltaTime;
@@ -114,8 +118,10 @@ namespace MarketCrash.World
             var progress = Mathf.Clamp01(elapsed / GrowSeconds);
             shown = Mathf.Lerp(fromGrowth, toGrowth, progress);
             foreach (var (plant, pace) in plants) plant.Show(shown >= 1f ? 1f : shown * pace);
-            bed.localScale = isNew ? new Vector3(1f, EaseOutBack(progress), 1f) : Vector3.one;
+            bed.localScale = SizeAt(isNew ? EaseOutBack(progress) : 1f);
         }
+
+        private Vector3 SizeAt(float height) => new Vector3(1f, height, 1f) * size;
 
         private static float EaseOutBack(float t)
         {

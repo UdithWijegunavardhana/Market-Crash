@@ -18,12 +18,12 @@ namespace MarketCrash.World
         private const float WorkSeconds = 5f;
         private const long SpeechMs = 8000;
         private const float SproutGrowth = 0.02f;
-        private const int GrowthSteps = 40;
         private const int MorningHour = 6;
         private const int NoonHour = 11;
         private const int SunsetHour = 17;
         private const int NightHour = 19;
         private const int FollowClock = -1;
+        private const string Winter = "winter";
 
         [SerializeField] private Village village;
         [SerializeField] private CameraRig rig;
@@ -37,6 +37,8 @@ namespace MarketCrash.World
         [SerializeField] private MarketGoods goods;
         [SerializeField] private MarketCarts carts;
         [SerializeField] private Projects projects;
+        [SerializeField] private TownLife town;
+        [SerializeField] private Seasons seasons;
         [SerializeField] private NightLights nightLights;
         [SerializeField] private WildLife wildLife;
         [SerializeField] private Soundscape soundscape;
@@ -46,14 +48,15 @@ namespace MarketCrash.World
         private PartyClient client;
         private float nextRefresh;
         private MarketDayReport shownMarket;
-        private (int entered, int unloaded, bool isOver) shownStep;
+        private Sight shownSight;
+        private (int entered, int unloaded, int called, bool isCrowning, bool isOver) shownStep;
         private readonly AnimalCalls animalCalls = new AnimalCalls();
         private readonly Dictionary<string, string[]> lastCrops = new Dictionary<string, string[]>();
         private readonly Dictionary<string, float> backAt = new Dictionary<string, float>();
 
         private bool IsOpen => client.Room == null && client.Village != null;
 
-        public void Configure(Village worldVillage, CameraRig cameraRig, Daylight light, Weather sky, NameTags nameTags, VillageScreen villageScreen, CameraRig.Shot farm, CameraRig.Shot market, MarketGoods marketGoods, MarketCarts marketCarts, Projects villageProjects, NightLights lanterns, WildLife smallLife, Soundscape sounds)
+        public void Configure(Village worldVillage, CameraRig cameraRig, Daylight light, Weather sky, NameTags nameTags, VillageScreen villageScreen, CameraRig.Shot farm, CameraRig.Shot market, MarketGoods marketGoods, MarketCarts marketCarts, Projects villageProjects, TownLife townLife, Seasons fourSeasons, NightLights lanterns, WildLife smallLife, Soundscape sounds)
         {
             village = worldVillage;
             rig = cameraRig;
@@ -66,6 +69,8 @@ namespace MarketCrash.World
             goods = marketGoods;
             carts = marketCarts;
             projects = villageProjects;
+            town = townLife;
+            seasons = fourSeasons;
             nightLights = lanterns;
             wildLife = smallLife;
             soundscape = sounds;
@@ -96,15 +101,18 @@ namespace MarketCrash.World
             rig.Frame(ShotNow());
             if (screen.AtMarket != shownMarket) Render();
             else if (shownMarket != null) FollowMarket();
+            if (screen.Looking != shownSight) nextRefresh = 0f;
             if (Time.time < nextRefresh) return;
             nextRefresh = Time.time + RefreshSeconds;
+            shownSight = screen.Looking;
             ShowNow();
         }
 
         private CameraRig.Shot ShotNow()
         {
             if (screen.AtMarket != null) return marketShot;
-            if (screen.AtGoal is int goal && projects.TryGetShot(goal, out var site)) return site;
+            if (screen.Looking == Sight.Goal && projects.TryGetShot(screen.GoalOnShow, out var site)) return site;
+            if (town.TryGetShot(screen.Looking, out var place)) return place;
             return village.Farms[screen.Visiting].ToWorld(farmShot);
         }
 
@@ -120,6 +128,8 @@ namespace MarketCrash.World
                 carts.Clear();
                 shownMarket = null;
                 projects.Hide();
+                town.Hide();
+                seasons.Hide();
                 foreach (var farm in village.Farms)
                 {
                     farm.Estate.ShowPlain();
@@ -163,7 +173,7 @@ namespace MarketCrash.World
         private void FollowMarket()
         {
             var reveal = screen.Reveal;
-            var step = (reveal.Entered, reveal.Unloaded, reveal.IsOver);
+            var step = (reveal.Entered, reveal.Unloaded, reveal.Called, reveal.IsCrowning, reveal.IsOver);
             if (step == shownStep) return;
             goods.Show(shownMarket, shownMarket.Farms.Where(farm => reveal.HasUnloaded(farm.Id)).Select(farm => farm.Id).ToList());
             if (!reveal.IsOver)
@@ -203,8 +213,8 @@ namespace MarketCrash.World
         {
             var sale = SaleOf(farm.Id);
             var speech = SpeechOf(farm.Id);
-            if (sale != null) tags.Set(farm.Id, resident.Farmer, UiText.Plain(farm.Name), screen.Reveal.IsOver ? $"{UiText.Signed(sale.Earned)} coins" : "", speech: speech);
-            else tags.Set(farm.Id, resident.Farmer, UiText.Plain(farm.Name), farm.Online ? "" : "Away", "status--waiting", speech);
+            if (sale != null) tags.Set(farm.Id, resident.Farmer, UiText.Plain(farm.Name), IsPaid(sale) ? $"{UiText.Signed(sale.Earned)} coins" : "", speech: speech);
+            else tags.Set(farm.Id, resident.Farmer, UiText.Plain(farm.Name), farm.Online ? "" : "Away", "status--waiting", speech, farm.Title);
         }
 
         /// <summary>What a farmer has just said, or nothing.</summary>
@@ -219,19 +229,40 @@ namespace MarketCrash.World
         {
             var sale = SaleOf(resident.Player.Id);
             if (sale == null) resident.Farmer.GoTo(resident.Farm.FarmerPosition, resident.Farm.Facing, Farmer.Mood.Idle);
-            else resident.Farmer.GoTo(village.SquareSpot(resident.Index), village.SquareFacing, screen.Reveal.IsOver && sale.Earned == shownMarket.Farms.Max(other => other.Earned) ? Farmer.Mood.Cheer : Farmer.Mood.Idle);
+            else resident.Farmer.GoTo(village.SquareSpot(resident.Index), village.SquareFacing, MoodAt(sale));
+        }
+
+        /// <summary>The best farmer is told what the day brought before the others.</summary>
+        private bool IsPaid(CartSale sale) => screen.Reveal.IsOver || screen.Reveal.IsCrowning && sale == shownMarket.Best;
+
+        /// <summary>Farmers cheer or despair when the price of something they brought is called.</summary>
+        private Farmer.Mood MoodAt(CartSale sale)
+        {
+            var reveal = screen.Reveal;
+            if (reveal.IsOver || reveal.IsCrowning) return sale.Earned == shownMarket.Best.Earned ? Farmer.Mood.Cheer : Farmer.Mood.Idle;
+            if (reveal.NewestPrice == null || !sale.Cart.ContainsKey(reveal.NewestPrice.Crop)) return Farmer.Mood.Idle;
+            return MarketVerdict.Of(reveal.NewestPrice).Kind switch
+            {
+                MarketVerdict.Kinds.Crash => Farmer.Mood.Sulk,
+                MarketVerdict.Kinds.Good => Farmer.Mood.Cheer,
+                MarketVerdict.Kinds.Boom => Farmer.Mood.Cheer,
+                _ => Farmer.Mood.Idle,
+            };
         }
 
         private void ShowNow()
         {
             var now = client.ServerNowMs;
-            var place = shownMarket != null ? marketShot.focus : village.Farms[screen.Visiting].transform.position;
+            var place = PlaceOnShow();
             var hour = fixedHour == FollowClock ? DateTime.Now.Hour : fixedHour;
             var sky = client.Village.WeatherFrom(now).FirstOrDefault()?.Kind;
-            weather.Show(sky, place);
-            wildLife.Show(!IsNight(hour) && !Weather.IsWet(sky), place);
+            var isWinter = client.Village.Season.Id == Winter;
+            weather.Show(sky, place, isWinter);
+            seasons.Show(client.Village.Season.Id, place);
+            town.Show(client.Village, screen.Looking, shownMarket, screen.Reveal, now);
+            wildLife.Show(!IsNight(hour) && !isWinter && !Weather.IsWet(sky), place);
             daylight.Set(weather.Under(MoodAt(hour)));
-            nightLights.Show(IsNight(hour), place);
+            nightLights.Show(IsNight(hour), place, isWinter);
             soundscape.Show(IsNight(hour), weather.Rain, weather.WindNow);
             animalCalls.Listen(village.Farms[screen.Visiting].Estate.Herd);
             var farms = client.Village.MineFirst;
@@ -240,9 +271,17 @@ namespace MarketCrash.World
                 var farm = farms[resident.Index];
                 if (shownMarket != null || !backAt.TryGetValue(farm.Id, out var back) || Time.time >= back) Rest(resident);
                 Tag(resident, farm);
-                resident.Farm.Show(farm.Plots.Select(planting => (planting?.Crop, GrowthOf(planting, now))).ToList());
+                resident.Farmer.Wear(farm.Hat);
+                resident.Farm.Show(farm.Plots.Select(planting => (planting?.Crop, GrowthOf(planting, now), planting?.Giant == true)).ToList());
                 resident.Farm.Estate.Show(farm.Estate.House, farm.Estate.Barn, farm.Estate.Tools, farm.Estate.Animals.Select(animal => (animal.Kind, animal.IsReady(now))).ToList());
             }
+        }
+
+        private Vector3 PlaceOnShow()
+        {
+            if (shownMarket != null) return marketShot.focus;
+            var isInTown = town.TryGetShot(screen.Looking, out var shot) || screen.Looking == Sight.Goal && projects.TryGetShot(screen.GoalOnShow, out shot);
+            return isInTown ? Vector3.ProjectOnPlane(shot.focus, Vector3.up) : village.Farms[screen.Visiting].transform.position;
         }
 
         private Daylight.Mood MoodAt(int hour) =>
@@ -250,8 +289,7 @@ namespace MarketCrash.World
 
         private static bool IsNight(int hour) => hour < MorningHour || hour >= NightHour;
 
-        /// <summary>Plants grow in visible steps, from a sprout to full size only when ripe.</summary>
         private static float GrowthOf(Planting planting, long now) =>
-            planting == null ? 0f : Mathf.Lerp(SproutGrowth, 1f, Mathf.Floor(planting.Progress(now) * GrowthSteps) / GrowthSteps);
+            planting == null ? 0f : Mathf.Lerp(SproutGrowth, 1f, PlantGrowth.InSteps(planting.Progress(now)));
     }
 }

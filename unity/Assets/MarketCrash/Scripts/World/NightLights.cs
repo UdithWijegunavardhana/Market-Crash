@@ -26,12 +26,13 @@ namespace MarketCrash.World
         }
 
         /// <param name="place">Where the camera looks.</param>
-        public void Show(bool night, Vector3 place)
+        /// <param name="isWinter">Whether it is too cold for fireflies.</param>
+        public void Show(bool night, Vector3 place, bool isWinter = false)
         {
             dark = night;
             transform.position = place;
             var emission = fireflies.emission;
-            emission.enabled = night;
+            emission.enabled = night && !isWinter;
             var nearest = lanterns.OrderBy(lantern => (lantern.transform.position - place).sqrMagnitude).Take(MaxLit).ToList();
             foreach (var lantern in lanterns) lantern.enabled = level > 0f && nearest.Contains(lantern);
         }

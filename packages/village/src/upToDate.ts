@@ -1,4 +1,6 @@
+import { holdFestival } from './festival';
 import { drawGoal } from './goal';
+import { drawJobs } from './jobs';
 import { settleMarketDay } from './marketDay';
 import { countEarnings, turnWeek, weekAt } from './ranking';
 import type { Village } from './rules';
@@ -11,6 +13,7 @@ export function upToDate(village: Village, now: number, speed = 1): Village {
   const sold = settleMarketDay(village, now, speed);
   const report = sold.marketDay?.last;
   const counted = report && report !== village.marketDay?.last ? countEarnings(sold, report, speed) : sold;
-  const turned = turnSeason(turnWeek(counted, weekAt(now, speed)), seasonAt(now, speed));
-  return drawTownOrder(drawGoal(spreadRumour(turned, now, speed)), now, speed);
+  const week = weekAt(now, speed);
+  const turned = drawJobs(turnSeason(turnWeek(counted, week), seasonAt(now, speed)), week);
+  return drawTownOrder(drawGoal(spreadRumour(holdFestival(turned, now, speed), now, speed)), now, speed);
 }

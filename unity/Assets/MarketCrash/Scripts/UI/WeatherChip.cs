@@ -36,8 +36,8 @@ namespace MarketCrash.UI
                 Panel.Close();
                 return;
             }
-            nowLabel.text = UiText.Title(ahead[0].Kind);
-            UiElements.SetIcon(icon, ahead[0].Kind);
+            nowLabel.text = UiText.Title(WeatherText.NameOf(ahead[0].Kind));
+            UiElements.SetIcon(icon, WeatherText.IconOf(ahead[0].Kind));
             ShowForecast(Forecast.From(ahead, now, DateTime.Now));
         }
 
@@ -54,7 +54,7 @@ namespace MarketCrash.UI
         {
             var card = UiElements.Box("chip-card");
             card.Add(UiElements.Text(part.Name, "chip-card-caption"));
-            card.Add(UiElements.Icon(part.Kind));
+            card.Add(UiElements.Icon(WeatherText.IconOf(part.Kind)));
             card.Add(UiElements.Text(part.Words, "chip-card-text"));
             return card;
         }

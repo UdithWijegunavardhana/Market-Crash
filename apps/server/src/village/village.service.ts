@@ -2,33 +2,48 @@ import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { RoomError } from '@party/engine';
 import {
   addFarm,
+  answerDeal,
   answerOffer,
+  askPrice,
+  bringFood,
   buyAnimal,
+  buyGiantSeeds,
   buyLand,
+  chooseWanted,
   collect,
   declineOrder,
   deliver,
   type FarmKey,
   guessMarket,
   harvest,
+  harvestField,
   helpVillage,
   loadCart,
   makeOffer,
+  moveCold,
   msToNextSlot,
   newVillage,
   plant,
+  plantRow,
+  proposeDeal,
   removeFarm,
   say,
   sell,
   sellAnimal,
   snapshotFor,
+  spyOn,
+  startHaggle,
   supplyTown,
+  takeBackDeal,
   takeBackOffer,
   upgrade,
   upToDate,
   type Village,
   VillageEvents,
+  voteFor,
+  waterField,
   waterFor,
+  wear,
 } from '@party/village';
 import { randomInt, randomUUID } from 'node:crypto';
 import type { Socket } from 'socket.io';
@@ -129,8 +144,8 @@ export class VillageService implements OnModuleInit, OnModuleDestroy {
     if (owner) this.broadcast(owner.villageId);
   }
 
-  plant(socket: Socket, plot: unknown, crop: unknown) {
-    this.change(socket, (village, farmId, now) => plant(village, farmId, plot, crop, now, this.speed));
+  plant(socket: Socket, plot: unknown, crop: unknown, giant: unknown) {
+    this.change(socket, (village, farmId, now) => plant(village, farmId, plot, crop, now, this.speed, giant));
   }
 
   harvest(socket: Socket, plots: unknown) {
@@ -203,6 +218,66 @@ export class VillageService implements OnModuleInit, OnModuleDestroy {
 
   supply(socket: Socket, crates: unknown) {
     this.change(socket, (village, farmId) => supplyTown(village, farmId, crates));
+  }
+
+  proposeDeal(socket: Socket, to: unknown, gives: unknown, wants: unknown) {
+    this.change(socket, (village, farmId) => proposeDeal(village, farmId, to, gives, wants));
+  }
+
+  answerDeal(socket: Socket, deal: unknown, accept: unknown) {
+    this.change(socket, (village, farmId) => answerDeal(village, farmId, deal, accept));
+  }
+
+  takeBackDeal(socket: Socket, deal: unknown) {
+    this.change(socket, (village, farmId) => takeBackDeal(village, farmId, deal));
+  }
+
+  spy(socket: Socket, farm: unknown) {
+    this.change(socket, (village, farmId) => spyOn(village, farmId, farm));
+  }
+
+  haggle(socket: Socket, crop: unknown) {
+    this.change(socket, (village, farmId) => startHaggle(village, farmId, crop));
+  }
+
+  askPrice(socket: Socket, price: unknown) {
+    this.change(socket, (village, farmId) => askPrice(village, farmId, price));
+  }
+
+  cool(socket: Socket, crop: unknown, crates: unknown, back: unknown) {
+    this.change(socket, (village, farmId) => moveCold(village, farmId, crop, crates, back));
+  }
+
+  chooseWanted(socket: Socket, crop: unknown) {
+    this.change(socket, (village, farmId) => chooseWanted(village, farmId, crop));
+  }
+
+  plantRow(socket: Socket, crop: unknown) {
+    this.change(socket, (village, farmId, now) => plantRow(village, farmId, crop, now, this.speed));
+  }
+
+  waterField(socket: Socket) {
+    this.change(socket, (village, farmId, now) => waterField(village, farmId, now, this.speed));
+  }
+
+  harvestField(socket: Socket) {
+    this.change(socket, (village, farmId, now) => harvestField(village, farmId, now));
+  }
+
+  bringFood(socket: Socket, crop: unknown, crates: unknown) {
+    this.change(socket, (village, farmId) => bringFood(village, farmId, crop, crates));
+  }
+
+  vote(socket: Socket, farm: unknown) {
+    this.change(socket, (village, farmId) => voteFor(village, farmId, farm));
+  }
+
+  buySeeds(socket: Socket) {
+    this.change(socket, (village, farmId, now) => buyGiantSeeds(village, farmId, now, this.speed));
+  }
+
+  wear(socket: Socket, title: unknown, hat: unknown) {
+    this.change(socket, (village, farmId) => wear(village, farmId, title, hat));
   }
 
   /** Takes a farm out of the village. The village gets a new code, so who had to leave cannot come back with the old one. */

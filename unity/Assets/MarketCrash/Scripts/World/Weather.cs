@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace MarketCrash.World
 {
-    /// <summary>Shows a kind of weather: changes the light and the wind, and adds rain and lightning.</summary>
+    /// <summary>Shows a kind of weather: changes the light and the wind, and adds rain or snow, and lightning.</summary>
     public class Weather : MonoBehaviour
     {
         [Serializable]
@@ -37,24 +37,28 @@ namespace MarketCrash.World
 
         [SerializeField] private Look[] looks;
         [SerializeField] private ParticleSystem[] rain;
+        [SerializeField] private ParticleSystem snow;
         [SerializeField] private Light lightning;
         [SerializeField] private float lightningIntensity = 0.7f;
 
         private float[] fullRates;
+        private float fullSnow;
+        private bool freezes;
         private Look current;
         private float nextFlash;
         private float wind = Breeze;
         private float windTime;
 
-        public void Configure(Look[] weatherLooks, ParticleSystem[] rainParts, Light lightningLight)
+        public void Configure(Look[] weatherLooks, ParticleSystem[] rainParts, ParticleSystem snowfall, Light lightningLight)
         {
             looks = weatherLooks;
             rain = rainParts;
+            snow = snowfall;
             lightning = lightningLight;
         }
 
         /// <summary>0 is dry, 1 the heaviest rain.</summary>
-        public float Rain => current.rain;
+        public float Rain => freezes ? 0f : current.rain;
 
         /// <summary>1 is a breeze.</summary>
         public float WindNow => wind;
@@ -63,17 +67,21 @@ namespace MarketCrash.World
 
         /// <param name="kind">As sent by the server. Null or unknown kinds are plain, dry weather.</param>
         /// <param name="place">Where the camera looks. Rain falls around it.</param>
-        public void Show(string kind, Vector3 place)
+        /// <param name="isWinter">Whether rain falls as snow.</param>
+        public void Show(string kind, Vector3 place, bool isWinter = false)
         {
             transform.position = place;
-            if (kind == current.kind) return;
+            if (kind == current.kind && isWinter == freezes) return;
+            freezes = isWinter;
             current = looks.FirstOrDefault(look => look.kind == kind);
             nextFlash = Time.time + MinFlashGap;
             for (var i = 0; i < rain.Length; i++)
             {
                 var emission = rain[i].emission;
-                emission.rateOverTimeMultiplier = fullRates[i] * current.rain;
+                emission.rateOverTimeMultiplier = fullRates[i] * Rain;
             }
+            var flakes = snow.emission;
+            flakes.rateOverTimeMultiplier = freezes ? fullSnow * current.rain : 0f;
         }
 
         /// <summary>The time of day as it looks in the current weather.</summary>
@@ -97,6 +105,9 @@ namespace MarketCrash.World
                 var emission = part.emission;
                 emission.rateOverTimeMultiplier = 0f;
             }
+            var flakes = snow.emission;
+            fullSnow = flakes.rateOverTimeMultiplier;
+            flakes.rateOverTimeMultiplier = 0f;
             lightning.enabled = false;
         }
 
@@ -106,7 +117,7 @@ namespace MarketCrash.World
             windTime += Time.deltaTime * (0.8f + 0.6f * wind);
             Shader.SetGlobalVector(Wind, new Vector4(wind, windTime));
             var sinceFlash = Time.time - nextFlash;
-            var flashes = current.lightning && sinceFlash >= 0f && sinceFlash < FlashSeconds;
+            var flashes = current.lightning && !freezes && sinceFlash >= 0f && sinceFlash < FlashSeconds;
             if (flashes && !lightning.enabled) SoundPlayer.Play(Sound.Thunder);
             lightning.enabled = flashes;
             if (lightning.enabled) lightning.intensity = lightningIntensity * (1f - sinceFlash / FlashSeconds);

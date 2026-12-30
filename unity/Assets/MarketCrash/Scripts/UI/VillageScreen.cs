@@ -33,11 +33,14 @@ namespace MarketCrash.UI
         private VisualElement ownTools;
         private VisualElement neighbourTools;
         private Button waterButton;
+        private Button spyButton;
         private WeatherChip weather;
         private StoreChip store;
         private RumourChip rumour;
+        private SpecialChip special;
         private TogetherPanel together;
         private Label offersBadge;
+        private Label villageBadge;
         private MarketChip marketChip;
         private MarketPanel marketPanel;
         private MarketReport report;
@@ -66,11 +69,13 @@ namespace MarketCrash.UI
         /// <summary>How far the carts of that market day are, or null.</summary>
         public MarketReveal Reveal => report?.Reveal;
 
-        /// <summary>
-        /// Number of the village goal on show, or null: the one the farmers work on while its page is open, or for a
-        /// moment the one they just reached.
-        /// </summary>
-        public int? AtGoal => AtMarket != null || !IsShown ? (int?)null : Time.time < celebrateUntil ? reachedGoal : together.IsAtGoal ? Village.Goal.Number : (int?)null;
+        /// <summary>What the player looks at: the farm, or what the open page is about. A goal that was just reached comes first.</summary>
+        public Sight Looking => AtMarket != null || !IsShown ? Sight.Farm : IsCelebrating ? Sight.Goal : together.Sight;
+
+        /// <summary>Number of the village goal on show: the one the farmers work on, or for a moment the one they just reached.</summary>
+        public int GoalOnShow => IsCelebrating ? reachedGoal : Village.Goal.Number;
+
+        private bool IsCelebrating => Time.time < celebrateUntil;
 
         protected override string ScreenName => "village";
 
@@ -95,11 +100,15 @@ namespace MarketCrash.UI
             neighbourTools = Root.Q("neighbour-tools");
             waterButton = Root.Q<Button>("water-button");
             waterButton.clicked += () => Act(Client.WaterFor(Village.MineFirst[Visiting].Id), "You watered the plant that needs longest. It ripens sooner now.");
+            spyButton = Root.Q<Button>("spy-button");
+            spyButton.clicked += () => Act(Client.SpyOn(Village.MineFirst[Visiting].Id));
             weather = new WeatherChip(Root.Q("weather-chip"), Root.Q("forecast"), CloseChipPanels);
-            store = new StoreChip(Root.Q("store-chip"), Root.Q("store-panel"), CloseChipPanels);
+            store = new StoreChip(Root.Q("store-chip"), Root.Q("store-panel"), CloseChipPanels, (crop, crates, back) => Act(Client.Cool(crop, crates, back)));
             rumour = new RumourChip(Root.Q("rumour-chip"), () => Say(RumourChip.Tell(Village)));
+            special = new SpecialChip(Root.Q("special-chip"), () => Say(SpecialChip.Tell(Village, Client.ServerNowMs)));
             together = new TogetherPanel(Root.Q("together"));
             offersBadge = Root.Q<Label>("offers-badge");
+            villageBadge = Root.Q<Label>("village-badge");
             marketChip = new MarketChip(Root.Q("market-chip"));
             marketPanel = new MarketPanel(Root.Q("market-chip"), Root.Q("market-panel"), CloseChipPanels, crop => Client.GuessMarket(crop));
             report = new MarketReport(Root.Q("market-report"), OnSold, Refresh);
@@ -110,10 +119,11 @@ namespace MarketCrash.UI
             tabs = new VillageTab[] { seeds, market, orders, new ShopTab(Root, this, Open) };
             Show(seeds);
 
-            Root.Q("level-pill").RegisterCallback<ClickEvent>(_ => TellLevel());
+            Root.Q("level-pill").RegisterCallback<ClickEvent>(_ => Toggle(PageGroup.You));
             Root.Q<Button>("previous-button").clicked += () => Visit(-1);
             Root.Q<Button>("next-button").clicked += () => Visit(1);
-            Root.Q<Button>("together-button").clicked += ToggleTogether;
+            Root.Q<Button>("together-button").clicked += () => Toggle(PageGroup.People);
+            Root.Q<Button>("village-button").clicked += () => Toggle(PageGroup.Town);
             Root.Q<Button>("home-button").clicked += Leave;
         }
 
@@ -229,8 +239,10 @@ namespace MarketCrash.UI
             plotsLabel.text = $"{farm.Plots.Count}/{Village.MaxPlots}";
             levelLabel.text = farm.Level.ToString();
             levelBar.style.width = Length.Percent(Village.Own.LevelProgress * 100f);
-            UiElements.SetBadge(offersBadge, Village.Own.Offers.Count(offer => offer.To == Village.You));
+            UiElements.SetBadge(offersBadge, Village.Own.Offers.Count(offer => offer.To == Village.You) + Village.Own.Deals.Count(deal => deal.To == Village.You && !deal.Agreed));
+            UiElements.SetBadge(villageBadge, ThingsToDo());
             rumour.Show(Village);
+            special.Show(Village, AtMarket == null, Client.ServerNowMs);
             weather.Show(Village.WeatherFrom(Client.ServerNowMs), Client.ServerNowMs);
             store.Show(Village, isMine && AtMarket == null);
             marketChip.Show(Village, Client.ServerNowMs, isMine);
@@ -240,16 +252,33 @@ namespace MarketCrash.UI
             visitLabel.text = isMine ? "Your farm" : $"{UiText.Plain(farm.Name)}'s farm";
             ownTools.EnableInClassList("hidden", !isMine || AtMarket != null);
             neighbourTools.EnableInClassList("hidden", isMine || AtMarket != null);
-            waterButton.text = farm.Watered ? "Watered until the next market" : "Water a plant";
+            waterButton.text = farm.Watered ? "Watered" : "Water a plant";
             waterButton.SetEnabled(!farm.Watered);
+            var hint = HintOn(farm);
+            spyButton.text = hint == null ? $"Peek at the cart ({Village.MarketDay.SpyPrice})" : "Peeked";
+            spyButton.SetEnabled(hint == null);
             open.Refresh();
             orders.RefreshBadge();
             hintLabel.text = message != null && Time.time < messageUntil ? message : isMine ? open.Hint : NeighbourHint(farm);
         }
 
-        private static string NeighbourHint(VillageFarm farm) => farm.Coming
-            ? $"{UiText.Plain(farm.Name)} has packed a cart for the market. With what?"
-            : $"{UiText.Plain(farm.Name)} keeps the crops covered. Watch the prices!";
+        /// <summary>What waits at the places of the village: a ripe field, the merchant, a vote.</summary>
+        private int ThingsToDo() => new[]
+        {
+            Village.Field?.IsRipe(Client.ServerNowMs) == true,
+            Village.Merchant is Merchant stall && !stall.Bought && stall.Left > 0,
+            Village.Festival is Festival festival && festival.IsOn && festival.Vote == null,
+        }.Count(isWaiting => isWaiting);
+
+        private CartHint HintOn(VillageFarm farm) => Village.Own.Hints.Find(hint => hint.Farm == farm.Id);
+
+        private string NeighbourHint(VillageFarm farm)
+        {
+            var name = UiText.Plain(farm.Name);
+            if (HintOn(farm) is CartHint hint)
+                return hint.Kind == CartHint.Empty ? $"You peeked: {name}'s cart was still empty." : $"You peeked: {name}'s cart had {(hint.Kind == CartHint.Some ? "" : "no ")}{Village.CropOf(hint.Crop).Many}.";
+            return farm.Coming ? $"{name} has packed a cart for the market. With what?" : $"{name} keeps the crops covered. Watch the prices!";
+        }
 
         private void CloseChipPanels()
         {
@@ -278,13 +307,6 @@ namespace MarketCrash.UI
             foreach (var other in tabs) other.SetOpen(other == tab);
         }
 
-        private void TellLevel()
-        {
-            if (Visiting != 0) return;
-            var missing = Village.Own.NextLevelXp - Village.Own.Xp;
-            Say(missing > 0 ? $"Level {Village.Mine.Level}. {missing} more experience to the next one." : "You are a master farmer. There is nothing left to learn.");
-        }
-
         private string LevelNews(int level)
         {
             var opened = Village.Crops.Find(crop => crop.Level == level);
@@ -310,11 +332,11 @@ namespace MarketCrash.UI
             Say(null);
         }
 
-        private void ToggleTogether()
+        private void Toggle(PageGroup group)
         {
-            var wasOpen = together.IsOpen;
+            var wasOpen = together.IsOpenAt(group);
             CloseChipPanels();
-            if (!wasOpen) together.Open(Village);
+            if (!wasOpen) together.Open(group, Village);
         }
 
         private void TellNews()

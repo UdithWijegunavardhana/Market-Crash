@@ -51,10 +51,10 @@ export function weatherAt(villageId: string, now: number, speed = 1): WeatherKin
 }
 
 /** The weather now and next, with equal neighbouring spells joined into one. */
-export function forecast(villageId: string, now: number, speed = 1): WeatherSpell[] {
+export function forecast(villageId: string, now: number, speed = 1, length = FORECAST_SPELLS): WeatherSpell[] {
   const first = spellIndex(now, speed);
   const spells: WeatherSpell[] = [];
-  for (let index = first; index < first + FORECAST_SPELLS; index++) {
+  for (let index = first; index < first + length; index++) {
     const kind = kindOf(villageId, index);
     const until = spellStart(index + 1, speed);
     const last = spells[spells.length - 1];

@@ -35,11 +35,15 @@ describe('market stories', () => {
 
   it('say what moved the prices, who won and what was missing', () => {
     expect(linesOf(packed({ potato: 24 }, { potato: 24 }, { potato: 20 }))).toEqual([
-      'Three farmers brought potatoes, so the price fell by 62%.',
+      'Three farmers brought potatoes, so the price fell by 87%.',
       expect.stringMatching(/^Ann and Bob earned the most: \d+ coins\.$/),
       'The town wanted pumpkins, but nobody brought any.',
     ]);
-    expect(linesOf(packed({ carrot: 2 }, {}))[0]).toBe('Only Ann brought carrots, and the price rose by 83%.');
+    expect(linesOf(packed({ carrot: 2 }, {}))[0]).toBe('Only Ann brought carrots, and the price rose by 150%.');
+  });
+
+  it('lead with a crash rather than with a smaller surprise upwards', () => {
+    expect(linesOf(packed({ potato: 24 }, { potato: 24 }, { potato: 24 }, { carrot: 4 }))[0]).toBe('Three farmers brought potatoes, so the price fell by 87%.');
   });
 
   it('share a first place, and tell whether the rumour was true', () => {

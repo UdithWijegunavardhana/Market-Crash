@@ -31,6 +31,7 @@ namespace MarketCrash.EditorTools
                 Effect(Sound.Sheep, 0.4f, "sheep_1", "sheep_2"),
                 Effect(Sound.Cow, 0.55f, "cow_1", "cow_2"),
                 new SoundBank.Effect { sound = Sound.Thunder, clips = new[] { Clip("Generated/thunder.wav") }, volume = 0.6f },
+                new SoundBank.Effect { sound = Sound.Crash, clips = new[] { Clip("Generated/crash.wav") }, volume = 0.75f },
             };
             bank.effects[(int)Sound.Hen].excerpt = HenSeconds;
             bank.dayMusic = Clip("Music/apple_cider.ogg");

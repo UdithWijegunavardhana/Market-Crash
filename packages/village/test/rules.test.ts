@@ -103,7 +103,7 @@ describe('village farms', () => {
     expect(mine.plots[0]).toMatchObject({ crop: 'beans' });
     const seen = snapshotFor(village, 'f2', new Set(), NOW);
     expect(seen.farms[0].plots).toEqual([{ crop: 'covered', plantedAt: 0, readyAt: 0 }, null, null]);
-    expect(Object.keys(seen.farms[0]).sort()).toEqual(['coming', 'crowns', 'estate', 'id', 'landPrice', 'level', 'name', 'online', 'plots', 'seasonEarned', 'trophies', 'watered', 'weekEarned']);
+    expect(Object.keys(seen.farms[0]).sort()).toEqual(['badges', 'broken', 'coming', 'crowns', 'estate', 'hat', 'id', 'kept', 'landPrice', 'level', 'name', 'online', 'plots', 'seasonEarned', 'title', 'trophies', 'watered', 'weekEarned']);
     expect(seen.own.coins).toBe(100);
   });
 

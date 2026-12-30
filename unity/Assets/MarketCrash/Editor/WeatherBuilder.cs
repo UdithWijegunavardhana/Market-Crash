@@ -11,6 +11,8 @@ namespace MarketCrash.EditorTools
         private const float RainHeight = 13f;
         private const float RainArea = 26f;
         private const float RainSpeed = 24f;
+        private const float SnowRate = 420f;
+        private const float SnowSpeed = 1.7f;
 
         public static Weather Build(Transform world)
         {
@@ -26,7 +28,7 @@ namespace MarketCrash.EditorTools
                 Look("rain", 0.3f, 0.7f, Rgb(138, 152, 168), 0.7f, rain: 0.6f, wind: 1.7f),
                 Look("storm", 0.22f, 0.55f, Rgb(112, 124, 146), 0.8f, rain: 1f, lightning: true, wind: 3f),
                 Look("heat", 1.25f, 1.1f, Rgb(255, 188, 104), 0.6f, wind: 0.5f),
-            }, new[] { Drops(root, water), Splashes(root, water) }, Lightning(root));
+            }, new[] { Drops(root, water), Splashes(root, water) }, SeasonBuilder.Air(root, "Snowfall", Color.white, SnowRate, 0.075f, SnowSpeed), Lightning(root));
             return weather;
         }
 

@@ -221,8 +221,17 @@ namespace MarketCrash.EditorTools
         public static Material Paint(string name, Color color, float smoothness = 0.08f, Texture2D texture = null) =>
             Coat(name, "Universal Render Pipeline/Lit", color, smoothness, texture);
 
+        /// <summary>A material that another builder has made.</summary>
+        public static Material Known(string name) => AssetDatabase.LoadAssetAtPath<Material>(Folder + name + ".mat") ?? throw new FileNotFoundException(name);
+
         /// <summary>For leaves and grass, which sway in the wind.</summary>
-        public static Material Leaf(string name, Color color) => Coat(name, "Market Crash/Foliage", color, 0f, null);
+        public static Material Leaf(string name, Color color)
+        {
+            var leaf = Coat(name, "Market Crash/Foliage", color, 0f, null);
+            leaf.SetFloat("_Cutoff", 0f);
+            leaf.SetColor("_EmissionColor", Color.clear);
+            return leaf;
+        }
 
         /// <summary>Shines by itself. Colors above 1 bloom.</summary>
         public static Material Glow(string name, Color color) => Coat(name, "Universal Render Pipeline/Unlit", color, 0f, null);

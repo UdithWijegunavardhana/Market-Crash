@@ -1,6 +1,7 @@
 import { RoomError } from '@party/engine';
 import type { VillageCropId } from './crops';
 import { estateOf, storeRoom } from './estate';
+import { count } from './profile';
 import { farmIn, nextId, spend, stored, storeOf, takeCrates, updateFarm, type Village, type VillageFarm } from './rules';
 
 export const MAX_OFFERS = 5;
@@ -38,8 +39,8 @@ export function answerOffer(village: Village, farmId: string, id: unknown, accep
   if (accept !== true) return close(village, offer, offer.from);
   const buyer = farmIn(village, farmId);
   if (storeRoom(estateOf(buyer)) - stored(buyer) < offer.crates) throw new RoomError('bad_move', 'Your store has no room for that');
-  const paid = offer.price === 0 ? village : updateFarm(village, farmId, (farm) => spend(farm, offer.price, 'the crates'));
-  return close(updateFarm(paid, offer.from, (farm) => ({ ...farm, coins: farm.coins + offer.price })), offer, farmId);
+  const paid = updateFarm(village, farmId, (farm) => count(offer.price === 0 ? farm : spend(farm, offer.price, 'the crates'), 'traded'));
+  return close(updateFarm(paid, offer.from, (farm) => count({ ...farm, coins: farm.coins + offer.price }, 'traded')), offer, farmId);
 }
 
 export function takeBackOffer(village: Village, farmId: string, id: unknown): Village {

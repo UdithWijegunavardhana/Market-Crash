@@ -85,6 +85,11 @@ MonoBehaviour:
     - {fileID: 8300000, guid: 6d28e26dda92e402caec6d1a4a6ece97, type: 3}
     volume: 0.6
     excerpt: 0
+  - sound: 13
+    clips:
+    - {fileID: 8300000, guid: b0610188b0ae74c668ec75638680ec9f, type: 3}
+    volume: 0.75
+    excerpt: 0
   dayMusic: {fileID: 8300000, guid: 7ff92fc75f1bc4911aa3ea4fac8fa294, type: 3}
   nightMusic: {fileID: 8300000, guid: 1efdc6b853e9342809ba101943a9d034, type: 3}
   birds: {fileID: 8300000, guid: 287f214026c234d58bafeabe4d058b11, type: 3}

@@ -1,5 +1,6 @@
 import { RoomError } from '@party/engine';
 import { marketDayAt } from './marketDay';
+import { count } from './profile';
 import { farmIn, farmLevel, updateFarm, type Village, xpOf } from './rules';
 import { tell } from './talk';
 
@@ -22,7 +23,7 @@ export function waterFor(village: Village, farmId: string, to: unknown, now: num
   if (!plant || plant.readyAt <= now) throw new RoomError('bad_move', 'Nothing needs water there now');
   const readyAt = Math.round(plant.readyAt - (plant.readyAt - now) * TIME_SAVED);
   const grown = updateFarm(village, to, (farm) => ({ ...farm, plots: farm.plots.map((old, i) => (i === slowest ? { ...plant, readyAt } : old)) }));
-  const thanked = updateFarm(grown, farmId, (farm) => ({ ...farm, xp: xpOf(farm) + farmLevel(farm) * XP_PER_LEVEL, watered: { day, farms: [...watered, to] } }));
+  const thanked = updateFarm(grown, farmId, (farm) => ({ ...count(farm, 'watered'), xp: xpOf(farm) + farmLevel(farm) * XP_PER_LEVEL, watered: { day, farms: [...watered, to] } }));
   return tell(thanked, { farm: farmId, line: 'watered', to, at: now });
 }
 

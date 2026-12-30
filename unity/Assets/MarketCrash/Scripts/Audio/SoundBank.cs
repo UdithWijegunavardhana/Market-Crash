@@ -19,6 +19,7 @@ namespace MarketCrash.Audio
         Sheep,
         Cow,
         Thunder,
+        Crash,
     }
 
     /// <summary>Every recording in the game, and how loud each is played.</summary>

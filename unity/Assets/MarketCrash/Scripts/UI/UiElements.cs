@@ -77,6 +77,18 @@ namespace MarketCrash.UI
             return box;
         }
 
+        /// <summary>A title and caption over a bar that fills up.</summary>
+        public static VisualElement Progress(string title, string caption, int got, int wants)
+        {
+            var text = TitleAndCaption(title, caption);
+            var track = Box("level-track", "goal-track");
+            var bar = Box("level-bar");
+            bar.style.width = Length.Percent(100f * got / wants);
+            track.Add(bar);
+            text.Add(track);
+            return text;
+        }
+
         /// <summary>A small button for a list row.</summary>
         public static Button SmallButton(string text, string style, Action clicked) =>
             WithClasses(new Button(clicked) { text = text }, new[] { "button", "button--small", "row-button", style });

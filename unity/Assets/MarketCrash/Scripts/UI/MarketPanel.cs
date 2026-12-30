@@ -36,7 +36,7 @@ namespace MarketCrash.UI
         public void Refresh()
         {
             var day = Village.MarketDay;
-            news.text = $"The town buys double the crates of {Village.CropOf(day.Wanted).Many}. Above {day.Demand} crates of any other crop, its price falls.";
+            news.text = NewsOf(day);
             var isAlone = Village.Farms.Count < 2;
             guessing.EnableInClassList("hidden", isAlone);
             note.EnableInClassList("hidden", isAlone);
@@ -47,6 +47,14 @@ namespace MarketCrash.UI
                 : $"Your guess: {Village.CropOf(mine).Many}. You can change it until the market opens.";
             crops.Show(Village.Crops.Select(crop => new Chooser.Option(crop.Id, crop.Name, crop.Id)).ToList());
             ShowButton();
+        }
+
+        private static string NewsOf(MarketDay day)
+        {
+            var rule = $"{UiText.Title(Village.CropOf(day.Wanted).Many)} sell for the usual price up to {day.Demand * 2} crates, any other crop up to {day.Demand}. With twice as many, only a quarter of the price is left. Fewer than that, and it soars.";
+            var special = day.Special == null ? "" : $"{day.Special.Name}! {day.Special.Text} ";
+            var next = day.NextSpecial == null ? "" : $" In {UiText.TimeLeft(day.NextSpecial.OpensAt, PartyClient.Instance.ServerNowMs)}: {day.NextSpecial.Name.ToLowerInvariant()}. {day.NextSpecial.Text}";
+            return $"{special}{rule}{next}";
         }
 
         private void ShowButton()

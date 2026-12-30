@@ -1,6 +1,7 @@
 import { RoomError } from '@party/engine';
 import { hash } from './chance';
 import type { VillageCropId } from './crops';
+import { count } from './profile';
 import { farmIn, knownToAll, takeCrates, updateFarm, type Village } from './rules';
 
 /** Village time for each order. A multiple of MARKET_SLOT_MS, so the news of it goes out on time. */
@@ -45,7 +46,7 @@ export function supplyTown(village: Village, farmId: string, crates: unknown): V
   if (!order || missing === 0) throw new RoomError('bad_move', 'The town has everything it asked for');
   const taken = takeCrates(farmIn(village, farmId), order.crop, typeof crates === 'number' ? Math.min(crates, missing) : crates);
   const brought = { ...order.brought, [farmId]: (order.brought[farmId] ?? 0) + taken.crates };
-  const paid = updateFarm(village, farmId, (farm) => ({ ...farm, coins: farm.coins + taken.crates * order.pays, store: taken.left }));
+  const paid = updateFarm(village, farmId, (farm) => count({ ...farm, coins: farm.coins + taken.crates * order.pays, store: taken.left }, 'helped', taken.crates));
   const farms = taken.crates < missing ? paid.farms : paid.farms.map((farm) => ({ ...farm, coins: farm.coins + (brought[farm.id] ?? 0) * order.bonus }));
   return { ...paid, farms, townOrder: { ...order, brought } };
 }

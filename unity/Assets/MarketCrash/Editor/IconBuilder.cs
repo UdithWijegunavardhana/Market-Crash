@@ -86,12 +86,14 @@ namespace MarketCrash.EditorTools
             yield return ("cloudy", Front, root => Cloud(root, Color.white));
             yield return ("rain", Front, Rain);
             yield return ("storm", Front, Storm);
+            yield return ("snow", Front, Snow);
 
             yield return ("coin", Quaternion.Euler(0f, 22f, 0f), Coin);
             yield return ("shop", Quaternion.Euler(10f, 0f, 0f), Stall);
             yield return ("basket", ThreeQuarter, root => Model(root, "Food/crate_carrots", Vector3.zero));
             yield return ("seeds", Quaternion.Euler(10f, 0f, 0f), Sprout);
             yield return ("friends", Front, Friends);
+            yield return ("deal", Front, Seal);
             yield return ("settings", Front, Gear);
             yield return ("clock", Front, Clock);
             yield return ("trophy", Quaternion.Euler(8f, 0f, 0f), Trophy);
@@ -186,6 +188,22 @@ namespace MarketCrash.EditorTools
             var half = MeshFactory.Extrude("IconBolt", 0.12f, new Vector2(-0.16f, 0f), new Vector2(0.06f, -0.08f), new Vector2(0.16f, 0.42f), new Vector2(-0.02f, 0.42f));
             Shape(root, half, Gold, new Vector3(0.02f, -0.6f, -0.3f), Vector3.one);
             Shape(root, half, Gold, new Vector3(-0.02f, -0.64f, -0.3f), Vector3.one, 180f);
+        }
+
+        private static void Snow(Transform root)
+        {
+            Cloud(root, Rgb(206, 220, 234));
+            foreach (var (x, y) in new[] { (-0.42f, -0.55f), (0f, -0.72f), (0.42f, -0.55f) }) Ball(root, Color.white, new Vector3(x, y, 0f), Vector3.one * 0.24f);
+        }
+
+        /// <summary>A rolled letter with a wax seal, for a secret promise.</summary>
+        private static void Seal(Transform root)
+        {
+            Box(root, Cream, Vector3.zero, new Vector3(0.8f, 1f, 0.06f), -8f);
+            foreach (var (y, width) in new[] { (0.26f, 0.5f), (0.08f, 0.56f), (-0.1f, 0.4f) }) Box(root, Rgb(178, 150, 116), new Vector3(0.02f, y, -0.05f), new Vector3(width, 0.06f, 0.03f), -8f);
+            var wax = Group(root, new Vector3(0.24f, -0.32f, -0.08f), 0f);
+            Disc(wax, "IconWax", 0.2f, 0.06f, Rgb(214, 44, 40), 0f);
+            Disc(wax, "IconWaxMark", 0.1f, 0.08f, Rgb(168, 26, 28), 0f);
         }
 
         private static void Coin(Transform root)

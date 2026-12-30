@@ -18,6 +18,10 @@
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement class="fill" picking-mode="Ignore" />
+            <ui:Button name="village-button" class="button button--go button--round">
+                <ui:VisualElement class="icon icon--house" picking-mode="Ignore" />
+                <ui:Label name="village-badge" class="badge hidden" picking-mode="Ignore" />
+            </ui:Button>
             <ui:Button name="together-button" class="button button--sky button--round">
                 <ui:VisualElement class="icon icon--friends" picking-mode="Ignore" />
                 <ui:Label name="offers-badge" class="badge hidden" picking-mode="Ignore" />
@@ -51,6 +55,10 @@
                     <ui:VisualElement name="rumour-icon" class="icon" picking-mode="Ignore" />
                     <ui:Label name="rumour-label" class="weather-text" picking-mode="Ignore" />
                 </ui:VisualElement>
+                <ui:VisualElement name="special-chip" class="pill rumour-chip hidden">
+                    <ui:VisualElement class="icon icon--star" picking-mode="Ignore" />
+                    <ui:Label name="special-label" class="weather-text" picking-mode="Ignore" />
+                </ui:VisualElement>
                 <ui:VisualElement name="market-panel" class="chip-panel hidden">
                     <ui:Label name="market-news" class="weather-text chip-summary" />
                     <ui:Label name="guess-note" class="weather-text chip-summary" />
@@ -63,6 +71,11 @@
                 <ui:VisualElement name="store-panel" class="chip-panel hidden">
                     <ui:VisualElement name="store-crates" class="chip-cards" />
                     <ui:Label name="store-summary" class="weather-text chip-summary" />
+                    <ui:Label name="cold-note" class="weather-text chip-summary" />
+                    <ui:VisualElement name="cold-row" class="row">
+                        <ui:Button name="cold-in-button" class="button button--sky button--small" />
+                        <ui:Button name="cold-back-button" class="button button--small" />
+                    </ui:VisualElement>
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement name="visit-row" class="pill visit-row hidden">
@@ -79,10 +92,17 @@
         <ui:VisualElement name="together" class="sheet together hidden">
             <ui:VisualElement class="row together-tabs">
                 <ui:Button name="talk-page-button" text="Talk" class="button button--small together-tab" />
+                <ui:Button name="deals-page-button" text="Deals" class="button button--small together-tab" />
                 <ui:Button name="trade-page-button" text="Trade" class="button button--small together-tab" />
-                <ui:Button name="goal-page-button" text="Goal" class="button button--small together-tab" />
                 <ui:Button name="ranking-page-button" text="Ranking" class="button button--small together-tab" />
                 <ui:Button name="invite-page-button" text="Invite" class="button button--small together-tab" />
+                <ui:Button name="shop-page-button" text="Shop" class="button button--small together-tab" />
+                <ui:Button name="goal-page-button" text="Goal" class="button button--small together-tab" />
+                <ui:Button name="town-page-button" text="Town" class="button button--small together-tab" />
+                <ui:Button name="field-page-button" text="Field" class="button button--small together-tab" />
+                <ui:Button name="fair-page-button" text="Festival" class="button button--small together-tab" />
+                <ui:Button name="merchant-page-button" text="Merchant" class="button button--small together-tab" />
+                <ui:Button name="profile-page-button" text="Your badges" class="button button--small together-tab" />
                 <ui:Button name="together-close-button" class="button button--stop button--round">
                     <ui:VisualElement class="icon icon--close" picking-mode="Ignore" />
                 </ui:Button>
@@ -118,9 +138,78 @@
                 <ui:Label name="goal-reward" class="muted together-note" />
                 <ui:VisualElement name="goal-wants" />
                 <ui:Label name="goal-helpers" class="muted together-note" />
+            </ui:VisualElement>
+            <ui:VisualElement name="deals-page" class="hidden">
+                <ui:ScrollView name="deals-list" horizontal-scroller-visibility="Hidden" class="people-list" />
+                <ui:Label name="deals-note" class="muted together-note" />
+                <ui:VisualElement name="deals-maker">
+                    <ui:VisualElement name="deals-to" class="row trade-row">
+                        <ui:Label text="With" class="trade-label vow-kind" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="deals-give" class="row trade-row" />
+                    <ui:VisualElement name="deals-want" class="row trade-row" />
+                    <ui:Button name="deal-button" class="button button--go" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="shop-page" class="hidden">
+                <ui:Label name="shop-talk" class="tag-speech shop-talk" />
+                <ui:Label name="shop-note" class="muted together-note" />
+                <ui:VisualElement name="shop-showing">
+                    <ui:VisualElement name="shop-crop" />
+                    <ui:Button name="shop-show-button" class="button button--go" />
+                </ui:VisualElement>
+                <ui:VisualElement name="shop-asking">
+                    <ui:VisualElement name="shop-price" class="row">
+                        <ui:Label text="Your price" class="trade-label" />
+                        <ui:VisualElement class="fill" />
+                        <ui:Button name="shop-ask-button" class="button button--small" />
+                        <ui:Button name="shop-take-button" class="button button--go button--small row-button" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="town-page" class="hidden">
                 <ui:Label text="The town orders" class="section-heading" />
                 <ui:Label name="town-note" class="muted together-note" />
                 <ui:VisualElement name="town-wants" />
+                <ui:VisualElement name="town-jobs" />
+                <ui:VisualElement name="mayor-choosing" class="row">
+                    <ui:Button name="mayor-button" class="button button--go button--small row-button" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="field-page" class="hidden">
+                <ui:Label name="field-title" class="section-heading" />
+                <ui:Label name="field-note" class="muted together-note" />
+                <ui:Label name="field-shares" class="muted together-note" />
+                <ui:VisualElement name="field-crop" />
+                <ui:VisualElement class="row">
+                    <ui:Button name="field-plant-button" class="button button--go button--small together-tab" />
+                    <ui:Button name="field-water-button" class="button button--sky button--small together-tab" />
+                    <ui:Button name="field-harvest-button" text="Bring in the harvest" class="button button--go button--small together-tab" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="fair-page" class="hidden">
+                <ui:Label name="fair-title" class="section-heading" />
+                <ui:Label name="fair-note" class="muted together-note" />
+                <ui:VisualElement name="fair-food" />
+                <ui:VisualElement name="fair-bringing" class="row trade-row">
+                    <ui:Button name="fair-bring-button" class="button button--go button--small row-button" />
+                </ui:VisualElement>
+                <ui:VisualElement name="fair-voting" class="row">
+                    <ui:Button name="fair-vote-button" class="button button--sky button--small row-button" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="merchant-page" class="hidden">
+                <ui:VisualElement name="merchant-goods" />
+                <ui:Label name="merchant-note" class="muted together-note" />
+                <ui:Button name="merchant-buy-button" class="button button--go" />
+            </ui:VisualElement>
+            <ui:VisualElement name="profile-page" class="hidden">
+                <ui:Label name="profile-note" class="muted together-note" />
+                <ui:VisualElement name="profile-hat" class="row trade-row">
+                    <ui:Label text="Hat" class="trade-label" />
+                    <ui:Button name="profile-wear-button" class="button button--go button--small row-button" />
+                </ui:VisualElement>
+                <ui:ScrollView name="profile-badges" horizontal-scroller-visibility="Hidden" class="people-list" />
             </ui:VisualElement>
             <ui:VisualElement name="ranking-page" class="hidden">
                 <ui:VisualElement class="row together-tabs">
@@ -184,7 +273,8 @@
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement name="neighbour-tools" class="row hidden">
-                <ui:Button name="water-button" class="button button--sky fill" />
+                <ui:Button name="water-button" class="button button--sky button--small together-tab" />
+                <ui:Button name="spy-button" class="button button--small together-tab" />
             </ui:VisualElement>
             <ui:VisualElement name="market-report" class="hidden">
                 <ui:VisualElement class="row">

@@ -107,7 +107,7 @@ namespace MarketCrash.UI
             var row = UiElements.Box("list-row");
             row.EnableInClassList("list-row--first", farm.Id == Village.You);
             row.Add(UiElements.Avatar(UiText.Plain(farm.Name), Village.Farms.IndexOf(farm)));
-            row.Add(UiElements.TitleAndCaption(UiText.Plain(farm.Name), WinsOf(farm)));
+            row.Add(UiElements.TitleAndCaption(UiText.Plain(farm.Name), farm.Title == null ? WinsOf(farm) : $"{farm.Title}. {WinsOf(farm)}"));
             if (farm.Trophies + farm.Crowns > 0) row.Add(UiElements.Icon("trophy"));
             row.Add(UiElements.Text(earned.ToString(), "row-number"));
             return row;

@@ -498,3 +498,29 @@
 #guess-button {
     width: 220px;
 }
+
+#cold-row .chooser {
+    width: 400px;
+}
+
+#cold-row .button {
+    flex-grow: 1;
+    margin-left: 8px;
+    padding: 0 12px;
+}
+
+.vow-kind {
+    width: 260px;
+    margin-left: 0;
+    margin-right: 14px;
+}
+
+.shop-talk {
+    max-width: 100%;
+    font-size: 34px;
+}
+
+#shop-price .stepper-value {
+    width: 110px;
+}
+

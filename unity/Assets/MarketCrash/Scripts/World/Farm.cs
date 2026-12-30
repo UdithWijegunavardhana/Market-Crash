@@ -61,12 +61,12 @@ namespace MarketCrash.World
         }
 
         /// <summary>Plots at their own pace, as in the long-term village. Ripe plants ask to be picked.</summary>
-        public void Show(IReadOnlyList<(string cropId, float growth)> field)
+        public void Show(IReadOnlyList<(string cropId, float growth, bool giant)> field)
         {
             for (var i = 0; i < plots.Length; i++)
             {
-                var (cropId, growth) = i < field.Count ? field[i] : (null, 0f);
-                plots[i].Show(cropId, growth, invites: growth >= 1f);
+                var (cropId, growth, giant) = i < field.Count ? field[i] : default;
+                plots[i].Show(cropId, growth, invites: growth >= 1f, giant: giant);
             }
         }
 

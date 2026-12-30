@@ -21,7 +21,7 @@ async function until(fn, ms = 15000) {
 
 test('three friends and a bot play a full game', async () => {
   const app = await NestFactory.create(AppModule, { logger: false });
-  await app.listen(0);
+  await app.listen(0, '127.0.0.1');
   const url = `http://127.0.0.1:${app.getHttpServer().address().port}`;
   const [alice, bob, cara] = [new PartyClient(url), new PartyClient(url), new PartyClient(url)];
   try {

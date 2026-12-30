@@ -158,3 +158,11 @@
 .icon--order {
     background-image: url("Icons/order.png");
 }
+
+.icon--deal {
+    background-image: url("Icons/deal.png");
+}
+
+.icon--snow {
+    background-image: url("Icons/snow.png");
+}
