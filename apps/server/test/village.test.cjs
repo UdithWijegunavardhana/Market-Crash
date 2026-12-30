@@ -42,6 +42,38 @@ function connect(url) {
   return player;
 }
 
+test('a market day sells the secret carts of everyone together', async () => {
+  const folder = mkdtempSync(join(tmpdir(), 'village-'));
+  process.env.VILLAGE_DB = join(folder, 'village.db');
+  process.env.VILLAGE_SPEED = '8000';
+  const server = await startServer();
+  try {
+    const alice = connect(server.url);
+    const bob = connect(server.url);
+    const { code } = await alice.send('village:found', { name: 'Alice' });
+    await bob.send('village:join', { code, name: 'Bob' });
+    await alice.until(() => alice.state.marketDay.opensAt - Date.now() > 1500);
+    await alice.send('village:plant', { plot: 0, crop: 'beans' });
+    await alice.until(() => Date.now() > alice.me().plots[0].readyAt);
+    await alice.send('village:harvest', { plots: [0] });
+    await assert.rejects(alice.send('village:loadCart', { crop: 'beans', crates: 5 }), /fewer than 5/);
+    await alice.send('village:loadCart', { crop: 'beans', crates: 4 });
+    const coins = alice.state.own.coins;
+    assert.deepEqual(alice.state.own.cart, { beans: 4 });
+    await bob.until(() => bob.state.farms[0].coming);
+    assert.ok(!JSON.stringify([bob.state.own.cart, bob.state.farms, bob.state.marketDay.last]).includes('beans'), 'the load is secret until the market');
+    await bob.until(() => bob.state.marketDay.last);
+    const [sold] = bob.state.marketDay.last.farms;
+    assert.deepEqual(sold.cart, { beans: 4 });
+    await alice.until(() => alice.state.own.coins === coins + sold.earned);
+    assert.ok(!alice.me().coming);
+  } finally {
+    sockets.forEach((socket) => socket.close());
+    await server.app.close();
+    rmSync(folder, { recursive: true, force: true });
+  }
+});
+
 test('a saved farm keeps growing while everyone is away', async () => {
   const folder = mkdtempSync(join(tmpdir(), 'village-'));
   process.env.VILLAGE_DB = join(folder, 'village.db');

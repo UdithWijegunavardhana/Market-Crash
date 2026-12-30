@@ -1,0 +1,99 @@
+import { RoomError } from '@party/engine';
+import { hash } from './chance';
+import { VILLAGE_CROPS, villageCrop, type VillageCropId } from './crops';
+import { estateOf, salePrice } from './estate';
+import { cartOf, farmLevel, MINUTE_MS, type Store, storeOf, storeSize, takeCrates, updateFarm, type Village, type VillageFarm } from './rules';
+
+/** Village time from one market day to the next. A multiple of MARKET_SLOT_MS, so the news of it goes out on time. */
+export const MARKET_DAY_MS = 8 * 60 * MINUTE_MS;
+export const CART_ROOM = 24;
+
+const DEMAND = 4;
+const DEMAND_PER_CART = 8;
+const WANTED_DEMAND = 2;
+const LOWEST_FACTOR = 0.4;
+const HIGHEST_FACTOR = 1.8;
+
+/** The market day that everyone is loading for. */
+export interface MarketDay {
+  /** Counts up through time. */
+  day: number;
+  /** The town buys twice as much of this. Everybody knows, so everybody may bring it. */
+  wanted: VillageCropId;
+  last?: MarketDayReport;
+}
+
+/** What came to the market. The carts are no longer secret then. */
+export interface MarketDayReport {
+  day: number;
+  wanted: VillageCropId;
+  /** Only crops that somebody brought. Prices are for a crate, without the bonus of a house. */
+  crops: { crop: VillageCropId; crates: number; price: number; usualPrice: number }[];
+  farms: { id: string; name: string; cart: Store; earned: number }[];
+}
+
+export const marketDayAt = (now: number, speed = 1): number => Math.floor((now * speed) / MARKET_DAY_MS);
+
+/** When the market of this day opens, and all carts are sold. */
+export const opensAt = (day: number, speed = 1): number => Math.ceil(((day + 1) * MARKET_DAY_MS) / speed);
+
+/** Crates of an ordinary crop that sell at the usual price. More carts bring more buyers. */
+export const demandOf = (village: Village): number => DEMAND + DEMAND_PER_CART * Math.max(1, cartsOf(village));
+
+const cartsOf = (village: Village): number => village.farms.filter((farm) => storeSize(cartOf(farm)) > 0).length;
+
+/** Puts crates from the store on the cart. They stay there until the market opens. */
+export function loadCart(village: Village, farmId: string, crop: unknown, crates: unknown): Village {
+  return updateFarm(village, farmId, (farm) => {
+    const taken = takeCrates(farm, crop, crates);
+    const cart = cartOf(farm);
+    if (storeSize(cart) + taken.crates > CART_ROOM) throw new RoomError('bad_move', `Your cart only has room for ${CART_ROOM} crates`);
+    return { ...farm, store: taken.left, cart: { ...cart, [taken.crop]: (cart[taken.crop] ?? 0) + taken.crates } };
+  });
+}
+
+/** Sells all carts if their market has opened, and announces the next one. Returns the same village if there is no news. */
+export function settleMarketDay(village: Village, now: number, speed = 1): Village {
+  const day = marketDayAt(now, speed);
+  const { marketDay } = village;
+  if (marketDay?.day === day) return village;
+  const sold = marketDay && cartsOf(village) > 0 ? sellCarts(village, marketDay) : village;
+  return { ...sold, marketDay: { ...sold.marketDay, day, wanted: drawWanted(sold, day) } };
+}
+
+function sellCarts(village: Village, { day, wanted }: MarketDay): Village {
+  const factors = priceFactors(village, wanted);
+  const earned = (farm: VillageFarm) =>
+    entriesOf(cartOf(farm)).reduce((sum, [crop, crates]) => sum + Math.round(salePrice(estateOf(farm), villageCrop(crop).price) * factors.get(crop)!.factor * crates), 0);
+  const last: MarketDayReport = {
+    day,
+    wanted,
+    crops: [...factors].map(([crop, { crates, factor }]) => ({ crop, crates, price: Math.round(villageCrop(crop).price * factor), usualPrice: villageCrop(crop).price })),
+    farms: village.farms.map((farm) => ({ id: farm.id, name: farm.name, cart: cartOf(farm), earned: earned(farm) })),
+  };
+  return {
+    ...village,
+    marketDay: { day, wanted, last },
+    farms: village.farms.map((farm) => ({ ...farm, coins: farm.coins + earned(farm), cart: {} })),
+  };
+}
+
+/** The heart of the game: what everybody brings gets cheap, and what nobody thought of gets dear. */
+function priceFactors(village: Village, wanted: VillageCropId): Map<VillageCropId, { crates: number; factor: number }> {
+  const demand = demandOf(village);
+  const brought = VILLAGE_CROPS.map(({ id }) => ({ id, crates: village.farms.reduce((sum, farm) => sum + (cartOf(farm)[id] ?? 0), 0) }));
+  return new Map(
+    brought
+      .filter(({ crates }) => crates > 0)
+      .map(({ id, crates }) => [id, { crates, factor: Math.min(HIGHEST_FACTOR, Math.max(LOWEST_FACTOR, (demand * (id === wanted ? WANTED_DEMAND : 1)) / crates)) }]),
+  );
+}
+
+/** Something that every farmer in the village can grow. */
+function drawWanted(village: Village, day: number): VillageCropId {
+  const lowest = Math.min(...village.farms.map(farmLevel));
+  const known = VILLAGE_CROPS.filter((crop) => crop.level <= lowest);
+  return known[hash(`${village.id}:wanted:${day}`) % known.length].id;
+}
+
+const entriesOf = (cart: Store) => Object.entries(cart) as [VillageCropId, number][];

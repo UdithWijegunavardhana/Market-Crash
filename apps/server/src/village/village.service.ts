@@ -1,6 +1,7 @@
 import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { RoomError } from '@party/engine';
 import {
+  type AccountInfo,
   addFarm,
   buyAnimal,
   buyLand,
@@ -9,11 +10,13 @@ import {
   deliver,
   type FarmKey,
   harvest,
+  loadCart,
   msToNextSlot,
   newVillage,
   plant,
   sell,
   sellAnimal,
+  settleMarketDay,
   snapshotFor,
   upgrade,
   type Village,
@@ -28,6 +31,11 @@ const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 const CODE_LENGTH = 5;
 /** Timers may fire a moment early, so the new prices and weather are surely in force. */
 const NEWS_MARGIN_MS = 50;
+
+/** Whose farm a socket looks at, and the key it came with. */
+interface Viewing extends FarmOwner {
+  keyHash: string;
+}
 
 const hash = (key: string) => createHash('sha256').update(key).digest('hex');
 
@@ -58,13 +66,37 @@ export class VillageService implements OnModuleInit, OnModuleDestroy {
   join(socket: Socket, code: unknown, name: unknown): FarmKey {
     const village = typeof code === 'string' ? this.store.byCode(code.trim().toUpperCase()) : undefined;
     if (!village) throw new RoomError('not_found', 'No village with that code');
-    return this.settle(socket, village, name);
+    return this.settle(socket, this.load(village.id), name);
   }
 
-  open(socket: Socket, key: unknown) {
-    const owner = typeof key === 'string' ? this.store.ownerOf(hash(key)) : undefined;
+  open(socket: Socket, key: unknown): AccountInfo {
+    const keyHash = hash(typeof key === 'string' ? key : '');
+    const owner = this.store.ownerOf(keyHash);
     if (!owner) throw new RoomError('not_found', 'This server does not know your farm');
-    this.show(socket, owner);
+    this.show(socket, { ...owner, keyHash });
+    return { login: this.store.loginOf(owner.farmId) ?? null };
+  }
+
+  /** Gives one more device its own key to a farm. */
+  admit(socket: Socket, { villageId, farmId }: FarmOwner): FarmKey {
+    const key = newKey();
+    const { code } = this.load(villageId);
+    this.store.addKey(hash(key), { villageId, farmId });
+    this.show(socket, { villageId, farmId, keyHash: hash(key) });
+    return { code, farmId, key };
+  }
+
+  /** @param farmId Set it to make sure that the socket still looks at the same farm. */
+  viewing(socket: Socket, farmId?: string): Viewing {
+    const viewing = ownerOf(socket);
+    if (!viewing || (farmId && viewing.farmId !== farmId)) throw new RoomError('bad_state', 'Open your farm first');
+    return viewing;
+  }
+
+  /** Closes the farm of this socket on all other devices. */
+  closeOthers(socket: Socket) {
+    const { villageId, farmId } = this.viewing(socket);
+    for (const viewer of [...(this.viewers.get(villageId) ?? [])]) if (viewer !== socket && ownerOf(viewer)?.farmId === farmId) this.close(viewer);
   }
 
   close(socket: Socket) {
@@ -109,6 +141,10 @@ export class VillageService implements OnModuleInit, OnModuleDestroy {
     this.change(socket, (village, farmId, now) => sell(village, farmId, crop, crates, now, this.speed));
   }
 
+  loadCart(socket: Socket, crop: unknown, crates: unknown) {
+    this.change(socket, (village, farmId) => loadCart(village, farmId, crop, crates));
+  }
+
   deliver(socket: Socket, order: unknown) {
     this.change(socket, (village, farmId, now) => deliver(village, farmId, order, now, this.speed));
   }
@@ -127,13 +163,13 @@ export class VillageService implements OnModuleInit, OnModuleDestroy {
 
   private settle(socket: Socket, village: Village, name: unknown): FarmKey {
     const farmId = randomUUID();
-    const key = randomBytes(32).toString('base64url');
+    const key = newKey();
     this.store.saveWithOwner(addFarm(village, farmId, name), farmId, hash(key));
-    this.show(socket, { villageId: village.id, farmId });
+    this.show(socket, { villageId: village.id, farmId, keyHash: hash(key) });
     return { code: village.code, farmId, key };
   }
 
-  private show(socket: Socket, owner: FarmOwner) {
+  private show(socket: Socket, owner: Viewing) {
     this.close(socket);
     socket.data.farm = owner;
     const viewers = this.viewers.get(owner.villageId) ?? new Set();
@@ -142,8 +178,7 @@ export class VillageService implements OnModuleInit, OnModuleDestroy {
   }
 
   private change(socket: Socket, apply: (village: Village, farmId: string, now: number) => Village) {
-    const owner = ownerOf(socket);
-    if (!owner) throw new RoomError('bad_state', 'Open your farm first');
+    const owner = this.viewing(socket);
     this.store.save(apply(this.load(owner.villageId), owner.farmId, Date.now()));
     this.broadcast(owner.villageId);
   }
@@ -159,10 +194,13 @@ export class VillageService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
+  /** Also holds the market day if one has come since the last look. */
   private load(id: string): Village {
     const village = this.store.byId(id);
     if (!village) throw new RoomError('not_found', 'Village not found');
-    return village;
+    const settled = settleMarketDay(village, Date.now(), this.speed);
+    if (settled !== village) this.store.save(settled);
+    return settled;
   }
 
   private newCode(): string {
@@ -173,6 +211,10 @@ export class VillageService implements OnModuleInit, OnModuleDestroy {
   }
 }
 
-function ownerOf(socket: Socket): FarmOwner | undefined {
-  return socket.data.farm as FarmOwner | undefined;
+function newKey(): string {
+  return randomBytes(32).toString('base64url');
+}
+
+function ownerOf(socket: Socket): Viewing | undefined {
+  return socket.data.farm as Viewing | undefined;
 }

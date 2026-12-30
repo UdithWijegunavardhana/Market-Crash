@@ -6,7 +6,7 @@ import {
   WebSocketGateway,
 } from '@nestjs/websockets';
 import type { Ack } from '@party/engine';
-import { type FarmKey, VillageEvents } from '@party/village';
+import { type AccountInfo, type FarmKey, VillageEvents } from '@party/village';
 import type { Socket } from 'socket.io';
 import { answer } from '../answer';
 import { VillageService } from './village.service';
@@ -33,8 +33,8 @@ export class VillageGateway implements OnGatewayDisconnect {
   }
 
   @SubscribeMessage(VillageEvents.Open)
-  open(@ConnectedSocket() s: Socket, @MessageBody() b: Body): Ack {
-    return answer(() => (this.villages.open(s, b?.key), null));
+  open(@ConnectedSocket() s: Socket, @MessageBody() b: Body): Ack<AccountInfo> {
+    return answer(() => this.villages.open(s, b?.key));
   }
 
   @SubscribeMessage(VillageEvents.Close)
@@ -80,6 +80,11 @@ export class VillageGateway implements OnGatewayDisconnect {
   @SubscribeMessage(VillageEvents.Sell)
   sell(@ConnectedSocket() s: Socket, @MessageBody() b: Body): Ack {
     return answer(() => (this.villages.sell(s, b?.crop, b?.crates), null));
+  }
+
+  @SubscribeMessage(VillageEvents.LoadCart)
+  loadCart(@ConnectedSocket() s: Socket, @MessageBody() b: Body): Ack {
+    return answer(() => (this.villages.loadCart(s, b?.crop, b?.crates), null));
   }
 
   @SubscribeMessage(VillageEvents.Deliver)

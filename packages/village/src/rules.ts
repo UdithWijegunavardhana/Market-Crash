@@ -4,6 +4,7 @@ import { CHEAPEST_SEED, CRATES, cratesOf, isVillageCrop, villageCrop, type Villa
 import { type Estate, estateOf, growTime, storeRoom } from './estate';
 import { levelOf, xpFor } from './level';
 import type { Market } from './market';
+import type { MarketDay } from './marketDay';
 import { firstOrders, type Order } from './orders';
 import { ripeAt } from './weather';
 
@@ -35,6 +36,8 @@ export interface VillageFarm {
   xp?: number;
   /** Crates in the barn, waiting to be sold. */
   store?: Store;
+  /** Crates on the cart for the next market day. */
+  cart?: Store;
   /** What each plot grew last. */
   soil?: (VillageCropId | null)[];
   orders?: Order[];
@@ -47,6 +50,8 @@ export interface Village {
   farms: VillageFarm[];
   /** What lies unsold on the market. Missing until the first sale. */
   market?: Market;
+  /** Missing until somebody looks at the village. */
+  marketDay?: MarketDay;
 }
 
 /** Farms from before there was experience start at the level their land shows, so nobody forgets a crop. */
@@ -54,7 +59,9 @@ export const xpOf = (farm: VillageFarm): number => farm.xp ?? xpFor(Math.max(1, 
 export const farmLevel = (farm: VillageFarm): number => levelOf(xpOf(farm));
 export const storeOf = (farm: VillageFarm): Store => farm.store ?? {};
 export const ordersOf = (farm: VillageFarm): Order[] => farm.orders ?? firstOrders(farm.id);
-export const stored = (farm: VillageFarm): number => Object.values(storeOf(farm)).reduce((sum, crates) => sum + crates, 0);
+export const cartOf = (farm: VillageFarm): Store => farm.cart ?? {};
+export const storeSize = (store: Store): number => Object.values(store).reduce((sum, crates) => sum + crates, 0);
+export const stored = (farm: VillageFarm): number => storeSize(storeOf(farm));
 
 export function newVillage(id: string, code: string, now: number): Village {
   return { id, code, createdAt: now, farms: [] };
@@ -147,6 +154,20 @@ export function farmIn(village: Village, farmId: string): VillageFarm {
 export function updateFarm(village: Village, farmId: string, change: (farm: VillageFarm) => VillageFarm): Village {
   const changed = change(farmIn(village, farmId));
   return { ...village, farms: village.farms.map((farm) => (farm.id === farmId ? changed : farm)) };
+}
+
+/** Checks what a player wants to take out of the store. */
+export function takeCrates(farm: VillageFarm, crop: unknown, crates: unknown): { crop: VillageCropId; crates: number; left: Store } {
+  if (!isVillageCrop(crop)) throw new RoomError('bad_request', 'Unknown crop');
+  if (typeof crates !== 'number' || !Number.isInteger(crates) || crates < 1) throw new RoomError('bad_request', 'Choose how many crates');
+  const store = storeOf(farm);
+  if ((store[crop] ?? 0) < crates) throw new RoomError('bad_move', `You have fewer than ${crates} crates of ${villageCrop(crop).name.toLowerCase()}`);
+  return { crop, crates, left: without(store, crop, crates) };
+}
+
+export function without(store: Store, crop: VillageCropId, crates: number): Store {
+  const { [crop]: have = 0, ...others } = store;
+  return have > crates ? { ...store, [crop]: have - crates } : others;
 }
 
 /** The cheapest seed never costs more than a farmer has, so a crash cannot end a farm. */
