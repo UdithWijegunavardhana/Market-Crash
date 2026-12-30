@@ -150,7 +150,7 @@ How the village economy works (`crops.ts`, `market.ts`, `marketDay.ts`, `orders.
 
 - **Soil.** A plot gives 4 crates. The same crop twice in a row gives 3, and any other crop after beans gives 5.
 - **Market.** Every crate sold lowers the price of the next one, for the whole village, down to 40%. Half of what is unsold is eaten every 2 hours. Demand also drifts between 80% and 135% over the day. Prices only move every 10 minutes or with a sale.
-- **Market day.** Every 8 hours (00:00, 08:00 and 16:00 UTC) all carts are sold at once. The price of a crop is its usual price × demand ÷ crates brought by everyone, between 40% and 180%. Demand is 4 crates and 8 more for each cart, and double for the wanted crop. This does not move the everyday market.
+- **Market day.** Every 4 hours, counted from 00:00 UTC, all carts are sold at once. The price of a crop is its usual price × demand ÷ crates brought by everyone, between 40% and 180%. Demand is 4 crates and 8 more for each cart, and double for the wanted crop. This does not move the everyday market.
 - **Orders.** Three customers at a time ask for crops you can grow and pay 40% above the usual price. A new one comes 20 minutes after the last has left.
 - **Levels.** Harvests and orders give experience. Each crop opens at its own level.
 
