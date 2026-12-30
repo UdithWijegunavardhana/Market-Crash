@@ -29,11 +29,12 @@ export const VillageEvents = {
   State: 'village:state',
 } as const;
 
-/** Answer to found and join. The key is the only way back to the farm, so the client must keep it. */
+/** Answer to found and join. Without an account the key is the only way back to the farm, so the client must keep it. */
 export interface FarmKey {
   code: string;
   farmId: string;
-  key: string;
+  /** Null for a signed-in player, whose account leads back to the farm. */
+  key: string | null;
 }
 
 export interface VillageSnapshot {
