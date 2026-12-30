@@ -11,6 +11,8 @@ namespace MarketCrash.World
     {
         public const float Always = 2f;
 
+        private const int Steps = 40;
+
         [Serializable]
         public struct Stage
         {
@@ -24,6 +26,9 @@ namespace MarketCrash.World
         }
 
         [SerializeField] private Stage[] stages;
+
+        /// <summary>Plants grow in visible steps, and are full size only when ripe.</summary>
+        public static float InSteps(float progress) => Mathf.Floor(progress * Steps) / Steps;
 
         public void Configure(Stage[] growthStages) => stages = growthStages;
 

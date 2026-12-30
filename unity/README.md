@@ -11,7 +11,7 @@ unity/
         Net/
           Protocol.cs        Event names and snapshot types (mirror of packages/engine/src/protocol.ts)
           PartyClient.cs     Socket.IO connection, actions, auto-resume, server clock offset
-          PartyClient.Village.cs, PartyClient.Account.cs, VillageProtocol.cs, TogetherProtocol.cs, AccountProtocol.cs   The same for saved farms, accounts and friends (mirror of packages/village)
+          PartyClient.Village.cs, PartyClient.Account.cs, VillageProtocol.cs, TogetherProtocol.cs, MarketLifeProtocol.cs, AccountProtocol.cs   The same for saved farms, accounts and friends (mirror of packages/village)
         Games/
           Farming/
             FarmingModels.cs   Market Crash view, move and config types (mirror of packages/farming)
@@ -26,14 +26,19 @@ unity/
           VillageTab.cs        Base class of its tabs: SeedTab, MarketTab, OrdersTab and ShopTab
           AccountPanel.cs      Create an account or sign in, on the home screen
           FriendsPanel.cs, InviteCard.cs   Friends list, and a friend's invite, on the home screen
-          TogetherPanel.cs     The blue button: TalkPage, TradePage, GoalPage, RankingPage and InvitePage (base: TogetherPage)
+          TogetherPanel.cs     Pages in three groups (base: TogetherPage)
+                               The blue button: TalkPage, DealsPage, TradePage, RankingPage and InvitePage
+                               The green button: ShopPage, GoalPage, TownPage, FieldPage, FairPage and MerchantPage
+                               Your level: ProfilePage
+          ShopTalk.cs          What the shopkeeper says, on his page and on the square
           RumourChip.cs, VillageNews.cs   What people say about the carts, and what the others just did
           ReminderPlan.cs, Reminders.cs   Notifications for ripe crops and the market, on phones only
           MarketChip.cs, MarketPanel.cs   Next market day, and your guess for it
-          MarketReport.cs, MarketReveal.cs   The last market day: first cart by cart, then its story and prices
+          MarketReport.cs, MarketReveal.cs, MarketVerdict.cs   The last market day: cart by cart, price by price, then its story
           TapSounds.cs         A click for every button
           WeatherChip.cs       The weather now. Tap it for the forecast (Forecast.cs, ChipPanel.cs)
-          StoreChip.cs         How full your store is. Tap it to see what is inside
+          StoreChip.cs, ColdStorePart.cs   How full your store is. Tap it to see what is inside, and the cold store
+          SpecialChip.cs       A market with a rule of its own
           PickTiles.cs         Row of tiles to pick from: seeds, and things in the shop
           DragScroll.cs, CoinFlight.cs   Drag tile rows with the mouse, coins that fly to your purse
           UiWarmUp.cs          Works around a Unity startup race that scrambled the UI
@@ -42,6 +47,8 @@ unity/
           WorldDirector.cs     Turns each RoomSnapshot into a scene: farmers, crops, camera, time of day
           VillageDirector.cs   Does the same for each VillageSnapshot
           MarketGoods.cs, MarketCarts.cs   Crates on the square on a market day, and the carts that bring them
+          TownLife.cs, SharedField.cs   Shopkeeper, travelling merchant, the field of everyone and the festival
+          Seasons.cs           Blossoms, orange leaves and snow
           Projects.cs          What the village built together, and its building site
           AnimalCalls.cs       Hens, sheep and cows that make themselves heard
           EstateView.cs, FarmAnimal.cs   House, barn, tools and animals of a farm
@@ -58,7 +65,7 @@ unity/
       Editor/
         ProjectSetup.cs      "Market Crash" menu: scene setup, Mac, Android and iOS builds
         IosPermissions.cs, IosServerAddress.cs   Add the local network text and this computer's address to iOS builds
-        VillageBuilder.cs    Builds the World object (SceneryBuilder, PlantBuilder, LifeBuilder, NightBuilder, WeatherBuilder, EstateBuilder, PrefabFactory, MeshFactory and ArtImport help it)
+        VillageBuilder.cs    Builds the World object (SceneryBuilder, PlantBuilder, LifeBuilder, TownBuilder, SeasonBuilder, NightBuilder, WeatherBuilder, EstateBuilder, PrefabFactory, MeshFactory and ArtImport help it)
         VillageMap.cs        Where farms, roads, buildings and ponds are. Change the layout here
         CartBuilder.cs       Handcarts for the market
         GoodsBuilder.cs, AudioBuilder.cs, NatureSounds.cs   Market crates, and the sounds made in code

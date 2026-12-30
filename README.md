@@ -110,17 +110,27 @@ Every 4 hours the whole village meets at the market. Until then you load up to 2
 
 When the bell rings, all carts are sold at once and the price of each crop depends on what everyone brought together:
 
-- What many brought crashes, down to 40% of its usual price. What few thought of pays up to 180%.
+- What many brought crashes, down to 15% of its usual price. What few thought of pays up to 250%. Twice as many crates as the town needs already bring only a quarter.
 - The town buys double the crates of one crop. Everyone knows which, so think about who else will bring it.
 - Every farm that comes also brings more buyers.
 
-Then the secret is out. The carts roll in one by one and the prices move with each of them, until the best sale comes last. After that you read the story of the day, who brought what, and what they earned. You are paid even while you are away, and see the carts when you come back.
+Then the secret is out. The carts roll in one by one and unload. The shopkeeper counts, then calls the price of each crop, with the biggest surprise last, and the best farmer of the day is cheered. After that you read the story of the day, who brought what, and what they earned. You are paid even while you are away, and see the carts when you come back.
 
 Before the market opens, tap the market chip to guess which crop most crates will come of. A right guess brings 30 coins. Nobody sees it.
 
+There is more to do before each market:
+
+- **The shopkeeper** buys up to 12 crates of one crop from your cart at a fixed price. Haggle: ask for more and he comes closer, until he loses his patience. A fixed price is safe from a crash, but misses a boom.
+- **Secret deals.** Promise a neighbour to bring a crop, or to leave it at home, and ask for something in return. At the market everybody sees who kept their word.
+- **A peek at a cart** costs 15 coins and tells you one true thing about it. The neighbour learns that somebody looked, but not who.
+- **The cold store** keeps up to 24 crates for a better market, for a coin per crate and day.
+- **Special markets** come now and then and are announced a day ahead: rare crops sell better, twice as many buyers come, or carts only have room for 12 crates.
+
 ### Seasons
 
-A season lasts 4 weeks. Its crops grow 25% faster, which tempts everyone to grow them. The farm that earns most on market days in a season gets 300 coins, and everybody keeps their farm.
+A season lasts 4 weeks. Its crops grow 25% faster, which tempts everyone to grow them. The farm that earns most on market days in a season gets 300 coins, and everybody keeps their farm. The village shows the season too: blossoms in spring, orange trees in autumn and snow in winter.
+
+The last 3 days are a **festival**. Bring food to decorate the square, and vote for the best farm. It wins 150 coins, and with enough food everybody gets 60.
 
 | Season | Grows faster |
 | --- | --- |
@@ -167,13 +177,24 @@ Without an account, a farm belongs to the device that made it, through a secret 
 
 With an account you can add friends by their login. In a friends' village, tap the blue button to invite them: they see the invite on their home screen and answer with Join or No. The 5-letter village code works too, also without an account. Blocked players cannot ask or invite you, and are not told.
 
-The blue button in a village opens everything you do together:
+The blue button in a village opens what you do with the others:
 
 - **Talk**: ready-made lines, such as "I'm bringing carrots!". They don't have to be true.
 - **Trade**: offer a neighbour crates for coins, or as a gift. Nobody else sees it.
-- **Goal**: everyone brings crates for a bridge, a fountain, a flower garden and a golden pumpkin, and later for feasts. When the last crate arrives, every farm gets the reward, and the building stays in the village. Below it is what **the town orders**: 16 crates per farm of one crop, within 2 days. It pays the usual price, and half as much again if all crates come in time. Nobody sees who brought how much, so you may also leave it to the others.
+- **Deals**: secret promises about the next market.
 - **Ranking**: who earned most on this week's market days. The winner gets a trophy beside the house. The same page has the season, the stories of the last market days, and the week against another village: the one whose farms earn more on average wins 100 coins for every farm.
 - **Invite**: bring in friends. Who made the village can also send someone away. Their farm is gone then, and the village gets a new code.
+
+The green button opens the places of the village:
+
+- **Shop**: the shopkeeper.
+- **Goal**: everyone brings crates for a bridge, a fountain, a flower garden and a golden pumpkin, and later for feasts. When the last crate arrives, every farm gets the reward, and the building stays in the village.
+- **Town**: what the town orders, 16 crates per farm of one crop, within 2 days. It pays the usual price, and half as much again if all crates come in time. Nobody sees who brought how much, so you may also leave it to the others. Two jobs go round every week: the mayor picks what the town wants at a later market, and the weather watcher sees twice as far ahead.
+- **Field**: one crop that everybody grows together. The harvest is split by who planted and watered.
+- **Festival**: food and votes at the end of a season.
+- **Merchant**: he comes once a day at a surprise time, for two hours, with giant seeds that give twice the crates. There are not enough packets for everyone.
+
+Your level at the top opens your badges. Each one is a title that you can show beside your name, and some open a hat.
 
 Visit a neighbour with the arrows at the top. You can water one plant there between two markets: it ripens sooner, and you get experience. Who joins a village where somebody has reached level 3 pays half for the first 20 seeds.
 
@@ -230,6 +251,5 @@ The engine handles everything else: codes, host migration, the ready check, time
 
 - Quick matches live in server memory, so a restart ends them. Saved farms are on disk.
 - No password recovery by email, matchmaking or push notifications yet.
-- Seasons change how fast crops grow, but not yet how the village looks.
 - The Docker setup in `deploy/` has not run on a real server yet.
 - The client is mostly checked with Mac builds. An earlier version ran on an iPhone.

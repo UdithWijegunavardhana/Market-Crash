@@ -1,3 +1,5 @@
+using System;
+using System.Linq;
 using UnityEngine;
 
 namespace MarketCrash.World
@@ -13,6 +15,15 @@ namespace MarketCrash.World
             Sulk,
         }
 
+        /// <summary>A hat, with the ribbon that takes the color of the farmer.</summary>
+        [Serializable]
+        public struct Hat
+        {
+            public string id;
+            public GameObject model;
+            public Renderer band;
+        }
+
         private const float GreetSeconds = 2f;
         private const float TapWidth = 1f;
         private const float ArriveDistance = 0.05f;
@@ -23,8 +34,13 @@ namespace MarketCrash.World
         private const float StrideSpeed = 2.6f;
 
         [SerializeField] private Animator animator;
-        [SerializeField] private Renderer hatBand;
+        [Tooltip("The first one is worn by default.")]
+        [SerializeField] private Hat[] hats;
         [SerializeField] private float tagHeight = 2.05f;
+
+        [Tooltip("For somebody who is not a player: the hat and the color of its ribbon.")]
+        [SerializeField] private string ownHat;
+        [SerializeField] private Color ownColor = Color.white;
 
         private Vector3 target;
         private Vector3 facing = Vector3.forward;
@@ -38,17 +54,40 @@ namespace MarketCrash.World
 
         public bool IsWalking => (target - transform.position).magnitude > ArriveDistance;
 
-        public void Configure(Animator characterAnimator, Renderer band)
+        public void Configure(Animator characterAnimator, Hat[] wardrobe)
         {
             animator = characterAnimator;
-            hatBand = band;
+            hats = wardrobe;
+            Wear(null);
+        }
+
+        /// <param name="hatId">Null or unknown ids are the straw hat.</param>
+        public void Wear(string hatId)
+        {
+            var worn = Mathf.Max(0, Array.FindIndex(hats, hat => hat.id == hatId));
+            for (var i = 0; i < hats.Length; i++) hats[i].model.SetActive(i == worn);
+        }
+
+        /// <summary>For somebody who is not a player, and always looks the same.</summary>
+        public void DressFor(string hatId, Color color)
+        {
+            ownHat = hatId;
+            ownColor = color;
+            Wear(hatId);
+        }
+
+        private void Awake()
+        {
+            if (string.IsNullOrEmpty(ownHat)) return;
+            Wear(ownHat);
+            SetColor(ownColor);
         }
 
         public void SetColor(Color color)
         {
             var block = new MaterialPropertyBlock();
             block.SetColor("_BaseColor", color);
-            hatBand.SetPropertyBlock(block);
+            foreach (var band in hats.Select(hat => hat.band)) band.SetPropertyBlock(block);
         }
 
         /// <summary>Walks there. The first call places the farmer without walking.</summary>

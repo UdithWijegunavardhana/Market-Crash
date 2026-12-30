@@ -30,7 +30,7 @@ namespace MarketCrash.UI
             public string Name { get; }
             public string Kind { get; }
             public bool Likely { get; }
-            public string Words => Likely ? $"{UiText.Title(Kind)} likely" : $"Maybe {Kind}";
+            public string Words => Likely ? $"{UiText.Title(WeatherText.NameOf(Kind))} likely" : $"Maybe {WeatherText.NameOf(Kind)}";
         }
 
         /// <param name="ahead">The current spell and the ones after it, at least one.</param>

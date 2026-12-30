@@ -23,10 +23,13 @@ export function storyOf(report: MarketDayReport, rumour?: Rumour): string[] {
   return [priceLine(report), winnerLine(report), wantedLine(report), rumourLine(report, rumour), shopkeeperLine(report), guessLine(report)].filter((line) => line !== null);
 }
 
-/** The crop whose price moved most. */
+/** How far a price is from the usual one, up or down. Half of it is as surprising as double. */
+const surprise = ({ price, usualPrice }: MarketDayReport['crops'][number]): number => Math.abs(Math.log(Math.max(1, price) / usualPrice));
+
+/** The crop with the most surprising price. */
 function priceLine({ crops, farms }: MarketDayReport): string {
-  const moved = crops.map((sale) => ({ ...sale, percent: Math.round((100 * (sale.price - sale.usualPrice)) / sale.usualPrice) }));
-  const { crop, percent } = moved.reduce((top, sale) => (Math.abs(sale.percent) > Math.abs(top.percent) ? sale : top));
+  const { crop, price, usualPrice } = crops.reduce((top, sale) => (surprise(sale) > surprise(top) ? sale : top));
+  const percent = Math.round((100 * (price - usualPrice)) / usualPrice);
   if (percent === 0) return 'Every crop sold at about its usual price.';
   const sellers = farms.filter(({ cart }) => cart[crop]);
   const who = sellers.length === 1 ? (percent > 0 && farms.length > 1 ? `Only ${sellers[0].name}` : sellers[0].name) : `${NUMBERS[sellers.length]} farmers`;

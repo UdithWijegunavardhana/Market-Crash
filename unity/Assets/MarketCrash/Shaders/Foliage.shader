@@ -1,4 +1,5 @@
-// URP's Simple Lit lighting for plants that sway in the wind. Both sides of a leaf show.
+// URP's Simple Lit lighting for plants that sway in the wind, turn with the seasons and carry snow. Both sides of a
+// leaf show. To keep the material layout of Simple Lit, two of its unused values have another meaning here.
 Shader "Market Crash/Foliage"
 {
     Properties
@@ -6,8 +7,8 @@ Shader "Market Crash/Foliage"
         [MainTexture] _BaseMap("Base Map", 2D) = "white" {}
         [MainColor] _BaseColor("Base Color", Color) = (1, 1, 1, 1)
         [HideInInspector] _SpecColor("Specular Color", Color) = (0, 0, 0, 0)
-        [HideInInspector] _EmissionColor("Emission Color", Color) = (0, 0, 0, 0)
-        [HideInInspector] _Cutoff("Alpha Clipping", Float) = 0.5
+        _EmissionColor("Second Color, A: how much of it", Color) = (0, 0, 0, 0)
+        _Cutoff("Snow", Range(0, 1)) = 0
         [HideInInspector] _Blend("Blend", Float) = 0
     }
 
@@ -49,9 +50,7 @@ Shader "Market Crash/Foliage"
             half4 Fragment(Varyings input, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : SV_Target
             {
                 input.normalWS = Facing(input.normalWS, IS_FRONT_VFACE(face, true, false));
-                half4 color;
-                LitPassFragmentSimple(input, color);
-                return color;
+                return LitInSeason(input);
             }
             ENDHLSL
         }

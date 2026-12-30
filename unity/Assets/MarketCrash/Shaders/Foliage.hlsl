@@ -21,4 +21,30 @@ half3 Facing(half3 normalWS, bool isFront)
     return isFront ? normalWS : -normalWS;
 }
 
+// The color of the season: patches of a second color as wide as a tree, and snow on what faces the sky.
+half3 InSeason(half3 albedo, float3 positionWS, half3 normalWS)
+{
+    float patches = sin(positionWS.x * 0.83 + 1.9 * sin(positionWS.z * 0.47)) * cos(positionWS.z * 0.71 + 1.3 * sin(positionWS.x * 0.39));
+    albedo = lerp(albedo, _EmissionColor.rgb, _EmissionColor.a * smoothstep(-0.25, 0.35, patches));
+    return lerp(albedo, half3(0.9, 0.94, 1.0), _Cutoff * smoothstep(0.05, 0.6, normalWS.y));
+}
+
+#ifdef UNIVERSAL_SIMPLE_LIT_PASS_INCLUDED
+// The same steps as LitPassFragmentSimple, with the color of the season.
+half4 LitInSeason(Varyings input)
+{
+    UNITY_SETUP_INSTANCE_ID(input);
+    SurfaceData surfaceData;
+    InitializeSimpleLitSurfaceData(input.uv, surfaceData, false, false, false, false, false, false);
+    surfaceData.albedo = InSeason(surfaceData.albedo, input.positionWS, normalize(input.normalWS));
+    InputData inputData;
+    InitializeInputData(input, surfaceData.normalTS, inputData);
+    InitializeBakedGIData(input, inputData);
+    half4 color = UniversalFragmentBlinnPhong(inputData, surfaceData, false, false, ReceiveShadows(), false);
+    color.rgb = ClampExposed(inputData.preExposureMultiplier * BlendDistanceFog(color.rgb, input.positionCS));
+    color.a = 1.0;
+    return color;
+}
+#endif
+
 #endif

@@ -107,6 +107,14 @@ namespace MarketCrash.EditorTools
         /// <summary>Where the village builds together: the big pond for a bridge, then free ground near the market.</summary>
         public static IReadOnlyList<(Vector3 position, float room)> Sites => sites ??= FindSites();
 
+        /// <summary>The field that everybody works on together, near the market.</summary>
+        public static Vector3 Field => field ??= Around(new Vector3(14f, 0f, -13f)).First(point => GroundGap(point) > FieldRoom && Sites.All(site => Vector3.Distance(site.position, point) > site.room + FieldRoom));
+
+        /// <summary>Beside the road, where it leaves the square.</summary>
+        public static readonly Place MerchantStall = new Place(5.3f, -4.6f, 205f);
+
+        private const float FieldRoom = 5.9f;
+        private const float FieldView = 12f;
         private const float SiteView = 9f;
         private const float SearchStep = 1f;
         private const float SearchTurn = 15f;
@@ -114,11 +122,12 @@ namespace MarketCrash.EditorTools
 
         private static List<(Vector3 position, float room)> sites;
         private static List<Road> roads;
+        private static Vector3? field;
 
         public static IReadOnlyList<Road> Roads => roads ??= Lay();
 
-        /// <summary>Distance from a point to the nearest road, farm, building, building site or water. Negative inside one.</summary>
-        public static float Gap(Vector3 point) => Mathf.Min(GroundGap(point), Sites.Min(site => Vector3.Distance(site.position, point) - site.room));
+        /// <summary>Distance from a point to the nearest road, farm, building, building site, field or water. Negative inside one.</summary>
+        public static float Gap(Vector3 point) => Mathf.Min(GroundGap(point), Sites.Min(site => Vector3.Distance(site.position, point) - site.room), Vector3.Distance(Field, point) - FieldRoom);
 
         private static float GroundGap(Vector3 point)
         {
@@ -135,6 +144,7 @@ namespace MarketCrash.EditorTools
         /// <summary>Whether a tree here would stand between the camera and a farm or the square.</summary>
         public static bool BlocksView(Vector3 point) =>
             Mathf.Abs(point.x) < 6f && point.z < 0f && point.z > -19f ||
+            Mathf.Abs(point.x - Field.x) < FieldRoom && point.z < Field.z && point.z > Field.z - FieldView ||
             Sites.Any(site => Mathf.Abs(point.x - site.position.x) < site.room + 1f && point.z < site.position.z && point.z > site.position.z - SiteView) ||
             Farms.Select(farm => farm.ToLocal(point)).Any(local => Mathf.Abs(local.x) < 7f && local.z > 0f && local.z < 17f);
 

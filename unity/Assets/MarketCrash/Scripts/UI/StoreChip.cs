@@ -7,7 +7,7 @@ using UnityEngine.UIElements;
 
 namespace MarketCrash.UI
 {
-    /// <summary>How full your store is. Tapping it shows the crates inside, what they sell for now, and your cart.</summary>
+    /// <summary>How full your store is. Tapping it shows the crates inside, what they sell for now, your cart, and the cold store.</summary>
     public class StoreChip
     {
         private const float NearlyFull = 0.8f;
@@ -17,15 +17,18 @@ namespace MarketCrash.UI
         private readonly VisualElement bar;
         private readonly VisualElement crates;
         private readonly Label summary;
+        private readonly ColdStorePart cold;
         private string shown;
 
-        public StoreChip(VisualElement root, VisualElement panel, Action opened)
+        /// <param name="cool">Moves crates of a crop to the cold store, or back.</param>
+        public StoreChip(VisualElement root, VisualElement panel, Action opened, Action<string, int, bool> cool)
         {
             this.root = root;
             label = root.Q<Label>("store-label");
             bar = root.Q("store-bar");
             crates = panel.Q("store-crates");
             summary = panel.Q<Label>("store-summary");
+            cold = new ColdStorePart(panel, cool);
             Panel = new ChipPanel(root, panel, opened);
         }
 
@@ -49,6 +52,7 @@ namespace MarketCrash.UI
             var inside = village.Crops.Where(crop => own.CratesOf(crop.Id) > 0).ToList();
             summary.text = Summary(village, inside.Sum(crop => WorthOf(village, crop)));
             ShowCrates(village, inside);
+            cold.Show(village);
         }
 
         /// <summary>What all crates of a crop sell for now, or usually do where only the market day sets a price.</summary>

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using MarketCrash.Audio;
 using MarketCrash.Net;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -8,8 +9,8 @@ using UnityEngine.UIElements;
 namespace MarketCrash.UI
 {
     /// <summary>
-    /// What happened on the last market day. First the carts come one by one, then it tells your earnings, the story of
-    /// the day, the prices, and who brought what. It opens by itself once on each device, for every market day that
+    /// What happened on the last market day. First the carts come one by one and every price is called, then it tells your
+    /// earnings, the story of the day, the prices, and who brought what. It opens by itself once on each device, for every market day that
     /// anybody came to.
     /// </summary>
     public class MarketReport
@@ -26,6 +27,7 @@ namespace MarketCrash.UI
         private readonly Button doneButton;
         private readonly Action sold;
         private int shownDay;
+        private (int called, bool isCrowning) shownStep;
 
         /// <param name="sold">Called when the last cart is sold and the earnings may be shown.</param>
         public MarketReport(VisualElement root, Action sold, Action closed)
@@ -73,6 +75,7 @@ namespace MarketCrash.UI
             Open = last;
             shownDay = last.Day;
             Reveal = new MarketReveal(last);
+            shownStep = default;
             ShowComing(village);
             root.RemoveFromClassList("hidden");
             return true;
@@ -85,6 +88,7 @@ namespace MarketCrash.UI
             if (!Reveal.IsOver)
             {
                 ShowComing(village);
+                PlayStep();
                 return;
             }
             Fill(village);
@@ -98,20 +102,52 @@ namespace MarketCrash.UI
             root.AddToClassList("hidden");
         }
 
-        /// <summary>The prices as they stand after the carts that are here.</summary>
+        /// <summary>What the carts have brought so far, and the prices that have been called.</summary>
         private void ShowComing(VillageSnapshot village)
         {
             ShowDetails(false);
             detailsButton.AddToClassList("hidden");
             doneButton.text = "Skip";
-            earnedLabel.text = "Market day";
-            newsLabel.text = Reveal.Coming != null ? $"{NameOf(Reveal.Coming.Farm)} is coming. With what?"
-                : Reveal.Newest != null ? $"{NameOf(Reveal.Newest.Farm)} brings {LoadOf(SaleOf(Reveal.Newest.Farm), village)}."
-                : "The market opens. Here come the carts!";
+            earnedLabel.text = Reveal.IsCrowning ? "Best of the day" : Reveal.NewestPrice == null ? "Market day" : MarketVerdict.Of(Reveal.NewestPrice).Word;
+            newsLabel.text = NewsNow(village);
             prices.Clear();
-            if (Reveal.Newest == null) return;
-            foreach (var sale in Open.Crops.Where(sale => Reveal.Newest.Prices.ContainsKey(sale.Crop)))
-                prices.Add(UiElements.PriceTile(sale.Crop, Reveal.Newest.Prices[sale.Crop], sale.UsualPrice));
+            var here = Open.Farms.Where(farm => Reveal.HasUnloaded(farm.Id)).ToList();
+            foreach (var sale in Open.Crops)
+            {
+                var crates = here.Sum(farm => farm.Cart.TryGetValue(sale.Crop, out var count) ? count : 0);
+                if (crates == 0) continue;
+                var tile = Reveal.IsCalled(sale) ? UiElements.PriceTile(sale.Crop, sale.Price, sale.UsualPrice) : SecretTile(sale.Crop, crates);
+                tile.EnableInClassList("tile--picked", sale == Reveal.NewestPrice && !Reveal.IsCrowning);
+                prices.Add(tile);
+                if (sale == Reveal.NewestPrice) prices.schedule.Execute(() => prices.ScrollTo(tile));
+            }
+        }
+
+        private string NewsNow(VillageSnapshot village)
+        {
+            if (Reveal.IsCrowning) return Open.Best is CartSale best ? $"{UiText.Plain(best.Name)} earned {best.Earned} coins with {LoadOf(best, village)}." : "";
+            if (Reveal.NewestPrice is CropSale sale) return $"{UiText.Plural(sale.Crates, "crate")} of {village.CropOf(sale.Crop).Many}: {UiText.Plural(sale.Price, "coin")} each, usually {sale.UsualPrice}.";
+            if (Reveal.IsCounting) return "All carts are here. What is too much, and what is rare?";
+            if (Reveal.Coming != null) return $"{NameOf(Reveal.Coming.Farm)} is coming. With what?";
+            return Reveal.Newest != null ? $"{NameOf(Reveal.Newest.Farm)} brings {LoadOf(SaleOf(Reveal.Newest.Farm), village)}." : "The market opens. Here come the carts!";
+        }
+
+        private void PlayStep()
+        {
+            var step = (Reveal.Called, Reveal.IsCrowning);
+            if (step == shownStep) return;
+            shownStep = step;
+            SoundPlayer.Play(Reveal.IsCrowning ? Sound.Bell : MarketVerdict.Of(Reveal.NewestPrice).Sound);
+        }
+
+        /// <summary>A crop whose price nobody knows yet.</summary>
+        private static VisualElement SecretTile(string crop, int crates)
+        {
+            var tile = UiElements.Box("tile");
+            tile.Add(UiElements.Icon(crop));
+            tile.Add(UiElements.Text("?", "tile-number"));
+            tile.Add(UiElements.Text(UiText.Plural(crates, "crate"), "tile-change", "status--waiting"));
+            return tile;
         }
 
         private void Fill(VillageSnapshot village)
@@ -160,11 +196,11 @@ namespace MarketCrash.UI
 
         private static VisualElement BuildCropRow(CropSale sale, string name)
         {
-            var change = UiText.PercentChange(sale.Price, sale.UsualPrice);
+            var verdict = MarketVerdict.Of(sale);
             var row = UiElements.Box("list-row");
             row.Add(UiElements.Icon(sale.Crop));
-            row.Add(UiElements.TitleAndCaption(name, $"{UiText.Plural(sale.Crates, "crate")} came"));
-            row.Add(UiElements.Text($"{UiText.Signed(change)}%", "status", UiElements.ToneOf(change)));
+            row.Add(UiElements.TitleAndCaption(name, $"{UiText.Plural(sale.Crates, "crate")} came. {verdict.Word}"));
+            row.Add(UiElements.Text($"{UiText.Signed(verdict.Change)}%", "status", UiElements.ToneOf(verdict.Change)));
             row.Add(UiElements.Text(sale.Price.ToString(), "row-number"));
             return row;
         }
@@ -172,7 +208,9 @@ namespace MarketCrash.UI
         private static VisualElement BuildFarmRow(CartSale farm, VillageSnapshot village)
         {
             var row = UiElements.Box("list-row");
-            row.Add(UiElements.TitleAndCaption(UiText.Plain(farm.Name), farm.Cart.Count == 0 ? "Stayed at home" : LoadOf(farm, village)));
+            var caption = farm.Cart.Count == 0 ? "Stayed at home" : LoadOf(farm, village);
+            if (farm.Fixed != null) caption += $". The shopkeeper paid {farm.Fixed.Pays} for {farm.Fixed.Crates} {village.CropOf(farm.Fixed.Crop).Many}.";
+            row.Add(UiElements.TitleAndCaption(UiText.Plain(farm.Name), caption));
             row.Add(UiElements.Text(UiText.Signed(farm.Earned), "row-number", UiElements.ToneOf(farm.Earned)));
             return row;
         }

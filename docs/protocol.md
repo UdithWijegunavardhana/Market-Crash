@@ -100,7 +100,7 @@ Separate from rooms. A village is saved on disk and never ends. The source of tr
 | `village:join` | `{ "code": "MXRHZ", "name": "Ann" }` | `FarmKey`, for a new farm in that village. Signed-in players who have a farm there go back to it |
 | `village:open` | `{ "key": "…" }`, or `{ "farmId": "…" }` for a farm of the signed-in player | `null`, reopens a farm after a reconnect or restart |
 | `village:close` | `{}` | `null` |
-| `village:plant` | `{ "plot": 0, "crop": "beans" }` | `null` |
+| `village:plant` | `{ "plot": 0, "crop": "beans", "giant": false }` | `null`. `giant` uses a seed of the merchant |
 | `village:harvest` | `{ "plots": [0, 1] }` | `null`, brings ripe crops into the store. If not all fit, the first ones do |
 | `village:sell` | `{ "crop": "beans", "crates": 4 }` | `null`, sells from the store at today's price. Refused in a village with `marketOnly` |
 | `village:loadCart` | `{ "crop": "beans", "crates": 4 }` | `null`, moves crates from the store to the cart for the next market day. They cannot come back |
@@ -119,6 +119,21 @@ Separate from rooms. A village is saved on disk and never ends. The source of tr
 | `village:offer` | `{ "to": "farmId", "crop": "beans", "crates": 4, "price": 20 }` | `null`. The crates leave the store until there is an answer. `price` is for all of them, and 0 is a gift. At most 5 open offers |
 | `village:answerOffer` | `{ "offer": 7, "accept": true }` | `null`, buys the crates or sends them back |
 | `village:takeBackOffer` | `{ "offer": 7 }` | `null` |
+| `village:proposeDeal` | `{ "to": "farmId", "gives": { "kind": "bring", "crop": "carrot" }, "wants": { "kind": "avoid", "crop": "beans" } }` | `null`, asks a neighbour for a secret deal about the next market. One between two farms, and at most 3 of your own |
+| `village:answerDeal` | `{ "deal": 7, "accept": true }` | `null` |
+| `village:takeBackDeal` | `{ "deal": 7 }` | `null`, until the other one has agreed |
+| `village:spy` | `{ "farm": "farmId" }` | `null`, pays to learn one true thing about a neighbour's cart. Once for each neighbour between two markets. They see that somebody looked, but not who |
+| `village:haggle` | `{ "crop": "corn" }` | `null`, shows a crop from the cart to the shopkeeper, who names a price for up to 12 crates. Once before each market |
+| `village:askPrice` | `{ "price": 80 }` | `null`. He agrees, offers more, or leaves. Name his own offer to take it |
+| `village:cool` | `{ "crop": "corn", "crates": 4, "back": false }` | `null`, moves crates to the cold store, or back |
+| `village:chooseWanted` | `{ "crop": "rice" }` | `null`, picks what the town wants at the market after the next one. Only for the mayor |
+| `village:plantRow` | `{ "crop": "potato" }` | `null`, plants a row of the shared field. The first row decides the crop |
+| `village:waterField` | `{}` | `null`, once between two markets |
+| `village:harvestField` | `{}` | `null`, splits the ripe field between all who helped |
+| `village:bringFood` | `{ "crop": "corn", "crates": 4 }` | `null`, brings crates from the store to the festival |
+| `village:vote` | `{ "farm": "farmId" }` | `null`, votes for the best farm of the festival. It can be changed until the end |
+| `village:buySeeds` | `{}` | `null`, buys a packet of giant seeds while the merchant is here |
+| `village:wear` | `{ "title": "seer", "hat": "wizard" }` | `null`. Null is none |
 | `village:collect` | `{}` | `null`, sells everything the animals have ready |
 
 `FarmKey` is `{ "code", "farmId", "key" }`. Save it on the device: the server keeps only a hash of `key`, so a lost key cannot be recovered. For signed-in players `key` is null, because the farm belongs to their account.
@@ -135,10 +150,16 @@ After every change, and whenever prices or weather may change (every 10 minutes)
 | `maxPlots` | most plots a farm can have |
 | `weather` | the next 12 hours as `{ "kind", "from", "until" }`, current spell first. `kind` is `sunny`, `cloudy`, `rain`, `storm` or `heat` |
 | `crops` | `id`, `name`, `level` (to plant it), `seedCost` (for you, now: beans never cost more than your coins), `price` (for your next crate, with the bonus of your house), `usualPrice` (on an ordinary day), `storeWorth` (all you have stored, sold at once), `crates` (per harvest on fresh soil), `pickings` (harvests per planting), `regrowMinutes` (between them), `growMinutes` (ordinary weather, with your tools), `growMinutesNow` (planted now, with the weather to come), `growth` (speed by kind of weather, 1 is ordinary) |
-| `marketDay` | `opensAt` (ms, when all carts are sold), `wanted` (the crop with double demand), `demand` (crates of any other crop that sell at the usual price; grows with every farm that comes), `cartRoom`, `rumour` (null until 30 minutes before the market, see below), `last` (report or null), `guessPrize` (coins for a right guess) |
+| `marketDay` | `opensAt` (ms, when all carts are sold), `wanted` (the crop with double demand), `demand` (crates of any other crop that sell at the usual price; grows with every farm that comes), `cartRoom`, `rumour` (null until 30 minutes before the market, see below), `last` (report or null), `guessPrize` (coins for a right guess), `special` (`{ "kind", "name", "text" }` when the next market has a rule of its own, or null), `nextSpecial` (the same with `opensAt`, from a day before it), `dealCrates` (crates that count as bringing a crop), `spyPrice` |
 | `stories` | the last market days, newest first: `at`, `lines` (a few sentences) |
-| `own` | what only you see: `coins`, `xp`, `levelXp` and `nextLevelXp` (where your level begins and ends), `store` (crates by crop), `storeRoom`, `cart` (crates by crop), `guess` (crop or null), `starterSeeds` (seeds that still cost half), `soil` (last crop of each plot), `orders`, `offers` (`{ "id", "from", "to", "crop", "crates", "price" }`, to you and from you) |
-| `farms` | `id`, `name`, `online`, `level`, `coming` (has something on the cart), `weekEarned` (coins from this week's market days), `trophies` (weeks won), `seasonEarned`, `crowns` (seasons won), `watered` (by you, since the last market), `plots`, `landPrice` (null at full size), `estate` |
+| `own` | what only you see: `coins`, `xp`, `levelXp` and `nextLevelXp` (where your level begins and ends), `store` (crates by crop), `storeRoom`, `cart` (crates by crop), `guess` (crop or null), `starterSeeds` (seeds that still cost half), `soil` (last crop of each plot), `orders`, `offers` (`{ "id", "from", "to", "crop", "crates", "price" }`, to you and from you), `deals` (`{ "id", "from", "to", "gives", "wants", "agreed" }`), `hints` (`{ "farm", "kind", "crop" }`, where `kind` is `some`, `none` or `empty`), `spiedOn` (times that somebody looked at your cart), `haggle` (`{ "crop", "crates", "offer", "asked", "state", "usual" }` or null; `state` is `open`, `agreed` or `gone`), `cold` (crates in the cold store), `giantSeeds`, `nextWanted` (what you picked as the mayor), `badges`, `title`, `hats` |
+| `farms` | `id`, `name`, `online`, `level`, `coming` (has something on the cart), `weekEarned` (coins from this week's market days), `trophies` (weeks won), `seasonEarned`, `crowns` (seasons won), `title`, `hat`, `badges` (names), `kept` and `broken` (promises), `watered` (by you, since the last market), `plots`, `landPrice` (null at full size), `estate` |
+| `dealsDone` | how the deals of the last market ended: `at`, `vows` (`{ "farm", "to", "kind", "crop", "kept" }`), or null. Everybody sees it |
+| `coldStore`, `hats` | `room` and `rent` (coins for each crate and day); `id` and `name` of every hat |
+| `jobs` | farm ids of this week's `mayor` and `watcher`. Null, like `field` and `festival`, for somebody alone |
+| `field` | the shared field: `crop` (null when empty), `plantedAt`, `readyAt`, `sowingEndsAt`, `rows`, `mostRows`, `yours` (rows you may still plant), `watered` (by you), `shares` (crates by farm) |
+| `festival` | `startsAt`, `endsAt`, `isOn`, `got` and `wants` (crates of food), `stage` of `stages` (decoration), `vote` (yours), `prize`, `feastPrize`, `last` (`winners`, `votes`, or null) |
+| `merchant` | null unless he is here: `leavesAt`, `crop`, `price`, `seeds`, `times` (more crates from a giant plant), `left`, `bought` |
 | `lines`, `messages` | what a farmer can say (`id`, `text`), and the last 20 things said (`id`, `farm`, `text`, `at`), oldest first |
 | `ranking` | `endsAt` (weeks end on Sunday at midnight UTC), `champion` (`{ "farm", "earned" }` of the last week, or null) |
 | `season` | `id` (`spring`, `summer`, `autumn`, `winter`), `name`, `endsAt` (after 4 weeks), `crops` (these grow 25% faster), `prize`, `champion` (as in `ranking`) |
@@ -153,15 +174,15 @@ An order is `{ "id", "customer", "wants": [{ "crop", "crates" }], "pays", "xp", 
 
 A rumour is `{ "kind": "lots" or "some", "crop" }`, or `{ "kind": "quiet" }` when nobody has packed a cart. It is drawn once, from the carts as they are 30 minutes before the market, and one in five names the wrong crop. A village with one farm has none.
 
-A market day report is `{ "day", "wanted", "crops": [{ "crop", "crates", "price", "usualPrice" }], "farms": [{ "id", "name", "cart", "earned", "guessed" }], "arrivals": [{ "farm", "prices" }] }`. `guessed` is `{ "crop", "right" }`, or missing. `arrivals` has the carts in the order to show them, best sale last, with the prices after each one. Only then does everyone see what the others brought. A market day that nobody came to leaves the last report in place.
+A market day report is `{ "day", "wanted", "crops": [{ "crop", "crates", "price", "usualPrice" }], "farms": [{ "id", "name", "cart", "earned", "guessed", "fixed" }], "arrivals": [{ "farm", "prices" }] }`. `guessed` is `{ "crop", "right" }`, or missing. `fixed` is `{ "crop", "crates", "pays" }` for what the shopkeeper had bought, or missing. `arrivals` has the carts in the order to show them, best sale last, with the prices after each one. Only then does everyone see what the others brought. A market day that nobody came to leaves the last report in place.
 
-A plot is `null` when bare, otherwise `{ "crop", "plantedAt", "readyAt", "crates", "picked" }`, with times in ms. `picked` counts earlier harvests of a plant that bears again. Crops are secret: a neighbour's plot only says `"crop": "covered"`. No event is sent when a crop ripens: compare `readyAt` with the server's clock. `readyAt` already includes the weather until then, so it never moves.
+A plot is `null` when bare, otherwise `{ "crop", "plantedAt", "readyAt", "crates", "picked", "giant" }`, with times in ms. `picked` counts earlier harvests of a plant that bears again. Crops are secret: a neighbour's plot only says `"crop": "covered"`. No event is sent when a crop ripens: compare `readyAt` with the server's clock. `readyAt` already includes the weather until then, so it never moves.
 
 How the village economy works (`crops.ts`, `market.ts`, `marketDay.ts`, `orders.ts`, `level.ts`):
 
 - **Soil.** A plot gives 4 crates. The same crop twice in a row gives 3, and any other crop after beans gives 5.
 - **Market.** Every crate sold lowers the price of the next one, for the whole village, down to 40%. Half of what is unsold is eaten every 2 hours. Demand also drifts between 80% and 135% over the day. Prices only move every 10 minutes or with a sale.
-- **Market day.** Every 4 hours, counted from 00:00 UTC, all carts are sold at once. The price of a crop is its usual price × demand ÷ crates brought by everyone, between 40% and 180%. Demand is 4 crates and 8 more for each cart, and double for the wanted crop. This does not move the everyday market.
+- **Market day.** Every 4 hours, counted from 00:00 UTC, all carts are sold at once. The price of a crop is its usual price × (demand ÷ crates brought by everyone)², between 15% and 250%. Demand is 8 crates and 5 more for each cart, and double for the wanted crop. So twice as many crates as the town needs bring a quarter of the price. This does not move the everyday market.
 - **Orders.** Three customers at a time ask for crops you can grow and pay 40% above the usual price. A new one comes 20 minutes after the last has left.
 - **Levels.** Harvests and orders give experience. Each crop opens at its own level.
 

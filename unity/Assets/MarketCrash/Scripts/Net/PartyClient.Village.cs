@@ -107,7 +107,7 @@ namespace MarketCrash.Net
             VillageChanged?.Invoke(null);
         }
 
-        public Task PlantPlot(int plot, string crop) => Call<object>(VillageEvents.Plant, new { plot, crop });
+        public Task PlantPlot(int plot, string crop, bool giant = false) => Call<object>(VillageEvents.Plant, new { plot, crop, giant });
         public Task HarvestPlots(int[] plots) => Call<object>(VillageEvents.Harvest, new { plots });
         public Task BuyLand() => Call<object>(VillageEvents.BuyLand, new { });
         public Task Upgrade(string what) => Call<object>(VillageEvents.Upgrade, new { what });
@@ -132,6 +132,31 @@ namespace MarketCrash.Net
         public Task WaterFor(string farm) => Call<object>(VillageEvents.Water, new { farm });
         /// <summary>Brings crates to the order of the town.</summary>
         public Task SupplyTown(int crates) => Call<object>(VillageEvents.Supply, new { crates });
+        /// <summary>Asks a neighbour for a secret deal about the next market.</summary>
+        public Task ProposeDeal(string to, Vow gives, Vow wants) => Call<object>(VillageEvents.ProposeDeal, new { to, gives = new { kind = gives.Kind, crop = gives.Crop }, wants = new { kind = wants.Kind, crop = wants.Crop } });
+        public Task AnswerDeal(int deal, bool accept) => Call<object>(VillageEvents.AnswerDeal, new { deal, accept });
+        public Task TakeBackDeal(int deal) => Call<object>(VillageEvents.TakeBackDeal, new { deal });
+        /// <summary>Pays for a look at the cart of a neighbour.</summary>
+        public Task SpyOn(string farm) => Call<object>(VillageEvents.Spy, new { farm });
+        /// <summary>Shows a crop from your cart to the shopkeeper, who names a first price.</summary>
+        public Task StartHaggle(string crop) => Call<object>(VillageEvents.Haggle, new { crop });
+        /// <param name="price">For all the crates he looks at.</param>
+        public Task AskPrice(int price) => Call<object>(VillageEvents.AskPrice, new { price });
+        /// <param name="back">From the cold store to your own, instead of the other way.</param>
+        public Task Cool(string crop, int crates, bool back) => Call<object>(VillageEvents.Cool, new { crop, crates, back });
+        /// <summary>Picks what the town wants at the market after the next one. Only for the mayor.</summary>
+        public Task ChooseWanted(string crop) => Call<object>(VillageEvents.ChooseWanted, new { crop });
+        public Task PlantRow(string crop) => Call<object>(VillageEvents.PlantRow, new { crop });
+        public Task WaterField() => Call<object>(VillageEvents.WaterField, new { });
+        public Task HarvestField() => Call<object>(VillageEvents.HarvestField, new { });
+        /// <summary>Brings food to the festival.</summary>
+        public Task BringFood(string crop, int crates) => Call<object>(VillageEvents.BringFood, new { crop, crates });
+        public Task VoteFor(string farm) => Call<object>(VillageEvents.Vote, new { farm });
+        /// <summary>Buys a packet of giant seeds from the merchant.</summary>
+        public Task BuySeeds() => Call<object>(VillageEvents.BuySeeds, new { });
+        /// <param name="title">Id of a badge, or null.</param>
+        /// <param name="hat">Id of a hat, or null for the straw hat.</param>
+        public Task Wear(string title, string hat) => Call<object>(VillageEvents.Wear, new { title, hat });
         /// <summary>Sends a neighbour away for good, with the farm. Only for the founder.</summary>
         public Task RemoveNeighbour(string farm) => Call<object>(VillageEvents.Remove, new { farm });
         /// <summary>Sells everything your animals have ready.</summary>

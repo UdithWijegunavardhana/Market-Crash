@@ -42,6 +42,10 @@ describe('market stories', () => {
     expect(linesOf(packed({ carrot: 2 }, {}))[0]).toBe('Only Ann brought carrots, and the price rose by 150%.');
   });
 
+  it('lead with a crash rather than with a smaller surprise upwards', () => {
+    expect(linesOf(packed({ potato: 24 }, { potato: 24 }, { potato: 24 }, { carrot: 4 }))[0]).toBe('Three farmers brought potatoes, so the price fell by 87%.');
+  });
+
   it('share a first place, and tell whether the rumour was true', () => {
     const village = packed({ potato: 5 }, { potato: 5 });
     const lines = (crop: 'potato' | 'rice') => linesOf({ ...village, marketDay: { ...village.marketDay!, rumour: { kind: 'some', crop } } });
