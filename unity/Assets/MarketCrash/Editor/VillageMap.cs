@@ -104,12 +104,23 @@ namespace MarketCrash.EditorTools
             (new Vector3(29f, 0f, 11.4f), 4.4f),
         };
 
+        /// <summary>Where the village builds together: the big pond for a bridge, then free ground near the market.</summary>
+        public static IReadOnlyList<(Vector3 position, float room)> Sites => sites ??= FindSites();
+
+        private const float SiteView = 9f;
+        private const float SearchStep = 1f;
+        private const float SearchTurn = 15f;
+        private const float SearchReach = 40f;
+
+        private static List<(Vector3 position, float room)> sites;
         private static List<Road> roads;
 
         public static IReadOnlyList<Road> Roads => roads ??= Lay();
 
-        /// <summary>Distance from a point to the nearest road, farm, building or water. Negative inside one.</summary>
-        public static float Gap(Vector3 point)
+        /// <summary>Distance from a point to the nearest road, farm, building, building site or water. Negative inside one.</summary>
+        public static float Gap(Vector3 point) => Mathf.Min(GroundGap(point), Sites.Min(site => Vector3.Distance(site.position, point) - site.room));
+
+        private static float GroundGap(Vector3 point)
         {
             var gap = point.magnitude - SquareRadius;
             foreach (var road in Roads)
@@ -124,7 +135,25 @@ namespace MarketCrash.EditorTools
         /// <summary>Whether a tree here would stand between the camera and a farm or the square.</summary>
         public static bool BlocksView(Vector3 point) =>
             Mathf.Abs(point.x) < 6f && point.z < 0f && point.z > -19f ||
+            Sites.Any(site => Mathf.Abs(point.x - site.position.x) < site.room + 1f && point.z < site.position.z && point.z > site.position.z - SiteView) ||
             Farms.Select(farm => farm.ToLocal(point)).Any(local => Mathf.Abs(local.x) < 7f && local.z > 0f && local.z < 17f);
+
+        private static List<(Vector3, float)> FindSites()
+        {
+            var found = new List<(Vector3 position, float room)> { Ponds[1] };
+            foreach (var (near, room) in new[] { (new Vector3(9f, 0f, -9f), 1.7f), (new Vector3(-13f, 0f, -14f), 2.8f), (new Vector3(-9f, 0f, 5f), 1.5f) })
+                found.Add((Around(near).First(point => GroundGap(point) > room && found.All(site => Vector3.Distance(site.position, point) > site.room + room)), room));
+            return found;
+        }
+
+        /// <summary>Points around a place, the nearest first.</summary>
+        private static IEnumerable<Vector3> Around(Vector3 place)
+        {
+            yield return place;
+            for (var reach = SearchStep; reach < SearchReach; reach += SearchStep)
+            for (var turn = 0f; turn < 360f; turn += SearchTurn)
+                yield return place + Quaternion.Euler(0f, turn, 0f) * Vector3.forward * reach;
+        }
 
         private static float FarmGap(Place farm, Vector3 point)
         {

@@ -119,7 +119,7 @@ namespace MarketCrash.EditorTools
             var sign = PrefabFactory.Part(farm, "Nature/sign", new Vector3(0f, 0f, 5.6f), 2.6f);
 
             var result = farm.gameObject.AddComponent<Farm>();
-            result.Configure(plots.ToArray(), spot, sign, EstateBuilder.Build(farm, YardDepth, Roofs[index % Roofs.Length], index * 70f, animals));
+            result.Configure(plots.ToArray(), spot, sign, EstateBuilder.Build(farm, YardDepth, Roofs[index % Roofs.Length], index * 70f, animals), ProjectsBuilder.Trophy(farm, YardDepth));
             return result;
         }
 
@@ -167,7 +167,7 @@ namespace MarketCrash.EditorTools
 
             var farmShot = Shot(new Vector3(0f, 0f, -1.2f), new Vector3(0f, 0.9f, 1f), 10.4f, height: 11.5f);
             director.AddComponent<VillageDirector>().Configure(village, rig, daylight, WeatherBuilder.Build(world), tags, document.GetComponent<VillageScreen>(), farmShot,
-                Shot(new Vector3(0f, 0.7f, -4.1f), new Vector3(0f, 0.5f, -1f), 5.6f, 0.1f), GoodsBuilder.Build(world, crops.Entries.Select(entry => entry.cropId).Where(id => id != Planting.Covered)), NightBuilder.Build(world, LanternPlaces()), LifeBuilder.Build(world), AudioBuilder.Build(world));
+                Shot(new Vector3(0f, 0.7f, -4.1f), new Vector3(0f, 0.5f, -1f), 5.6f, 0.1f), GoodsBuilder.Build(world, crops.Entries.Select(entry => entry.cropId).Where(id => id != Planting.Covered)), ProjectsBuilder.Build(world), NightBuilder.Build(world, LanternPlaces()), LifeBuilder.Build(world), AudioBuilder.Build(world));
             director.AddComponent<WorldDirector>().Configure(village, rig, daylight, tags, document.GetComponent<GameScreen>(), crops,
                 home: Shot(new Vector3(0f, 1f, 0f), new Vector3(0f, 0.62f, -1f), 31f, 0.1f),
                 square: Shot(new Vector3(0f, 0.9f, -3.2f), new Vector3(0f, 0.36f, -1f), 5.4f, 0.14f),

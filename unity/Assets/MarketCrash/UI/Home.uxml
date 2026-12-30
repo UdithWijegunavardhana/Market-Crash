@@ -50,6 +50,7 @@
                 <ui:Button name="music-button" class="button button--sky fill" />
                 <ui:Button name="sounds-button" class="button button--sky fill" />
             </ui:VisualElement>
+            <ui:Button name="reminders-button" class="button button--sky" />
             <ui:TextField name="server-field" label="Server" is-delayed="true" class="field" />
             <ui:Label name="connection-label" class="muted hint" />
         </ui:VisualElement>

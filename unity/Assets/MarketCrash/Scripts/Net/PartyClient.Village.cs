@@ -115,6 +115,14 @@ namespace MarketCrash.Net
         public Task LoadCart(string crop, int crates) => Call<object>(VillageEvents.LoadCart, new { crop, crates });
         public Task Deliver(int order) => Call<object>(VillageEvents.Deliver, new { order });
         public Task Decline(int order) => Call<object>(VillageEvents.Decline, new { order });
+        /// <param name="crop">Only for lines that need one.</param>
+        public Task Say(string line, string crop = null) => Call<object>(VillageEvents.Say, new { line, crop });
+        /// <summary>Brings crates to the goal of the village.</summary>
+        public Task HelpVillage(string crop, int crates) => Call<object>(VillageEvents.Help, new { crop, crates });
+        /// <param name="price">For all crates together. 0 is a gift.</param>
+        public Task MakeOffer(string to, string crop, int crates, int price) => Call<object>(VillageEvents.Offer, new { to, crop, crates, price });
+        public Task AnswerOffer(int offer, bool accept) => Call<object>(VillageEvents.AnswerOffer, new { offer, accept });
+        public Task TakeBackOffer(int offer) => Call<object>(VillageEvents.TakeBackOffer, new { offer });
         /// <summary>Sells everything your animals have ready.</summary>
         public Task CollectProducts() => Call<object>(VillageEvents.Collect, new { });
 

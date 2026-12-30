@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Threading.Tasks;
 using MarketCrash.Audio;
 using MarketCrash.Net;
@@ -15,9 +16,9 @@ namespace MarketCrash.UI
     {
         private const float RefreshSeconds = 0.5f;
         private const float MessageSeconds = 4f;
+        private const float CelebrateSeconds = 6f;
         private const int NoLevel = 0;
 
-        private Button inviteButton;
         private Label coinsLabel;
         private Label plotsLabel;
         private Label levelLabel;
@@ -32,7 +33,9 @@ namespace MarketCrash.UI
         private VisualElement ownTools;
         private WeatherChip weather;
         private StoreChip store;
-        private InvitePanel invites;
+        private RumourChip rumour;
+        private TogetherPanel together;
+        private Label offersBadge;
         private MarketChip marketChip;
         private MarketReport report;
         private MarketTab market;
@@ -44,6 +47,9 @@ namespace MarketCrash.UI
         private float nextRefresh;
         private string message;
         private float messageUntil;
+        private readonly VillageNews news = new VillageNews();
+        private int reachedGoal;
+        private float celebrateUntil;
         private int shownLevel = NoLevel;
         private int shownCoins = int.MaxValue;
         private int shownAssets = int.MaxValue;
@@ -53,6 +59,12 @@ namespace MarketCrash.UI
 
         /// <summary>The market day on show, or null while you are at the farms.</summary>
         public MarketDayReport AtMarket => report?.Open;
+
+        /// <summary>
+        /// Number of the village goal on show, or null: the one the farmers work on while its page is open, or for a
+        /// moment the one they just reached.
+        /// </summary>
+        public int? AtGoal => AtMarket != null || !IsShown ? (int?)null : Time.time < celebrateUntil ? reachedGoal : together.IsAtGoal ? Village.Goal.Number : (int?)null;
 
         protected override string ScreenName => "village";
 
@@ -76,7 +88,9 @@ namespace MarketCrash.UI
             ownTools = Root.Q("own-tools");
             weather = new WeatherChip(Root.Q("weather-chip"), Root.Q("forecast"), CloseChipPanels);
             store = new StoreChip(Root.Q("store-chip"), Root.Q("store-panel"), CloseChipPanels);
-            invites = new InvitePanel(Root.Q("invite-panel"));
+            rumour = new RumourChip(Root.Q("rumour-chip"), () => Say(RumourChip.Tell(Village)));
+            together = new TogetherPanel(Root.Q("together"));
+            offersBadge = Root.Q<Label>("offers-badge");
             marketChip = new MarketChip(Root.Q("market-chip"), TellMarketDay);
             report = new MarketReport(Root.Q("market-report"), Refresh);
             coinFlight = new CoinFlight(Root, coinsPill);
@@ -89,8 +103,7 @@ namespace MarketCrash.UI
             Root.Q("level-pill").RegisterCallback<ClickEvent>(_ => TellLevel());
             Root.Q<Button>("previous-button").clicked += () => Visit(-1);
             Root.Q<Button>("next-button").clicked += () => Visit(1);
-            inviteButton = Root.Q<Button>("copy-button");
-            inviteButton.clicked += Invite;
+            Root.Q<Button>("together-button").clicked += ToggleTogether;
             Root.Q<Button>("home-button").clicked += Leave;
         }
 
@@ -102,13 +115,13 @@ namespace MarketCrash.UI
             if (Client != null) Client.PlayerChanged -= OnPlayerChanged;
         }
 
-        private void OnPlayerChanged(PlayerSnapshot _) => invites.Refresh();
+        private void OnPlayerChanged(PlayerSnapshot _) => together.Refresh();
 
         /// <summary>The part of the screen between the panels, or false while hidden.</summary>
         public bool TryGetFreeArea(out Vector2 area)
         {
             area = default;
-            return IsShown && UiElements.TryGetGap(chips, sheet, out area);
+            return IsShown && UiElements.TryGetGap(together.IsOpen ? together.Element : chips, sheet, out area);
         }
 
         /// <summary>One of your plots was tapped in the 3D world.</summary>
@@ -152,6 +165,8 @@ namespace MarketCrash.UI
             }
             if (shownLevel == NoLevel && Village.MarketOnly && Village.Farms.Count == 1) Say($"This is a village for friends. Tap the blue button to invite them.");
             shownLevel = level;
+            TellNews();
+            together.Refresh();
             if (Village.Own.Coins > shownCoins && Visiting == 0)
             {
                 coinFlight.Launch(sheet, Village.Own.Coins - shownCoins);
@@ -183,7 +198,8 @@ namespace MarketCrash.UI
             plotsLabel.text = $"{farm.Plots.Count}/{Village.MaxPlots}";
             levelLabel.text = farm.Level.ToString();
             levelBar.style.width = Length.Percent(Village.Own.LevelProgress * 100f);
-            inviteButton.EnableInClassList("hidden", !Village.MarketOnly && Village.Farms.Count < 2);
+            UiElements.SetBadge(offersBadge, Village.Own.Offers.Count(offer => offer.To == Village.You));
+            rumour.Show(Village);
             weather.Show(Village.WeatherFrom(Client.ServerNowMs), Client.ServerNowMs);
             store.Show(Village, isMine && AtMarket == null);
             marketChip.Show(Village, Client.ServerNowMs, isMine);
@@ -204,7 +220,7 @@ namespace MarketCrash.UI
         {
             weather.Panel.Close();
             store.Panel.Close();
-            invites.Close();
+            together.Close();
         }
 
         private void TellMarketDay()
@@ -254,6 +270,9 @@ namespace MarketCrash.UI
             shownAssets = int.MaxValue;
             report.Close();
             CloseChipPanels();
+            together.Reset();
+            news.Forget();
+            celebrateUntil = 0f;
             Client.CloseVillage();
         }
 
@@ -263,18 +282,22 @@ namespace MarketCrash.UI
             Say(null);
         }
 
-        /// <summary>Only villages for friends take invites. Your own one has nothing but its code.</summary>
-        private void Invite()
+        private void ToggleTogether()
         {
-            if (Village.MarketOnly)
-            {
-                var wasOpen = invites.IsOpen;
-                CloseChipPanels();
-                if (!wasOpen) invites.Open(Client);
-                return;
-            }
-            GUIUtility.systemCopyBuffer = Village.Code;
-            Say($"Copied your village code {Village.Code}. Friends can join with it.");
+            var wasOpen = together.IsOpen;
+            CloseChipPanels();
+            if (!wasOpen) together.Open(Village);
+        }
+
+        private void TellNews()
+        {
+            var text = news.Next(Village);
+            if (text == null) return;
+            Say(text);
+            if (!(news.ReachedGoal is int goal)) return;
+            reachedGoal = goal;
+            celebrateUntil = Time.time + CelebrateSeconds;
+            SoundPlayer.Play(Sound.LevelUp);
         }
 
         private async Task ActThenSay(Task action, string done)

@@ -150,6 +150,18 @@ Without an account, a farm belongs to the device that made it, through a secret 
 
 With an account you can add friends by their login. In a friends' village, tap the blue button to invite them: they see the invite on their home screen and answer with Join or No. The 5-letter village code works too, also without an account.
 
+The blue button in a village opens everything you do together:
+
+- **Talk**: ready-made lines, such as "I'm bringing carrots!". They don't have to be true.
+- **Trade**: offer a neighbour crates for coins, or as a gift. Nobody else sees it.
+- **Goal**: everyone brings crates for a bridge, a fountain, a flower garden and a golden pumpkin, and later for feasts. When the last crate arrives, every farm gets the reward, and the building stays in the village.
+- **Ranking**: who earned most on this week's market days. The winner gets a trophy beside the house.
+- **Invite**: bring in friends.
+
+Half an hour before the market opens, a rumour goes round, such as "someone is bringing a lot of potatoes". It names nobody, and one in five is wrong. Whatever you load after that stays secret.
+
+On a phone, the game can remind you of ripe crops, and 15 minutes before the market opens. The phone asks for permission when you plant for the first time, and the settings can turn it off.
+
 Passwords are hashed on the server but travel as they are over plain `http`. Put the server behind HTTPS before you let players outside your own network in.
 
 The light on your farm follows your own clock: morning, noon, evening and night, with lanterns and fireflies after dark. Plants sway in the wind, more in a storm. This is only for looks and doesn't change growth.

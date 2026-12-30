@@ -22,6 +22,11 @@ namespace MarketCrash.Net
         public const string LoadCart = "village:loadCart";
         public const string Deliver = "village:deliver";
         public const string Decline = "village:decline";
+        public const string Say = "village:say";
+        public const string Help = "village:help";
+        public const string Offer = "village:offer";
+        public const string AnswerOffer = "village:answerOffer";
+        public const string TakeBackOffer = "village:takeBackOffer";
         /// <summary>Server to client.</summary>
         public const string State = "village:state";
     }
@@ -50,6 +55,12 @@ namespace MarketCrash.Net
         /// <summary>What only you may know about your farm.</summary>
         public OwnFarm Own { get; set; } = new OwnFarm();
         public List<VillageFarm> Farms { get; set; } = new List<VillageFarm>();
+        /// <summary>Everything a farmer can say.</summary>
+        public List<ReadyLine> Lines { get; set; } = new List<ReadyLine>();
+        /// <summary>What was said last, oldest first.</summary>
+        public List<Message> Messages { get; set; } = new List<Message>();
+        public Ranking Ranking { get; set; } = new Ranking();
+        public Goal Goal { get; set; } = new Goal();
 
         /// <summary>The spell going on now, then the ones after it.</summary>
         public List<WeatherSpell> WeatherFrom(long now) => Weather.Where(spell => spell.Until > now).ToList();
@@ -68,6 +79,8 @@ namespace MarketCrash.Net
 
         public VillageFarm Mine => Farms.First(farm => farm.Id == You);
 
+        public string NameOf(string farmId) => Farms.First(farm => farm.Id == farmId).Name;
+
         /// <summary>Your farm, then the neighbours in the order they settled.</summary>
         public List<VillageFarm> MineFirst => Farms.OrderBy(farm => farm.Id == You ? 0 : 1).ToList();
     }
@@ -84,6 +97,8 @@ namespace MarketCrash.Net
     {
         public string Id { get; set; }
         public string Name { get; set; }
+        /// <summary>Such as "carrots", for the middle of a sentence.</summary>
+        public string Many { get; set; }
         /// <summary>Farmer level that may plant it.</summary>
         public int Level { get; set; }
         public int SeedCost { get; set; }
@@ -123,6 +138,8 @@ namespace MarketCrash.Net
         /// <summary>What each plot grew last, null for nothing yet.</summary>
         public List<string> Soil { get; set; } = new List<string>();
         public List<Order> Orders { get; set; } = new List<Order>();
+        /// <summary>Offers to you and from you.</summary>
+        public List<Offer> Offers { get; set; } = new List<Offer>();
 
         public int Stored => Store.Values.Sum();
 
@@ -145,6 +162,8 @@ namespace MarketCrash.Net
         /// <summary>Crates of any other crop that sell at the usual price, all carts together.</summary>
         public int Demand { get; set; }
         public int CartRoom { get; set; }
+        /// <summary>From half an hour before the market opens, otherwise null. Sometimes wrong.</summary>
+        public Rumour Rumour { get; set; }
         /// <summary>The last one that anybody came to, or null.</summary>
         public MarketDayReport Last { get; set; }
     }
@@ -205,6 +224,10 @@ namespace MarketCrash.Net
         public int Level { get; set; } = 1;
         /// <summary>Whether there is anything on the cart for the next market day.</summary>
         public bool Coming { get; set; }
+        /// <summary>Coins from the market days of this week.</summary>
+        public int WeekEarned { get; set; }
+        /// <summary>Weeks in which this farm earned most.</summary>
+        public int Trophies { get; set; }
         /// <summary>One entry per owned plot, null when nothing is planted.</summary>
         public List<Planting> Plots { get; set; } = new List<Planting>();
         /// <summary>Price of the next plot, or null when the farm is full size.</summary>
