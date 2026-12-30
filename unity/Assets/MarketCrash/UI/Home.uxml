@@ -2,6 +2,9 @@
     <ui:Style src="Home.uss" />
     <ui:VisualElement class="screen" picking-mode="Ignore">
         <ui:VisualElement class="row home-top" picking-mode="Ignore">
+            <ui:Button name="account-button" class="button button--sky button--round">
+                <ui:VisualElement class="icon icon--friends" picking-mode="Ignore" />
+            </ui:Button>
             <ui:Button name="settings-button" class="button button--sky button--round">
                 <ui:VisualElement class="icon icon--settings" picking-mode="Ignore" />
             </ui:Button>
@@ -31,8 +34,27 @@
                     <ui:VisualElement class="icon icon--close" picking-mode="Ignore" />
                 </ui:Button>
             </ui:VisualElement>
+            <ui:VisualElement class="row">
+                <ui:Button name="music-button" class="button button--sky fill" />
+                <ui:Button name="sounds-button" class="button button--sky fill" />
+            </ui:VisualElement>
             <ui:TextField name="server-field" label="Server" is-delayed="true" class="field" />
             <ui:Label name="connection-label" class="muted hint" />
+        </ui:VisualElement>
+        <ui:VisualElement name="account" class="sheet settings hidden">
+            <ui:VisualElement class="row">
+                <ui:Label name="account-title" class="section-heading fill" />
+                <ui:Button name="account-close-button" class="button button--stop button--round">
+                    <ui:VisualElement class="icon icon--close" picking-mode="Ignore" />
+                </ui:Button>
+            </ui:VisualElement>
+            <ui:Label name="account-note" class="muted hint" />
+            <ui:TextField name="login-field" label="Login" max-length="20" class="field" />
+            <ui:TextField name="password-field" label="Password" max-length="72" password="true" class="field" />
+            <ui:VisualElement class="row">
+                <ui:Button name="sign-out-button" text="Sign out" class="button button--stop fill" />
+                <ui:Button name="account-save-button" class="button button--go fill" />
+            </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

@@ -1,5 +1,7 @@
 using System.Threading.Tasks;
+using MarketCrash.Audio;
 using MarketCrash.Net;
+using MarketCrash.World;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -28,6 +30,9 @@ namespace MarketCrash.UI
         private VisualElement sheet;
         private VisualElement ownTools;
         private WeatherChip weather;
+        private MarketChip marketChip;
+        private MarketReport report;
+        private MarketTab market;
         private CoinFlight coinFlight;
         private SeedTab seeds;
         private OrdersTab orders;
@@ -38,9 +43,13 @@ namespace MarketCrash.UI
         private float messageUntil;
         private int shownLevel = NoLevel;
         private int shownCoins = int.MaxValue;
+        private int shownAssets = int.MaxValue;
 
         /// <summary>Which farm is on show: 0 is yours, then the neighbours as in VillageSnapshot.MineFirst.</summary>
         public int Visiting { get; private set; }
+
+        /// <summary>The market day on show, or null while you are at the farms.</summary>
+        public MarketDayReport AtMarket => report?.Open;
 
         protected override string ScreenName => "village";
 
@@ -63,10 +72,13 @@ namespace MarketCrash.UI
             hintLabel = Root.Q<Label>("hint-label");
             ownTools = Root.Q("own-tools");
             weather = new WeatherChip(Root.Q("weather-chip"));
+            marketChip = new MarketChip(Root.Q("market-chip"), TellMarketDay);
+            report = new MarketReport(Root.Q("market-report"), Refresh);
             coinFlight = new CoinFlight(Root, coinsPill);
             seeds = new SeedTab(Root, this, Open);
             orders = new OrdersTab(Root, this, Open);
-            tabs = new VillageTab[] { seeds, new MarketTab(Root, this, Open), orders, new ShopTab(Root, this, Open) };
+            market = new MarketTab(Root, this, Open);
+            tabs = new VillageTab[] { seeds, market, orders, new ShopTab(Root, this, Open) };
             Show(seeds);
 
             Root.Q("level-pill").RegisterCallback<ClickEvent>(_ => TellLevel());
@@ -86,7 +98,7 @@ namespace MarketCrash.UI
         /// <summary>One of your plots was tapped in the 3D world.</summary>
         public void TapPlot(int plot)
         {
-            if (!IsShown || Visiting != 0) return;
+            if (!IsShown || Visiting != 0 || AtMarket != null) return;
             var plots = Village.Mine.Plots;
             if (plot >= plots.Count) Say("You don't own this plot yet. The shop sells land.");
             else if (plots[plot] == null) PlantOrPickSeed(plot);
@@ -97,8 +109,9 @@ namespace MarketCrash.UI
         /// <summary>One of your animals was tapped in the 3D world.</summary>
         public void TapAnimal(int index)
         {
-            if (!IsShown || Visiting != 0 || index >= Village.Mine.Estate.Animals.Count) return;
+            if (!IsShown || Visiting != 0 || AtMarket != null || index >= Village.Mine.Estate.Animals.Count) return;
             var animal = Village.Mine.Estate.Animals[index];
+            AnimalCalls.Answer(animal.Kind);
             if (animal.IsReady(Client.ServerNowMs)) Act(Client.CollectProducts());
             else Say($"{Village.ProductOf(animal)} in {UiText.TimeLeft(animal.ReadyAt, Client.ServerNowMs)}");
         }
@@ -114,13 +127,27 @@ namespace MarketCrash.UI
         protected override void Render(RoomSnapshot room)
         {
             Visiting = Mathf.Min(Visiting, Village.Farms.Count - 1);
+            if (report.ShowNews(Village)) SoundPlayer.Play(Sound.Bell);
             var level = Village.Mine.Level;
-            if (shownLevel != NoLevel && level > shownLevel) Say(LevelNews(level));
+            if (shownLevel != NoLevel && level > shownLevel)
+            {
+                Say(LevelNews(level));
+                SoundPlayer.Play(Sound.LevelUp);
+            }
             shownLevel = level;
-            if (Village.Own.Coins > shownCoins && Visiting == 0) coinFlight.Launch(sheet, Village.Own.Coins - shownCoins);
+            if (Village.Own.Coins > shownCoins && Visiting == 0)
+            {
+                coinFlight.Launch(sheet, Village.Own.Coins - shownCoins);
+                SoundPlayer.Play(Sound.Coins);
+            }
             shownCoins = Village.Own.Coins;
+            var assets = AssetsOf(Village.Mine);
+            if (assets > shownAssets) SoundPlayer.Play(Sound.Build);
+            shownAssets = assets;
             Refresh();
         }
+
+        private static int AssetsOf(VillageFarm farm) => farm.Plots.Count + farm.Estate.House + farm.Estate.Barn + farm.Estate.Tools + farm.Estate.Animals.Count;
 
         private void Update()
         {
@@ -140,12 +167,26 @@ namespace MarketCrash.UI
             levelLabel.text = farm.Level.ToString();
             levelBar.style.width = Length.Percent(Village.Own.LevelProgress * 100f);
             weather.Show(Village.WeatherFrom(Client.ServerNowMs), Client.ServerNowMs);
-            visitRow.EnableInClassList("hidden", Village.Farms.Count < 2);
+            marketChip.Show(Village, Client.ServerNowMs, isMine);
+            visitRow.EnableInClassList("hidden", Village.Farms.Count < 2 || AtMarket != null);
+            hintLabel.EnableInClassList("hidden", AtMarket != null);
             visitLabel.text = isMine ? "Your farm" : $"{UiText.Plain(farm.Name)}'s farm";
-            ownTools.EnableInClassList("hidden", !isMine);
+            ownTools.EnableInClassList("hidden", !isMine || AtMarket != null);
             open.Refresh();
             orders.RefreshBadge();
-            hintLabel.text = message != null && Time.time < messageUntil ? message : isMine ? open.Hint : $"{UiText.Plain(farm.Name)} keeps the crops covered. Watch the prices!";
+            hintLabel.text = message != null && Time.time < messageUntil ? message : isMine ? open.Hint : NeighbourHint(farm);
+        }
+
+        private static string NeighbourHint(VillageFarm farm) => farm.Coming
+            ? $"{UiText.Plain(farm.Name)} has packed a cart for the market. With what?"
+            : $"{UiText.Plain(farm.Name)} keeps the crops covered. Watch the prices!";
+
+        private void TellMarketDay()
+        {
+            if (Visiting != 0 || AtMarket != null) return;
+            var day = Village.MarketDay;
+            Open(market);
+            Say($"The town buys double the crates of {Village.CropOf(day.Wanted).Name.ToLowerInvariant()}. Above {day.Demand} crates of any other crop, its price falls.");
         }
 
         /// <summary>A bare plot only gets a seed that the player can see is picked.</summary>
@@ -184,6 +225,8 @@ namespace MarketCrash.UI
         {
             shownLevel = NoLevel;
             shownCoins = int.MaxValue;
+            shownAssets = int.MaxValue;
+            report.Close();
             Client.CloseVillage();
         }
 

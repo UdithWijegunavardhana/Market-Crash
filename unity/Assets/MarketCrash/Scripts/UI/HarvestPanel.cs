@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.Linq;
 using MarketCrash.Games.Farming;
@@ -51,7 +50,7 @@ namespace MarketCrash.UI
             surpriseLabel.text = UiText.Plain(report.Surprise?.Description);
 
             prices.Clear();
-            foreach (var crop in view.Crops) prices.Add(BuildPriceTile(crop, report));
+            foreach (var crop in view.Crops) prices.Add(UiElements.PriceTile(crop.Id, report.Prices[crop.Id], crop.BasePrice));
 
             list.Clear();
             list.Add(UiElements.Text("Market prices", "section-heading"));
@@ -61,32 +60,17 @@ namespace MarketCrash.UI
                 list.Add(BuildFarmerRow(farmer, room, view.Crops));
         }
 
-        private static VisualElement BuildPriceTile(CropDef crop, HarvestReport report)
-        {
-            var price = report.Prices[crop.Id];
-            var change = ChangeOf(crop, price);
-            var tile = UiElements.Box("tile");
-            tile.Add(UiElements.Icon(crop.Id));
-            tile.Add(UiElements.Text(price.ToString(), "tile-number"));
-            tile.Add(UiElements.Text($"{UiText.Signed(change)}%", "tile-change", ToneOf(change)));
-            return tile;
-        }
-
-        /// <summary>Percent above or below the usual price.</summary>
-        private static int ChangeOf(CropDef crop, int price) =>
-            (int)Math.Round(100.0 * (price - crop.BasePrice) / crop.BasePrice);
-
         private static VisualElement BuildPriceRow(CropDef crop, HarvestReport report, FarmerHarvest mine)
         {
             var price = report.Prices[crop.Id];
-            var change = ChangeOf(crop, price);
+            var change = UiText.PercentChange(price, crop.BasePrice);
             var planted = $"{UiText.Plural(report.Supply[crop.Id], "plot")} in the village";
             if (mine != null && mine.Plant.TryGetValue(crop.Id, out var own) && own > 0) planted += $", {own} yours";
 
             var row = UiElements.Box("list-row");
             row.Add(UiElements.Icon(crop.Id));
             row.Add(UiElements.TitleAndCaption(crop.Name, planted));
-            row.Add(UiElements.Text($"{UiText.Signed(change)}%", "status", ToneOf(change)));
+            row.Add(UiElements.Text($"{UiText.Signed(change)}%", "status", UiElements.ToneOf(change)));
             row.Add(UiElements.Text(price.ToString(), "row-number"));
             return row;
         }
@@ -102,11 +86,8 @@ namespace MarketCrash.UI
 
             var row = UiElements.Box("list-row");
             row.Add(UiElements.TitleAndCaption(UiText.Plain(player?.Name), UiText.JoinOr(planted, "Planted nothing")));
-            row.Add(UiElements.Text(UiText.Signed(farmer.Profit), "row-number", ToneOf(farmer.Profit)));
+            row.Add(UiElements.Text(UiText.Signed(farmer.Profit), "row-number", UiElements.ToneOf(farmer.Profit)));
             return row;
         }
-
-        private static string ToneOf(int change) =>
-            change > 0 ? "status--ready" : change < 0 ? "status--bad" : "status--waiting";
     }
 }

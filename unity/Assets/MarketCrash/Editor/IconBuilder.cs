@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -49,6 +50,9 @@ namespace MarketCrash.EditorTools
             AssetDatabase.ImportAsset(StyleSheet, ImportAssetOptions.ForceUpdate);
             AssetDatabase.SaveAssets();
         }
+
+        /// <summary>Puts the model behind the picture of a crop into the scene, about one meter in size.</summary>
+        public static void Place(string subject, Transform parent) => Subjects().First(entry => entry.name == subject).build(parent);
 
         private static IEnumerable<(string name, Quaternion view, Action<Transform> build)> Subjects()
         {

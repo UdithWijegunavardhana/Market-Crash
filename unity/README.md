@@ -11,16 +11,22 @@ unity/
         Net/
           Protocol.cs        Event names and snapshot types (mirror of packages/engine/src/protocol.ts)
           PartyClient.cs     Socket.IO connection, actions, auto-resume, server clock offset
-          PartyClient.Village.cs, VillageProtocol.cs   The same for saved farms (mirror of packages/village)
+          PartyClient.Village.cs, PartyClient.Account.cs, VillageProtocol.cs   The same for saved farms and logins (mirror of packages/village)
         Games/
           Farming/
             FarmingModels.cs   Market Crash view, move and config types (mirror of packages/farming)
             FarmingDebugGUI.cs No-art IMGUI screen that plays a whole game, for testing
+        Audio/
+          SoundPlayer.cs, SoundBank.cs   Plays short effects by name
+          Soundscape.cs        Music and nature: birds, crickets, rain and wind
         UI/
           RoomScreen.cs        Base class: shows, hides and redraws a screen from RoomSnapshot
           HomeScreen.cs, LobbyScreen.cs, GameScreen.cs, ResultsScreen.cs
           VillageScreen.cs     The saved farm: status, tabs and visits to neighbours
           VillageTab.cs        Base class of its tabs: SeedTab, MarketTab, OrdersTab and ShopTab
+          AccountPanel.cs      Give your farm a login, or sign in to it, on the home screen
+          MarketChip.cs, MarketReport.cs   Next market day, and what happened on the last one
+          TapSounds.cs         A click for every button
           WeatherChip.cs       Weather now and next, with a forecast that opens on tap
           PickTiles.cs         Row of tiles to pick from: seeds, and things in the shop
           DragScroll.cs, CoinFlight.cs   Drag tile rows with the mouse, coins that fly to your purse
@@ -29,6 +35,8 @@ unity/
         World/
           WorldDirector.cs     Turns each RoomSnapshot into a scene: farmers, crops, camera, time of day
           VillageDirector.cs   Does the same for each VillageSnapshot
+          MarketGoods.cs       Crates on the square on a market day
+          AnimalCalls.cs       Hens, sheep and cows that make themselves heard
           EstateView.cs, FarmAnimal.cs   House, barn, tools and animals of a farm
           Weather.cs           Light, wind, rain and lightning for each kind of weather
           NightLights.cs       Lanterns and fireflies after dark
@@ -43,9 +51,12 @@ unity/
       Editor/
         ProjectSetup.cs      "Market Crash" menu: scene setup, Mac and Android builds
         VillageBuilder.cs    Builds the World object (SceneryBuilder, PlantBuilder, LifeBuilder, NightBuilder, WeatherBuilder, EstateBuilder, PrefabFactory, MeshFactory and ArtImport help it)
+        VillageMap.cs        Where farms, roads, buildings and ponds are. Change the layout here
+        GoodsBuilder.cs, AudioBuilder.cs, NatureSounds.cs   Market crates, and the sounds made in code
         IconBuilder.cs       Takes the pictures in UI/Icons/ from the game's own models
       Shaders/               Foliage: leaves and grass that sway in the wind
       Art/                   Model packs (see Art/CREDITS.md) and Generated/ meshes and materials
+      Audio/                 Music and effects (see Art/CREDITS.md), and Generated/ nature sounds
       Prefabs/               Crops and farmers, made by PrefabFactory
   README.md
 ```

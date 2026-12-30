@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using MarketCrash.Audio;
 using MarketCrash.Net;
 using MarketCrash.UI;
 using UnityEngine;
@@ -31,19 +32,24 @@ namespace MarketCrash.World
         [SerializeField] private VillageScreen screen;
         [Tooltip("Relative to a farm: its forward axis points to the square.")]
         [SerializeField] private CameraRig.Shot farmShot;
+        [SerializeField] private CameraRig.Shot marketShot;
+        [SerializeField] private MarketGoods goods;
         [SerializeField] private NightLights nightLights;
         [SerializeField] private WildLife wildLife;
+        [SerializeField] private Soundscape soundscape;
         [Tooltip("To try out a time of day: 0 to 23. -1 follows the clock.")]
         [SerializeField] private int fixedHour = FollowClock;
 
         private PartyClient client;
         private float nextRefresh;
+        private MarketDayReport shownMarket;
+        private readonly AnimalCalls animalCalls = new AnimalCalls();
         private readonly Dictionary<string, string[]> lastCrops = new Dictionary<string, string[]>();
         private readonly Dictionary<string, float> backAt = new Dictionary<string, float>();
 
         private bool IsOpen => client.Room == null && client.Village != null;
 
-        public void Configure(Village worldVillage, CameraRig cameraRig, Daylight light, Weather sky, NameTags nameTags, VillageScreen villageScreen, CameraRig.Shot farm, NightLights lanterns, WildLife smallLife)
+        public void Configure(Village worldVillage, CameraRig cameraRig, Daylight light, Weather sky, NameTags nameTags, VillageScreen villageScreen, CameraRig.Shot farm, CameraRig.Shot market, MarketGoods marketGoods, NightLights lanterns, WildLife smallLife, Soundscape sounds)
         {
             village = worldVillage;
             rig = cameraRig;
@@ -52,8 +58,11 @@ namespace MarketCrash.World
             tags = nameTags;
             screen = villageScreen;
             farmShot = farm;
+            marketShot = market;
+            goods = marketGoods;
             nightLights = lanterns;
             wildLife = smallLife;
+            soundscape = sounds;
         }
 
         private void Start()
@@ -78,7 +87,8 @@ namespace MarketCrash.World
         {
             if (!IsOpen) return;
             if (screen.TryGetFreeArea(out var area)) rig.FreeArea = area;
-            rig.Frame(village.Farms[screen.Visiting].ToWorld(farmShot));
+            rig.Frame(screen.AtMarket != null ? marketShot : village.Farms[screen.Visiting].ToWorld(farmShot));
+            if (screen.AtMarket != shownMarket) Render();
             if (Time.time < nextRefresh) return;
             nextRefresh = Time.time + RefreshSeconds;
             ShowNow();
@@ -91,10 +101,15 @@ namespace MarketCrash.World
                 weather.Show(null, Vector3.zero);
                 nightLights.Show(false, Vector3.zero);
                 wildLife.Show(false, Vector3.zero);
+                soundscape.Show(false, weather.Rain, weather.WindNow);
+                goods.Show(null);
+                shownMarket = null;
                 foreach (var farm in village.Farms) farm.Estate.ShowPlain();
                 return;
             }
             var state = client.Village;
+            shownMarket = screen.AtMarket;
+            goods.Show(shownMarket);
             var gone = village.SetPlayers(state.Farms.Select(farm => new PlayerSummary { Id = farm.Id, Name = farm.Name }).ToList(), state.You);
             foreach (var id in gone) tags.Remove(id);
             for (var i = village.Residents.Count; i < village.Farms.Count; i++)
@@ -111,7 +126,7 @@ namespace MarketCrash.World
                 var farm = farms[resident.Index];
                 resident.Farm.SetOwned(farm.Plots.Count);
                 SendToWork(resident, farm);
-                tags.Set(farm.Id, resident.Farmer, UiText.Plain(farm.Name), farm.Online ? "" : "Away", "status--waiting");
+                Tag(resident, farm);
             }
             ShowNow();
         }
@@ -128,29 +143,46 @@ namespace MarketCrash.World
                 if (crops[plot] == before[plot]) continue;
                 if (before[plot] == null) wildLife.PuffSoil(resident.Farm.PlotPosition(plot));
                 else wildLife.PuffLeaves(resident.Farm.PlotPosition(plot));
+                if (resident.Index == screen.Visiting) SoundPlayer.Play(before[plot] == null ? Sound.Plant : Sound.Harvest);
                 backAt[farm.Id] = Time.time + WorkSeconds;
                 resident.Farmer.GoTo(resident.Farm.BesidePlot(plot), resident.Farm.Facing, Farmer.Mood.Work);
             }
         }
 
-        private static void Rest(Village.Resident resident) =>
-            resident.Farmer.GoTo(resident.Farm.FarmerPosition, resident.Farm.Facing, Farmer.Mood.Idle);
+        private void Tag(Village.Resident resident, VillageFarm farm)
+        {
+            var sale = SaleOf(farm.Id);
+            if (sale != null) tags.Set(farm.Id, resident.Farmer, UiText.Plain(farm.Name), $"{UiText.Signed(sale.Earned)} coins");
+            else tags.Set(farm.Id, resident.Farmer, UiText.Plain(farm.Name), farm.Online ? "" : "Away", "status--waiting");
+        }
+
+        /// <summary>What a farmer sold on the market day on show, or null for who stayed at home.</summary>
+        private CartSale SaleOf(string farmId) => shownMarket?.Farms.FirstOrDefault(sale => sale.Id == farmId && sale.Cart.Count > 0);
+
+        private void Rest(Village.Resident resident)
+        {
+            var sale = SaleOf(resident.Player.Id);
+            if (sale == null) resident.Farmer.GoTo(resident.Farm.FarmerPosition, resident.Farm.Facing, Farmer.Mood.Idle);
+            else resident.Farmer.GoTo(village.SquareSpot(resident.Index), village.SquareFacing, sale.Earned == shownMarket.Farms.Max(other => other.Earned) ? Farmer.Mood.Cheer : Farmer.Mood.Idle);
+        }
 
         private void ShowNow()
         {
             var now = client.ServerNowMs;
-            var place = village.Farms[screen.Visiting].transform.position;
+            var place = shownMarket != null ? marketShot.focus : village.Farms[screen.Visiting].transform.position;
             var hour = fixedHour == FollowClock ? DateTime.Now.Hour : fixedHour;
             var sky = client.Village.WeatherFrom(now).FirstOrDefault()?.Kind;
             weather.Show(sky, place);
             wildLife.Show(!IsNight(hour) && !Weather.IsWet(sky), place);
             daylight.Set(weather.Under(MoodAt(hour)));
             nightLights.Show(IsNight(hour), place);
+            soundscape.Show(IsNight(hour), weather.Rain, weather.WindNow);
+            animalCalls.Listen(village.Farms[screen.Visiting].Estate.Herd);
             var farms = client.Village.MineFirst;
             foreach (var resident in village.Residents)
             {
                 var farm = farms[resident.Index];
-                if (!backAt.TryGetValue(farm.Id, out var back) || Time.time >= back) Rest(resident);
+                if (shownMarket != null || !backAt.TryGetValue(farm.Id, out var back) || Time.time >= back) Rest(resident);
                 resident.Farm.Show(farm.Plots.Select(planting => (planting?.Crop, GrowthOf(planting, now))).ToList());
                 resident.Farm.Estate.Show(farm.Estate.House, farm.Estate.Barn, farm.Estate.Tools, farm.Estate.Animals.Select(animal => (animal.Kind, animal.IsReady(now))).ToList());
             }

@@ -85,7 +85,7 @@ namespace MarketCrash.EditorTools
             foreach (var type in new[]
                      {
                          typeof(SafeAreaPadding), typeof(HomeScreen), typeof(LobbyScreen), typeof(GameScreen), typeof(VillageScreen),
-                         typeof(ResultsScreen),
+                         typeof(ResultsScreen), typeof(TapSounds),
                      })
             {
                 if (document.GetComponent(type) == null) document.gameObject.AddComponent(type);

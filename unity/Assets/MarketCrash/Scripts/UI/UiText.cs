@@ -17,6 +17,9 @@ namespace MarketCrash.UI
 
         public static string Signed(int value) => value > 0 ? $"+{value}" : value.ToString();
 
+        /// <summary>How far a value is above or below the usual one.</summary>
+        public static int PercentChange(int value, int usual) => (int)System.Math.Round(100.0 * (value - usual) / usual);
+
         public static string Plural(int count, string noun) => count == 1 ? $"1 {noun}" : $"{count} {noun}s";
 
         /// <summary>Short time, such as "45 s", "12 min" or "1 h 5 min".</summary>

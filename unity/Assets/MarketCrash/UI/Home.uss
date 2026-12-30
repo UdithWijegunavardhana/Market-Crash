@@ -1,5 +1,5 @@
 .home-top {
-    justify-content: flex-end;
+    justify-content: space-between;
 }
 
 .code-field {
@@ -21,4 +21,9 @@
     left: 40px;
     right: 40px;
     top: 160px;
+}
+
+.settings .button.fill {
+    margin-left: 4px;
+    margin-right: 4px;
 }

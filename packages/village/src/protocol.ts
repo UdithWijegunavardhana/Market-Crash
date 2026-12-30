@@ -3,8 +3,9 @@ import { CRATES, VILLAGE_CROPS, type VillageCropDef, type VillageCropId } from '
 import { type AnimalDef, type AnimalKind, ANIMALS, type Estate, estateOf, growTime, refundOf, salePrice, storeRoom, type UpgradeDef, type UpgradeId, UPGRADES } from './estate';
 import { xpFor } from './level';
 import { cratePrices } from './market';
+import { CART_ROOM, demandOf, type MarketDayReport, opensAt, settleMarketDay } from './marketDay';
 import type { Order } from './orders';
-import { farmIn, farmLevel, MINUTE_MS, ordersOf, type Planting, seedCost, type Store, storeOf, type Village, type VillageFarm, xpOf } from './rules';
+import { cartOf, farmIn, farmLevel, MINUTE_MS, ordersOf, type Planting, seedCost, type Store, storeOf, storeSize, type Village, type VillageFarm, xpOf } from './rules';
 import { forecast, growthOf, ripeAt, type WeatherKind, type WeatherSpell } from './weather';
 
 /** Client to server unless noted. Every client message is answered with an Ack, like the room events. */
@@ -21,6 +22,7 @@ export const VillageEvents = {
   SellAnimal: 'village:sellAnimal',
   Collect: 'village:collect',
   Sell: 'village:sell',
+  LoadCart: 'village:loadCart',
   Deliver: 'village:deliver',
   Decline: 'village:decline',
   /** Server to client: a VillageSnapshot after every change. */
@@ -72,6 +74,17 @@ export interface VillageSnapshot {
     upgrades: (UpgradeDef & { id: UpgradeId })[];
     animals: (AnimalDef & { kind: AnimalKind; refund: number })[];
   };
+  marketDay: {
+    /** When all carts are sold. */
+    opensAt: number;
+    /** The town buys twice as much of this. */
+    wanted: VillageCropId;
+    /** Crates of any other crop that sell at the usual price, all carts together. Grows with every farm that comes. */
+    demand: number;
+    cartRoom: number;
+    /** The last one that anybody came to. */
+    last: MarketDayReport | null;
+  };
   /** What only you may know about your farm. */
   own: {
     coins: number;
@@ -82,6 +95,8 @@ export interface VillageSnapshot {
     /** Crates by crop, and how many fit in all. */
     store: Store;
     storeRoom: number;
+    /** Crates on the cart for the next market day. */
+    cart: Store;
     /** What each plot grew last. */
     soil: (VillageCropId | null)[];
     /** Some may only start later. */
@@ -92,6 +107,8 @@ export interface VillageSnapshot {
     name: string;
     online: boolean;
     level: number;
+    /** Whether there is anything on the cart. What it is stays secret until the market. */
+    coming: boolean;
     /** Null where nothing is planted. A neighbour's crops are secret, so theirs only say that there is something. */
     plots: (Planting | typeof COVERED | null)[];
     /** Price of the next plot, or null when the farm is full size. */
@@ -118,12 +135,14 @@ export function snapshotFor(village: Village, farmId: string, online: ReadonlySe
     weather: forecast(village.id, now, speed),
     crops: VILLAGE_CROPS.map((crop) => cropFor(village, mine, crop, now, speed)),
     shop: SHOP,
+    marketDay: marketDaySide(village, now, speed),
     own: ownSide(mine),
     farms: village.farms.map((farm) => ({
       id: farm.id,
       name: farm.name,
       online: online.has(farm.id),
       level: farmLevel(farm),
+      coming: storeSize(cartOf(farm)) > 0,
       plots: farm === mine ? farm.plots : farm.plots.map((planting) => planting && COVERED),
       landPrice: farm.plots.length < MAX_PLOTS ? landPrice(farm.plots.length) : null,
       estate: estateOf(farm),
@@ -154,6 +173,11 @@ function cropFor(village: Village, farm: VillageFarm, crop: VillageCropDef, now:
   };
 }
 
+function marketDaySide(village: Village, now: number, speed: number): VillageSnapshot['marketDay'] {
+  const { day, wanted, last = null } = settleMarketDay(village, now, speed).marketDay!;
+  return { opensAt: opensAt(day, speed), wanted, demand: demandOf(village), cartRoom: CART_ROOM, last };
+}
+
 function ownSide(farm: VillageFarm): VillageSnapshot['own'] {
   const level = farmLevel(farm);
   return {
@@ -163,6 +187,7 @@ function ownSide(farm: VillageFarm): VillageSnapshot['own'] {
     nextLevelXp: xpFor(level + 1),
     store: storeOf(farm),
     storeRoom: storeRoom(estateOf(farm)),
+    cart: cartOf(farm),
     soil: farm.plots.map((_, i) => farm.soil?.[i] ?? null),
     orders: ordersOf(farm),
   };

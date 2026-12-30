@@ -5,7 +5,10 @@ using UnityEngine.UIElements;
 
 namespace MarketCrash.UI
 {
-    /// <summary>Your store and today's prices. Selling a lot at once lowers the price, so it can pay to wait.</summary>
+    /// <summary>
+    /// Your store and today's prices. Selling a lot at once lowers the price, so it can pay to wait, or to load the cart
+    /// for the next market day.
+    /// </summary>
     public class MarketTab : VillageTab
     {
         private const int Few = 4;
@@ -14,13 +17,16 @@ namespace MarketCrash.UI
 
         private readonly Button fewButton;
         private readonly Button allButton;
+        private readonly Button cartButton;
 
         public MarketTab(VisualElement root, IVillageDesk desk, Action<VillageTab> opened) : base(root, "market", desk, opened)
         {
             fewButton = root.Q<Button>("sell-few-button");
             allButton = root.Q<Button>("sell-all-button");
+            cartButton = root.Q<Button>("cart-button");
             fewButton.text = $"Sell {Few}";
             fewButton.clicked += () => Sell(Few);
+            cartButton.clicked += LoadCart;
             allButton.clicked += () => Sell(Own.CratesOf(Tiles.PickedId));
         }
 
@@ -31,8 +37,20 @@ namespace MarketCrash.UI
             var have = Own.CratesOf(crop.Id);
             Hint = $"{crop.Name}: {crop.Price} a crate, usually {crop.UsualPrice}. Your store: {Own.Stored} of {Own.StoreRoom}.";
             fewButton.EnableInClassList("hidden", have <= Few);
+            cartButton.EnableInClassList("hidden", ForCart == 0);
+            cartButton.text = $"Cart {ForCart}";
             allButton.text = have > 0 ? $"Sell {have} for {crop.StoreWorth}" : "None in store";
             allButton.SetEnabled(have > 0);
+        }
+
+        /// <summary>Crates that the next tap puts on the cart.</summary>
+        private int ForCart => Math.Min(Few, Math.Min(Own.CratesOf(Tiles.PickedId), Village.MarketDay.CartRoom - Own.Loaded));
+
+        private void LoadCart()
+        {
+            var crates = ForCart;
+            var free = Village.MarketDay.CartRoom - Own.Loaded - crates;
+            Desk.Act(Client.LoadCart(Tiles.PickedId, crates), $"{crates} on the cart, room for {free}. Nobody sees what you bring.");
         }
 
         private void Sell(int crates) => Desk.Act(Client.Sell(Tiles.PickedId, crates));

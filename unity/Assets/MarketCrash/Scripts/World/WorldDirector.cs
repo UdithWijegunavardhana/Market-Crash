@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using MarketCrash.Audio;
 using MarketCrash.Games.Farming;
 using MarketCrash.Net;
 using MarketCrash.UI;
@@ -39,6 +40,7 @@ namespace MarketCrash.World
         private IReadOnlyList<string> myField = new List<string>();
         private float harvestStarted;
         private int harvestSeq = -1;
+        private bool showsResults;
 
         private IEnumerable<string> CropIds => catalog.Entries.Select(entry => entry.cropId).Where(id => id != Planting.Covered);
 
@@ -81,6 +83,7 @@ namespace MarketCrash.World
         private void Render(RoomSnapshot room)
         {
             if (room == null && client.Village != null) return;
+            if (room?.Status != "finished") showsResults = false;
             var gone = village.SetPlayers(room?.Players ?? new List<PlayerSummary>(), room?.You);
             foreach (var id in gone) tags.Remove(id);
 
@@ -156,6 +159,7 @@ namespace MarketCrash.World
 
         private void ShowPlan(IReadOnlyList<string> field)
         {
+            if (field.Count(id => id != null) > myField.Count(id => id != null)) SoundPlayer.Play(Sound.Plant);
             myField = field.ToList();
             if (village.Residents.Count > 0) village.Farms[0].Show(myField, YoungGrowth, ripple: false);
         }
@@ -172,6 +176,8 @@ namespace MarketCrash.World
             {
                 harvestSeq = room.Phase.Seq;
                 harvestStarted = Time.time;
+                SoundPlayer.Play(Sound.Bell);
+                if (report.Farmers.Any(farmer => farmer.PlayerId == room.You && farmer.Profit > 0)) SoundPlayer.Play(Sound.Coins);
             }
             daylight.Set(daylight.Sunset);
             foreach (var resident in village.Residents)
@@ -190,6 +196,8 @@ namespace MarketCrash.World
         private void ShowResults(RoomSnapshot room)
         {
             harvestSeq = -1;
+            if (!showsResults) SoundPlayer.Play(room.Result?.Winners.Contains(room.You) == true ? Sound.LevelUp : Sound.Confirm);
+            showsResults = true;
             daylight.Set(daylight.Sunset);
             var scores = room.Result?.Ranking ?? new List<RankEntry>();
             var winnerId = scores.FirstOrDefault()?.PlayerId;

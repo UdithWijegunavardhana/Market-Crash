@@ -33,7 +33,7 @@ namespace MarketCrash.Net
             wantsVillage = true;
             try
             {
-                await Call<object>(VillageEvents.Open, new { key = PlayerPrefs.GetString(FarmKeyPref) });
+                Remember(await Call<AccountInfo>(VillageEvents.Open, new { key = PlayerPrefs.GetString(FarmKeyPref) }));
             }
             catch (ActionException e) when (e.Code == "not_found")
             {
@@ -58,6 +58,8 @@ namespace MarketCrash.Net
         public Task BuyAnimal(string kind) => Call<object>(VillageEvents.BuyAnimal, new { kind });
         public Task SellAnimal(string kind) => Call<object>(VillageEvents.SellAnimal, new { kind });
         public Task Sell(string crop, int crates) => Call<object>(VillageEvents.Sell, new { crop, crates });
+        /// <summary>Puts crates on the cart for the next market day. They stay there.</summary>
+        public Task LoadCart(string crop, int crates) => Call<object>(VillageEvents.LoadCart, new { crop, crates });
         public Task Deliver(int order) => Call<object>(VillageEvents.Deliver, new { order });
         public Task Decline(int order) => Call<object>(VillageEvents.Decline, new { order });
         /// <summary>Sells everything your animals have ready.</summary>
@@ -70,14 +72,20 @@ namespace MarketCrash.Net
             try
             {
                 var farm = await Call<FarmKey>(eventName, payload);
-                PlayerPrefs.SetString(FarmKeyPref, farm.Key);
-                PlayerPrefs.Save();
+                KeepFarmKey(farm.Key);
+                Remember(new AccountInfo());
             }
             catch (ActionException)
             {
                 CloseVillage();
                 throw;
             }
+        }
+
+        private void KeepFarmKey(string key)
+        {
+            PlayerPrefs.SetString(FarmKeyPref, key);
+            PlayerPrefs.Save();
         }
 
         /// <summary>Keeps an unknown key under another name, in case the server lost its data only for now.</summary>

@@ -19,13 +19,33 @@ namespace MarketCrash.Net
         public const string SellAnimal = "village:sellAnimal";
         public const string Collect = "village:collect";
         public const string Sell = "village:sell";
+        public const string LoadCart = "village:loadCart";
         public const string Deliver = "village:deliver";
         public const string Decline = "village:decline";
         /// <summary>Server to client.</summary>
         public const string State = "village:state";
     }
 
-    /// <summary>The key is the only way back to the farm.</summary>
+    /// <summary>Mirror of packages/village/src/account.ts.</summary>
+    public static class AccountEvents
+    {
+        public const string Protect = "account:protect";
+        public const string SignIn = "account:signIn";
+        public const string SignOut = "account:signOut";
+    }
+
+    public class AccountInfo
+    {
+        /// <summary>Null while the farm has no login.</summary>
+        public string Login { get; set; }
+    }
+
+    public class SignedInFarm : FarmKey
+    {
+        public string Login { get; set; }
+    }
+
+    /// <summary>Without a login, the key is the only way back to the farm.</summary>
     public class FarmKey
     {
         public string Code { get; set; }
@@ -43,6 +63,7 @@ namespace MarketCrash.Net
         public List<WeatherSpell> Weather { get; set; } = new List<WeatherSpell>();
         public List<VillageCrop> Crops { get; set; } = new List<VillageCrop>();
         public VillageShop Shop { get; set; } = new VillageShop();
+        public MarketDay MarketDay { get; set; } = new MarketDay();
         /// <summary>What only you may know about your farm.</summary>
         public OwnFarm Own { get; set; } = new OwnFarm();
         public List<VillageFarm> Farms { get; set; } = new List<VillageFarm>();
@@ -114,11 +135,15 @@ namespace MarketCrash.Net
         public Dictionary<string, int> Store { get; set; } = new Dictionary<string, int>();
         /// <summary>Crates that fit in all.</summary>
         public int StoreRoom { get; set; }
+        /// <summary>Crates on the cart for the next market day.</summary>
+        public Dictionary<string, int> Cart { get; set; } = new Dictionary<string, int>();
         /// <summary>What each plot grew last, null for nothing yet.</summary>
         public List<string> Soil { get; set; } = new List<string>();
         public List<Order> Orders { get; set; } = new List<Order>();
 
         public int Stored => Store.Values.Sum();
+
+        public int Loaded => Cart.Values.Sum();
 
         /// <summary>How far you are through your level, from 0 to 1.</summary>
         public float LevelProgress => NextLevelXp > LevelXp ? System.Math.Min(1f, (float)(Xp - LevelXp) / (NextLevelXp - LevelXp)) : 1f;
@@ -126,6 +151,47 @@ namespace MarketCrash.Net
         public int CratesOf(string cropId) => Store.TryGetValue(cropId, out var crates) ? crates : 0;
 
         public bool CanFill(Order order, long now) => order.IsOpen(now) && order.Wants.All(want => CratesOf(want.Crop) >= want.Crates);
+    }
+
+    /// <summary>The next market day, when the carts of all farms are sold together.</summary>
+    public class MarketDay
+    {
+        public long OpensAt { get; set; }
+        /// <summary>The crop that the town buys twice as much of.</summary>
+        public string Wanted { get; set; }
+        /// <summary>Crates of any other crop that sell at the usual price, all carts together.</summary>
+        public int Demand { get; set; }
+        public int CartRoom { get; set; }
+        /// <summary>The last one that anybody came to, or null.</summary>
+        public MarketDayReport Last { get; set; }
+    }
+
+    public class MarketDayReport
+    {
+        /// <summary>Counts up from market to market.</summary>
+        public int Day { get; set; }
+        public string Wanted { get; set; }
+        /// <summary>Only crops that somebody brought.</summary>
+        public List<CropSale> Crops { get; set; } = new List<CropSale>();
+        public List<CartSale> Farms { get; set; } = new List<CartSale>();
+    }
+
+    public class CropSale
+    {
+        public string Crop { get; set; }
+        /// <summary>From all carts together.</summary>
+        public int Crates { get; set; }
+        public int Price { get; set; }
+        public int UsualPrice { get; set; }
+    }
+
+    public class CartSale
+    {
+        /// <summary>The farm.</summary>
+        public string Id { get; set; }
+        public string Name { get; set; }
+        public Dictionary<string, int> Cart { get; set; } = new Dictionary<string, int>();
+        public int Earned { get; set; }
     }
 
     /// <summary>A customer who wants crops from your store.</summary>
@@ -154,6 +220,8 @@ namespace MarketCrash.Net
         public string Name { get; set; }
         public bool Online { get; set; }
         public int Level { get; set; } = 1;
+        /// <summary>Whether there is anything on the cart for the next market day.</summary>
+        public bool Coming { get; set; }
         /// <summary>One entry per owned plot, null when nothing is planted.</summary>
         public List<Planting> Plots { get; set; } = new List<Planting>();
         /// <summary>Price of the next plot, or null when the farm is full size.</summary>

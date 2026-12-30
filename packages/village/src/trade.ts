@@ -1,19 +1,17 @@
 import { RoomError } from '@party/engine';
-import { isVillageCrop, type VillageCropId, villageCrop } from './crops';
+import { villageCrop } from './crops';
 import { estateOf } from './estate';
 import { cratePrices, withSupply } from './market';
 import { newOrder, NEXT_ORDER_MINUTES, type Order } from './orders';
-import { farmIn, farmLevel, MINUTE_MS, ordersOf, type Store, storeOf, updateFarm, type Village, type VillageFarm, xpOf } from './rules';
+import { farmIn, farmLevel, MINUTE_MS, ordersOf, type Store, storeOf, takeCrates, updateFarm, type Village, type VillageFarm, without, xpOf } from './rules';
 
 /** Sells crates from the store at today's price, which falls with every crate. */
 export function sell(village: Village, farmId: string, crop: unknown, crates: unknown, now: number, speed = 1): Village {
   const farm = farmIn(village, farmId);
-  if (!isVillageCrop(crop)) throw new RoomError('bad_request', 'Unknown crop');
-  if (typeof crates !== 'number' || !Number.isInteger(crates) || crates < 1) throw new RoomError('bad_request', 'Choose how many crates to sell');
-  if ((storeOf(farm)[crop] ?? 0) < crates) throw new RoomError('bad_move', `You have fewer than ${crates} crates of ${villageCrop(crop).name.toLowerCase()}`);
-  const earned = cratePrices(village, estateOf(farm), crop, crates, now, speed).reduce((sum, price) => sum + price, 0);
-  const sold = updateFarm(village, farmId, () => ({ ...farm, coins: farm.coins + earned, store: without(storeOf(farm), crop, crates) }));
-  return withSupply(sold, crop, crates, now, speed);
+  const taken = takeCrates(farm, crop, crates);
+  const earned = cratePrices(village, estateOf(farm), taken.crop, taken.crates, now, speed).reduce((sum, price) => sum + price, 0);
+  const sold = updateFarm(village, farmId, () => ({ ...farm, coins: farm.coins + earned, store: taken.left }));
+  return withSupply(sold, taken.crop, taken.crates, now, speed);
 }
 
 /** Hands over everything a customer asked for. Another one comes by a little later. */
@@ -44,9 +42,4 @@ function replaceOrder(farm: VillageFarm, done: Order, now: number, speed: number
   const nextId = Math.max(...orders.map((order) => order.id)) + 1;
   const next = newOrder(farm.id, nextId, farmLevel(farm), now + Math.round((NEXT_ORDER_MINUTES * MINUTE_MS) / speed));
   return { ...farm, orders: orders.map((order) => (order.id === done.id ? next : order)) };
-}
-
-function without(store: Store, crop: VillageCropId, crates: number): Store {
-  const { [crop]: have = 0, ...others } = store;
-  return have > crates ? { ...store, [crop]: have - crates } : others;
 }

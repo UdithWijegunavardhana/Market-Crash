@@ -98,11 +98,12 @@ Separate from rooms. A village is saved on disk and never ends. The source of tr
 | --- | --- | --- |
 | `village:found` | `{ "name": "Ann" }` | `FarmKey`, for a new village |
 | `village:join` | `{ "code": "MXRHZ", "name": "Ann" }` | `FarmKey`, for a new farm in that village |
-| `village:open` | `{ "key": "…" }` | `null`; reopens a farm after a reconnect or restart |
+| `village:open` | `{ "key": "…" }` | `{ "login" }`, null without one; reopens a farm after a reconnect or restart |
 | `village:close` | `{}` | `null` |
 | `village:plant` | `{ "plot": 0, "crop": "beans" }` | `null` |
 | `village:harvest` | `{ "plots": [0, 1] }` | `null`, brings ripe crops into the store. If not all fit, the first ones do |
 | `village:sell` | `{ "crop": "beans", "crates": 4 }` | `null`, sells from the store at today's price |
+| `village:loadCart` | `{ "crop": "beans", "crates": 4 }` | `null`, moves crates from the store to the cart for the next market day. They cannot come back |
 | `village:deliver` | `{ "order": 3 }` | `null`, hands over all that an order asks for |
 | `village:decline` | `{ "order": 3 }` | `null`, sends the customer away |
 | `village:buyLand` | `{}` | `null` |
@@ -111,7 +112,17 @@ Separate from rooms. A village is saved on disk and never ends. The source of tr
 | `village:sellAnimal` | `{ "kind": "hen" }` | `null` |
 | `village:collect` | `{}` | `null`, sells everything the animals have ready |
 
-`FarmKey` is `{ "code", "farmId", "key" }`. Save it on the device: the server keeps only a hash of `key`, so a lost key cannot be recovered. Village codes have 5 letters and room codes have 4.
+`FarmKey` is `{ "code", "farmId", "key" }`. Save it on the device: the server keeps only a hash of `key`, so a lost key cannot be recovered. A farm with a login can be opened without it:
+
+| Event | Payload | Ack `data` |
+| --- | --- | --- |
+| `account:protect` | `{ "login": "ann", "password": "…" }` | `{ "login" }`. Gives the open farm a login, or its login a new password, which makes all keys on other devices useless |
+| `account:signIn` | `{ "login": "ann", "password": "…" }` | `FarmKey` with `login`: a new key for this device, and the farm is open |
+| `account:signOut` | `{}` | `null`. Makes this device's key useless. Refused while the farm has no login |
+
+Logins have 3 to 20 letters, digits or `_`, in any case. Passwords have 8 to 72 characters and only a salted scrypt hash is saved. After 5 wrong tries for a login, or 30 tries in all, an address has to wait 15 minutes.
+
+Village codes have 5 letters and room codes have 4.
 
 After every change, and whenever prices or weather may change (every 10 minutes), the server sends `village:state` with a `VillageSnapshot` to everyone who has the village open:
 
@@ -122,20 +133,24 @@ After every change, and whenever prices or weather may change (every 10 minutes)
 | `maxPlots` | most plots a farm can have |
 | `weather` | the next 12 hours as `{ "kind", "from", "until" }`, current spell first. `kind` is `sunny`, `cloudy`, `rain`, `storm` or `heat` |
 | `crops` | `id`, `name`, `level` (to plant it), `seedCost` (for you, now: beans never cost more than your coins), `price` (for your next crate, with the bonus of your house), `usualPrice` (on an ordinary day), `storeWorth` (all you have stored, sold at once), `crates` (per harvest on fresh soil), `pickings` (harvests per planting), `regrowMinutes` (between them), `growMinutes` (ordinary weather, with your tools), `growMinutesNow` (planted now, with the weather to come), `growth` (speed by kind of weather, 1 is ordinary) |
-| `own` | what only you see: `coins`, `xp`, `levelXp` and `nextLevelXp` (where your level begins and ends), `store` (crates by crop), `storeRoom`, `soil` (last crop of each plot), `orders` |
-| `farms` | `id`, `name`, `online`, `level`, `plots`, `landPrice` (null at full size), `estate` |
+| `marketDay` | `opensAt` (ms, when all carts are sold), `wanted` (the crop with double demand), `demand` (crates of any other crop that sell at the usual price; grows with every farm that comes), `cartRoom`, `last` (report or null) |
+| `own` | what only you see: `coins`, `xp`, `levelXp` and `nextLevelXp` (where your level begins and ends), `store` (crates by crop), `storeRoom`, `cart` (crates by crop), `soil` (last crop of each plot), `orders` |
+| `farms` | `id`, `name`, `online`, `level`, `coming` (has something on the cart), `plots`, `landPrice` (null at full size), `estate` |
 | `shop` | `upgrades`: `id`, `name`, `levels` (`name`, `price`, `perk`). `animals`: `kind`, `name`, `price`, `refund`, `product`, `productPrice`, `minutes` |
 
 `estate` is `{ "house", "tools", "barn", "animals" }`. The first three are levels, where 0 is nothing built, and the next level to buy is `levels[level]`. An animal is `{ "kind", "since", "readyAt" }`.
 
 An order is `{ "id", "customer", "wants": [{ "crop", "crates" }], "pays", "xp", "from" }`. It can only be filled after `from`.
 
+A market day report is `{ "day", "wanted", "crops": [{ "crop", "crates", "price", "usualPrice" }], "farms": [{ "id", "name", "cart", "earned" }] }`. Only then does everyone see what the others brought. A market day that nobody came to leaves the last report in place.
+
 A plot is `null` when bare, otherwise `{ "crop", "plantedAt", "readyAt", "crates", "picked" }`, with times in ms. `picked` counts earlier harvests of a plant that bears again. Crops are secret: a neighbour's plot only says `"crop": "covered"`. No event is sent when a crop ripens: compare `readyAt` with the server's clock. `readyAt` already includes the weather until then, so it never moves.
 
-How the village economy works (`crops.ts`, `market.ts`, `orders.ts`, `level.ts`):
+How the village economy works (`crops.ts`, `market.ts`, `marketDay.ts`, `orders.ts`, `level.ts`):
 
 - **Soil.** A plot gives 4 crates. The same crop twice in a row gives 3, and any other crop after beans gives 5.
 - **Market.** Every crate sold lowers the price of the next one, for the whole village, down to 40%. Half of what is unsold is eaten every 2 hours. Demand also drifts between 80% and 135% over the day. Prices only move every 10 minutes or with a sale.
+- **Market day.** Every 8 hours (00:00, 08:00 and 16:00 UTC) all carts are sold at once. The price of a crop is its usual price × demand ÷ crates brought by everyone, between 40% and 180%. Demand is 4 crates and 8 more for each cart, and double for the wanted crop. This does not move the everyday market.
 - **Orders.** Three customers at a time ask for crops you can grow and pay 40% above the usual price. A new one comes 20 minutes after the last has left.
 - **Levels.** Harvests and orders give experience. Each crop opens at its own level.
 

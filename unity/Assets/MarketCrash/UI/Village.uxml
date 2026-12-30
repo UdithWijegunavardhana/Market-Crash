@@ -26,10 +26,18 @@
             </ui:Button>
         </ui:VisualElement>
         <ui:VisualElement name="chips" class="chips" picking-mode="Ignore">
-            <ui:VisualElement name="weather-chip" class="pill weather-chip hidden">
-                <ui:VisualElement name="weather-icon" class="icon" />
-                <ui:Label name="weather-label" class="weather-text" />
-                <ui:VisualElement name="forecast" class="weather-ahead hidden" />
+            <ui:VisualElement class="news-chips" picking-mode="Ignore">
+                <ui:VisualElement name="market-chip" class="pill market-chip hidden">
+                    <ui:VisualElement class="icon icon--shop" picking-mode="Ignore" />
+                    <ui:Label name="market-time" class="weather-text" picking-mode="Ignore" />
+                    <ui:VisualElement name="market-wanted" class="icon" picking-mode="Ignore" />
+                    <ui:Label name="market-cart" class="weather-text" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="weather-chip" class="pill weather-chip hidden">
+                    <ui:VisualElement name="weather-icon" class="icon" />
+                    <ui:Label name="weather-label" class="weather-text" />
+                    <ui:VisualElement name="forecast" class="weather-ahead hidden" />
+                </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement name="visit-row" class="pill visit-row hidden">
                 <ui:Button name="previous-button" class="button button--round visit-button">
@@ -69,7 +77,8 @@
                         <ui:Button name="harvest-button" class="button button--go lock-button" />
                     </ui:VisualElement>
                     <ui:VisualElement name="market-row" class="row fill">
-                        <ui:Button name="sell-few-button" class="button side-button" />
+                        <ui:Button name="cart-button" class="button button--sky side-button side-button--slim" />
+                        <ui:Button name="sell-few-button" class="button side-button side-button--slim" />
                         <ui:Button name="sell-all-button" class="button button--go lock-button" />
                     </ui:VisualElement>
                     <ui:VisualElement name="orders-row" class="row fill">
@@ -81,6 +90,16 @@
                         <ui:Button name="buy-button" class="button button--go lock-button" />
                     </ui:VisualElement>
                 </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="market-report" class="hidden">
+                <ui:VisualElement class="row">
+                    <ui:Label name="earned-label" class="profit" />
+                    <ui:Button name="report-details" class="button button--sky button--small" />
+                    <ui:Button name="report-done" text="Done" class="button button--go button--small" />
+                </ui:VisualElement>
+                <ui:Label name="news-label" class="muted surprise" />
+                <ui:ScrollView name="report-prices" mode="Horizontal" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Hidden" class="tile-strip" />
+                <ui:ScrollView name="report-list" class="harvest-list hidden" />
             </ui:VisualElement>
             <ui:Label name="error-label" class="error hidden" />
         </ui:VisualElement>

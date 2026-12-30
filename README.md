@@ -19,7 +19,7 @@ packages/
   engine/          Room engine: join codes, host, ready check, timed phases, secret moves,
                    voting, chat, bots, reconnects. Pure TypeScript, no network code.
   farming/         Market Crash rules (a game module for the engine). All balance numbers live here.
-  village/         Saved-farm rules: crops, soil, store, market, orders, levels, land, weather, upgrades, animals. Pure TypeScript.
+  village/         Saved-farm rules: crops, soil, store, market, market days, orders, levels, land, weather, upgrades, animals. Pure TypeScript.
   client/          TypeScript reference client. Used by the server's end-to-end test; handy for bots,
                    load tests or a future web client.
 unity/             Unity 6 (URP) game client. See unity/README.md.
@@ -33,7 +33,7 @@ Where things go:
 | --- | --- |
 | Game rules, prices, events, bots | `packages/farming/src/rules.ts` |
 | Saved farms: crops, prices, growth times, soil | `packages/village/src/crops.ts` |
-| Saved farms: market, orders, levels | `market.ts`, `orders.ts` and `level.ts` in `packages/village/src` |
+| Saved farms: market, market days, orders, levels | `market.ts`, `marketDay.ts`, `orders.ts` and `level.ts` in `packages/village/src` |
 | Houses, tools, barns, animals and their prices | `packages/village/src/estate.ts` |
 | Village weather: how often each kind comes, how crops react | `packages/village/src/weather.ts` |
 | Rooms, phases, timers, reconnects | `packages/engine/src` |
@@ -100,6 +100,20 @@ A new farm starts with 100 coins and 3 plots. You plant seeds, bring the harvest
 - **Market.** Every crate sold lowers the price of the next one for the whole village, down to 40%. Half of what is unsold is eaten every 2 hours. Demand also drifts between 80% and 135% over the day.
 - **Orders.** Three customers ask for certain crates and pay 40% more than the usual price. After you fill or decline an order, the next customer comes 20 minutes later.
 
+### Market day
+
+Every 8 hours the whole village meets at the market. Until then you load up to 24 crates from your store onto your cart. Nobody sees what is on it, only that you packed one, and what is on the cart stays there.
+
+When the bell rings, all carts are sold at once and the price of each crop depends on what everyone brought together:
+
+- What many brought crashes, down to 40% of its usual price. What few thought of pays up to 180%.
+- The town buys double the crates of one crop. Everyone knows which, so think about who else will bring it.
+- Every farm that comes also brings more buyers.
+
+Then the secret is out: the report shows who brought what and what they earned. You are paid even while you are away.
+
+### Weather
+
 Everyone in a village has the same weather, which can change every hour: sun, clouds, rain, storms and heat. It speeds growth up or slows it down, differently for each crop, so the 12-hour forecast helps you choose. Weather never destroys crops.
 
 | Growing speed | Sunny | Cloudy | Rain | Storm | Heat |
@@ -132,7 +146,9 @@ Coins also buy things that everyone in the village can see:
 
 An animal starts its next product when you collect the last one. The shop buys animals back for half their price. Every purchase in the shop leaves at least 8 coins for a seed, and beans never cost more than you have, so nobody gets stuck.
 
-There are no accounts yet. A farm belongs to the device that made it, through a secret key stored there. Deleting the app's data loses access to the farm.
+A farm belongs to the device that made it, through a secret key stored there. To open it on other devices too, tap the friends button at the top left of the home screen and give it a login and password. Without a login, deleting the app's data loses the farm. Nobody can recover a forgotten password, but any device that still has the farm can set a new one.
+
+Passwords are hashed on the server but travel as they are over plain `http`. Put the server behind HTTPS before you let players outside your own network in.
 
 The light on your farm follows your own clock: morning, noon, evening and night, with lanterns and fireflies after dark. Plants sway in the wind, more in a storm. This is only for looks and doesn't change growth.
 
@@ -178,5 +194,5 @@ The engine handles everything else: codes, host migration, the ready check, time
 ## Known gaps (prototype)
 
 - Quick matches live in server memory, so a restart ends them. Saved farms are on disk.
-- No accounts (a farm cannot move to another device yet), matchmaking or push notifications yet.
+- No password recovery by email, matchmaking or push notifications yet.
 - The client has only been checked with Mac builds, not on a phone yet.

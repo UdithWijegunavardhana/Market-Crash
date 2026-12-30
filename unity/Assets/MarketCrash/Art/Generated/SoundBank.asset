@@ -1,0 +1,93 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b15c31190972a45a38e2de161abebbca, type: 3}
+  m_Name: SoundBank
+  m_EditorClassIdentifier: Assembly-CSharp::MarketCrash.Audio.SoundBank
+  effects:
+  - sound: 0
+    clips:
+    - {fileID: 8300000, guid: cb621048639094c29ab6c0ce1b105477, type: 3}
+    volume: 0.35
+    excerpt: 0
+  - sound: 1
+    clips:
+    - {fileID: 8300000, guid: 76e339883f43f4a9581a8d7c01d1f5b8, type: 3}
+    volume: 0.4
+    excerpt: 0
+  - sound: 2
+    clips:
+    - {fileID: 8300000, guid: 198f8a1005ca249e5a44d9d24e9c3087, type: 3}
+    volume: 0.35
+    excerpt: 0
+  - sound: 3
+    clips:
+    - {fileID: 8300000, guid: 8f52ef8c29bdb4c8fa0a664ce790576c, type: 3}
+    - {fileID: 8300000, guid: 87979318b69324748aab9b36aebc2575, type: 3}
+    volume: 0.7
+    excerpt: 0
+  - sound: 4
+    clips:
+    - {fileID: 8300000, guid: 21f7bf8a048114f6e9bae3b70d08b848, type: 3}
+    - {fileID: 8300000, guid: 634bf9926573b4ecbbae96e7f06199c2, type: 3}
+    - {fileID: 8300000, guid: 8aaa9dc955fb34f26804a35d0afcf6da, type: 3}
+    volume: 0.8
+    excerpt: 0
+  - sound: 5
+    clips:
+    - {fileID: 8300000, guid: cad66cd3db49647b4b8780ebe9d1c3de, type: 3}
+    - {fileID: 8300000, guid: 72f3e97583d60495c89c2389cab35869, type: 3}
+    volume: 0.7
+    excerpt: 0
+  - sound: 6
+    clips:
+    - {fileID: 8300000, guid: cd920725d1f6d4eaaac6d857ddc7d2f4, type: 3}
+    - {fileID: 8300000, guid: 0c8038e9d1da5463eb0dc78c71f40192, type: 3}
+    volume: 0.7
+    excerpt: 0
+  - sound: 7
+    clips:
+    - {fileID: 8300000, guid: 90af3d91527a94276b8b971707a01d20, type: 3}
+    volume: 0.4
+    excerpt: 0
+  - sound: 8
+    clips:
+    - {fileID: 8300000, guid: 66e2f6eb87bd24206aad618215c8ffa3, type: 3}
+    volume: 0.5
+    excerpt: 0
+  - sound: 9
+    clips:
+    - {fileID: 8300000, guid: 647af359bed1840a6a59af436ad5021d, type: 3}
+    volume: 0.5
+    excerpt: 2.4
+  - sound: 10
+    clips:
+    - {fileID: 8300000, guid: 4bb4595bb39554ca4b7c5583ef97439f, type: 3}
+    - {fileID: 8300000, guid: 8691d286173f44d30b034b97979ef729, type: 3}
+    volume: 0.4
+    excerpt: 0
+  - sound: 11
+    clips:
+    - {fileID: 8300000, guid: 715e773e2e14a460cb46a883e477e0c4, type: 3}
+    - {fileID: 8300000, guid: d5db48aaba2534d5897c0457157b5b63, type: 3}
+    volume: 0.55
+    excerpt: 0
+  - sound: 12
+    clips:
+    - {fileID: 8300000, guid: 6d28e26dda92e402caec6d1a4a6ece97, type: 3}
+    volume: 0.6
+    excerpt: 0
+  dayMusic: {fileID: 8300000, guid: 7ff92fc75f1bc4911aa3ea4fac8fa294, type: 3}
+  nightMusic: {fileID: 8300000, guid: 1efdc6b853e9342809ba101943a9d034, type: 3}
+  birds: {fileID: 8300000, guid: 287f214026c234d58bafeabe4d058b11, type: 3}
+  crickets: {fileID: 8300000, guid: 82d9618e6702c4355a2f409ac540caa2, type: 3}
+  wind: {fileID: 8300000, guid: 46c320d1346794c9d953811bf856e395, type: 3}
+  rain: {fileID: 8300000, guid: b564613e2d6994264994f389aa884856, type: 3}

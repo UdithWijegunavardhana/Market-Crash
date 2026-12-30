@@ -59,15 +59,17 @@ namespace MarketCrash.EditorTools
             return SaveMesh(name, vertices);
         }
 
-        /// <summary>A flat path along z with uneven edges, straight or in a gentle S.</summary>
-        /// <param name="wobble">How far each edge strays, in world units.</param>
-        /// <param name="bend">How far it swings to each side.</param>
-        public static Mesh Ribbon(string name, float length, float width, float wobble, int pieces, int seed, float bend = 0f)
+        /// <summary>A strip along a path, with a ragged edge. It keeps the path's own coordinates, so strips that cross look like one.</summary>
+        public static Mesh Strip(string name, IReadOnlyList<Vector3> path, float width, float wobble, int seed)
         {
-            Vector3 Edge(int i, float side) =>
-                new Vector3(side * width / 2f + Stray(i * 0.45f, side * 9f, seed) * wobble + Mathf.Sin(2f * Mathf.PI * i / pieces) * bend, 0f, ((float)i / pieces - 0.5f) * length);
+            Vector3 Edge(int i, float side)
+            {
+                var ahead = path[Mathf.Min(i + 1, path.Count - 1)] - path[Mathf.Max(i - 1, 0)];
+                var across = new Vector3(ahead.z, 0f, -ahead.x).normalized;
+                return path[i] + across * side * (width / 2f + Stray(i * 0.4f, side * 9f, seed) * wobble);
+            }
             var vertices = new List<Vector3>();
-            for (var i = 0; i < pieces; i++)
+            for (var i = 0; i < path.Count - 1; i++)
                 vertices.AddRange(new[] { Edge(i, -1f), Edge(i + 1, -1f), Edge(i + 1, 1f), Edge(i, -1f), Edge(i + 1, 1f), Edge(i, 1f) });
             return SaveMesh(name, vertices);
         }

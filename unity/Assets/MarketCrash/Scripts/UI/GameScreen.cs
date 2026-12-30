@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using MarketCrash.Games.Farming;
+using MarketCrash.Audio;
 using MarketCrash.Net;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -55,7 +56,7 @@ namespace MarketCrash.UI
             skipButton = Root.Q<Button>("skip-button");
 
             talkPanel = new TalkPanel(talkRoot, text => Run(Client.SendChat(text)));
-            plantPanel = new PlantPanel(plantRoot, move => Run(Client.SendMove(move)), plan => PlanChanged?.Invoke(plan));
+            plantPanel = new PlantPanel(plantRoot, LockIn, plan => PlanChanged?.Invoke(plan));
             harvestPanel = new HarvestPanel(harvestRoot);
 
             skipButton.clicked += () => Run(Client.SkipPhase());
@@ -120,6 +121,12 @@ namespace MarketCrash.UI
             timerLabel.parent.EnableInClassList("hidden", !hasDeadline);
             timerLabel.text = hasDeadline ? seconds.ToString() : "";
             timerLabel.EnableInClassList("status--bad", hasDeadline && seconds <= UrgentSeconds);
+        }
+
+        private void LockIn(PlantMove move)
+        {
+            SoundPlayer.Play(Sound.Confirm);
+            Run(Client.SendMove(move));
         }
     }
 }
