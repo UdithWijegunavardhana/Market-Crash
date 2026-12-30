@@ -27,7 +27,11 @@ namespace MarketCrash.Net
         public const string Offer = "village:offer";
         public const string AnswerOffer = "village:answerOffer";
         public const string TakeBackOffer = "village:takeBackOffer";
-        /// <summary>Server to client.</summary>
+        public const string Guess = "village:guess";
+        public const string Water = "village:water";
+        public const string Supply = "village:supply";
+        public const string Remove = "village:remove";
+        /// <summary>Server to client. Null when the founder has sent you away.</summary>
         public const string State = "village:state";
     }
 
@@ -43,6 +47,10 @@ namespace MarketCrash.Net
     {
         public long ServerTime { get; set; }
         public string Code { get; set; }
+        /// <summary>What other villages know it by.</summary>
+        public string Name { get; set; }
+        /// <summary>The farm of who made the village, and may send others away.</summary>
+        public string Founder { get; set; }
         public string You { get; set; }
         public int MaxPlots { get; set; }
         /// <summary>Whether crops are only sold on market days and to customers, as in a village made to play with friends.</summary>
@@ -61,6 +69,12 @@ namespace MarketCrash.Net
         public List<Message> Messages { get; set; } = new List<Message>();
         public Ranking Ranking { get; set; } = new Ranking();
         public Goal Goal { get; set; } = new Goal();
+        public Season Season { get; set; } = new Season();
+        /// <summary>Null for a village that cannot take part.</summary>
+        public Contest Contest { get; set; }
+        public TownOrder TownOrder { get; set; } = new TownOrder();
+        /// <summary>Of the last market days, newest first.</summary>
+        public List<MarketStory> Stories { get; set; } = new List<MarketStory>();
 
         /// <summary>The spell going on now, then the ones after it.</summary>
         public List<WeatherSpell> WeatherFrom(long now) => Weather.Where(spell => spell.Until > now).ToList();
@@ -78,6 +92,8 @@ namespace MarketCrash.Net
         }
 
         public VillageFarm Mine => Farms.First(farm => farm.Id == You);
+
+        public bool IsFounder => You == Founder;
 
         public string NameOf(string farmId) => Farms.First(farm => farm.Id == farmId).Name;
 
@@ -135,6 +151,10 @@ namespace MarketCrash.Net
         public int StoreRoom { get; set; }
         /// <summary>Crates on the cart for the next market day.</summary>
         public Dictionary<string, int> Cart { get; set; } = new Dictionary<string, int>();
+        /// <summary>The crop you think most crates will come of, or null.</summary>
+        public string Guess { get; set; }
+        /// <summary>Seeds that still cost you half.</summary>
+        public int StarterSeeds { get; set; }
         /// <summary>What each plot grew last, null for nothing yet.</summary>
         public List<string> Soil { get; set; } = new List<string>();
         public List<Order> Orders { get; set; } = new List<Order>();
@@ -166,6 +186,8 @@ namespace MarketCrash.Net
         public Rumour Rumour { get; set; }
         /// <summary>The last one that anybody came to, or null.</summary>
         public MarketDayReport Last { get; set; }
+        /// <summary>Coins for a right guess.</summary>
+        public int GuessPrize { get; set; }
     }
 
     public class MarketDayReport
@@ -176,6 +198,8 @@ namespace MarketCrash.Net
         /// <summary>Only crops that somebody brought.</summary>
         public List<CropSale> Crops { get; set; } = new List<CropSale>();
         public List<CartSale> Farms { get; set; } = new List<CartSale>();
+        /// <summary>The carts in the order they came, the best sale last. Empty on old reports.</summary>
+        public List<CartArrival> Arrivals { get; set; } = new List<CartArrival>();
     }
 
     public class CropSale
@@ -187,6 +211,19 @@ namespace MarketCrash.Net
         public int UsualPrice { get; set; }
     }
 
+    public class CartArrival
+    {
+        public string Farm { get; set; }
+        /// <summary>The price board after this cart, by crop.</summary>
+        public Dictionary<string, int> Prices { get; set; } = new Dictionary<string, int>();
+    }
+
+    public class MarketGuess
+    {
+        public string Crop { get; set; }
+        public bool Right { get; set; }
+    }
+
     public class CartSale
     {
         /// <summary>The farm.</summary>
@@ -194,6 +231,8 @@ namespace MarketCrash.Net
         public string Name { get; set; }
         public Dictionary<string, int> Cart { get; set; } = new Dictionary<string, int>();
         public int Earned { get; set; }
+        /// <summary>Null for who did not guess.</summary>
+        public MarketGuess Guessed { get; set; }
     }
 
     /// <summary>A customer who wants crops from your store.</summary>
@@ -228,6 +267,12 @@ namespace MarketCrash.Net
         public int WeekEarned { get; set; }
         /// <summary>Weeks in which this farm earned most.</summary>
         public int Trophies { get; set; }
+        /// <summary>Coins from the market days of this season.</summary>
+        public int SeasonEarned { get; set; }
+        /// <summary>Seasons in which this farm earned most.</summary>
+        public int Crowns { get; set; }
+        /// <summary>Whether you watered there since the last market.</summary>
+        public bool Watered { get; set; }
         /// <summary>One entry per owned plot, null when nothing is planted.</summary>
         public List<Planting> Plots { get; set; } = new List<Planting>();
         /// <summary>Price of the next plot, or null when the farm is full size.</summary>

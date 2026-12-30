@@ -31,12 +31,15 @@ namespace MarketCrash.UI
         private VisualElement visitRow;
         private VisualElement sheet;
         private VisualElement ownTools;
+        private VisualElement neighbourTools;
+        private Button waterButton;
         private WeatherChip weather;
         private StoreChip store;
         private RumourChip rumour;
         private TogetherPanel together;
         private Label offersBadge;
         private MarketChip marketChip;
+        private MarketPanel marketPanel;
         private MarketReport report;
         private MarketTab market;
         private CoinFlight coinFlight;
@@ -59,6 +62,9 @@ namespace MarketCrash.UI
 
         /// <summary>The market day on show, or null while you are at the farms.</summary>
         public MarketDayReport AtMarket => report?.Open;
+
+        /// <summary>How far the carts of that market day are, or null.</summary>
+        public MarketReveal Reveal => report?.Reveal;
 
         /// <summary>
         /// Number of the village goal on show, or null: the one the farmers work on while its page is open, or for a
@@ -86,13 +92,17 @@ namespace MarketCrash.UI
             visitLabel = Root.Q<Label>("visit-label");
             hintLabel = Root.Q<Label>("hint-label");
             ownTools = Root.Q("own-tools");
+            neighbourTools = Root.Q("neighbour-tools");
+            waterButton = Root.Q<Button>("water-button");
+            waterButton.clicked += () => Act(Client.WaterFor(Village.MineFirst[Visiting].Id), "You watered the plant that needs longest. It ripens sooner now.");
             weather = new WeatherChip(Root.Q("weather-chip"), Root.Q("forecast"), CloseChipPanels);
             store = new StoreChip(Root.Q("store-chip"), Root.Q("store-panel"), CloseChipPanels);
             rumour = new RumourChip(Root.Q("rumour-chip"), () => Say(RumourChip.Tell(Village)));
             together = new TogetherPanel(Root.Q("together"));
             offersBadge = Root.Q<Label>("offers-badge");
-            marketChip = new MarketChip(Root.Q("market-chip"), TellMarketDay);
-            report = new MarketReport(Root.Q("market-report"), Refresh);
+            marketChip = new MarketChip(Root.Q("market-chip"));
+            marketPanel = new MarketPanel(Root.Q("market-chip"), Root.Q("market-panel"), CloseChipPanels, crop => Client.GuessMarket(crop));
+            report = new MarketReport(Root.Q("market-report"), OnSold, Refresh);
             coinFlight = new CoinFlight(Root, coinsPill);
             seeds = new SeedTab(Root, this, Open);
             orders = new OrdersTab(Root, this, Open);
@@ -156,7 +166,7 @@ namespace MarketCrash.UI
         protected override void Render(RoomSnapshot room)
         {
             Visiting = Mathf.Min(Visiting, Village.Farms.Count - 1);
-            if (report.ShowNews(Village)) SoundPlayer.Play(Sound.Bell);
+            if (report.ShowNews(Village)) OnMarketOpened();
             var level = Village.Mine.Level;
             if (shownLevel != NoLevel && level > shownLevel)
             {
@@ -167,12 +177,7 @@ namespace MarketCrash.UI
             shownLevel = level;
             TellNews();
             together.Refresh();
-            if (Village.Own.Coins > shownCoins && Visiting == 0)
-            {
-                coinFlight.Launch(sheet, Village.Own.Coins - shownCoins);
-                SoundPlayer.Play(Sound.Coins);
-            }
-            shownCoins = Village.Own.Coins;
+            if (!report.IsRevealing) CountCoins();
             var assets = AssetsOf(Village.Mine);
             if (assets > shownAssets) SoundPlayer.Play(Sound.Build);
             shownAssets = assets;
@@ -181,9 +186,35 @@ namespace MarketCrash.UI
 
         private static int AssetsOf(VillageFarm farm) => farm.Plots.Count + farm.Estate.House + farm.Estate.Barn + farm.Estate.Tools + farm.Estate.Animals.Count;
 
+        /// <summary>The coins of the day would tell how it ends, so they only arrive with the last cart.</summary>
+        private void OnMarketOpened()
+        {
+            SoundPlayer.Play(Sound.Bell);
+            CloseChipPanels();
+            if (shownCoins == int.MaxValue) shownCoins = Village.Own.Coins - report.Open.Farms.First(farm => farm.Id == Village.You).Earned;
+        }
+
+        private void OnSold()
+        {
+            CountCoins();
+            Refresh();
+        }
+
+        private void CountCoins()
+        {
+            if (Village.Own.Coins > shownCoins && Visiting == 0)
+            {
+                coinFlight.Launch(sheet, Village.Own.Coins - shownCoins);
+                SoundPlayer.Play(Sound.Coins);
+            }
+            shownCoins = Village.Own.Coins;
+        }
+
         private void Update()
         {
-            if (!IsShown || Time.time < nextRefresh) return;
+            if (!IsShown) return;
+            report.Advance(Village);
+            if (Time.time < nextRefresh) return;
             nextRefresh = Time.time + RefreshSeconds;
             Refresh();
         }
@@ -194,7 +225,7 @@ namespace MarketCrash.UI
             var isMine = Visiting == 0;
             coinsPill.EnableInClassList("hidden", !isMine);
             levelTrack.EnableInClassList("hidden", !isMine);
-            coinsLabel.text = Village.Own.Coins.ToString();
+            coinsLabel.text = (report.IsRevealing ? shownCoins : Village.Own.Coins).ToString();
             plotsLabel.text = $"{farm.Plots.Count}/{Village.MaxPlots}";
             levelLabel.text = farm.Level.ToString();
             levelBar.style.width = Length.Percent(Village.Own.LevelProgress * 100f);
@@ -203,10 +234,14 @@ namespace MarketCrash.UI
             weather.Show(Village.WeatherFrom(Client.ServerNowMs), Client.ServerNowMs);
             store.Show(Village, isMine && AtMarket == null);
             marketChip.Show(Village, Client.ServerNowMs, isMine);
+            marketPanel.Refresh();
             visitRow.EnableInClassList("hidden", Village.Farms.Count < 2 || AtMarket != null);
             hintLabel.EnableInClassList("hidden", AtMarket != null);
             visitLabel.text = isMine ? "Your farm" : $"{UiText.Plain(farm.Name)}'s farm";
             ownTools.EnableInClassList("hidden", !isMine || AtMarket != null);
+            neighbourTools.EnableInClassList("hidden", isMine || AtMarket != null);
+            waterButton.text = farm.Watered ? "Watered until the next market" : "Water a plant";
+            waterButton.SetEnabled(!farm.Watered);
             open.Refresh();
             orders.RefreshBadge();
             hintLabel.text = message != null && Time.time < messageUntil ? message : isMine ? open.Hint : NeighbourHint(farm);
@@ -220,15 +255,8 @@ namespace MarketCrash.UI
         {
             weather.Panel.Close();
             store.Panel.Close();
+            marketPanel.Panel.Close();
             together.Close();
-        }
-
-        private void TellMarketDay()
-        {
-            if (Visiting != 0 || AtMarket != null) return;
-            var day = Village.MarketDay;
-            Open(market);
-            Say($"The town buys double the crates of {Village.CropOf(day.Wanted).Name.ToLowerInvariant()}. Above {day.Demand} crates of any other crop, its price falls.");
         }
 
         /// <summary>A bare plot only gets a seed that the player can see is picked.</summary>

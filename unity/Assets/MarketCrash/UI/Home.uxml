@@ -63,13 +63,19 @@
             </ui:VisualElement>
             <ui:Label name="account-note" class="muted hint" />
             <ui:TextField name="login-field" label="Login" max-length="20" class="field" />
+            <ui:TextField name="recovery-field" label="Recovery code" max-length="30" class="field" />
             <ui:TextField name="old-password-field" label="Password now" max-length="72" password="true" class="field" />
             <ui:TextField name="password-field" max-length="72" password="true" class="field" />
+            <ui:VisualElement name="recovery-row" class="row hidden">
+                <ui:Label name="recovery-code" class="section-heading fill" />
+                <ui:Button name="copy-recovery-button" class="button button--small button--sky" />
+            </ui:VisualElement>
             <ui:Label name="account-error" class="error hidden" />
             <ui:VisualElement class="row">
                 <ui:Button name="account-other-button" class="button button--sky fill" />
                 <ui:Button name="account-save-button" class="button button--go fill" />
             </ui:VisualElement>
+            <ui:Button name="recovery-button" class="button button--quiet button--small" />
         </ui:VisualElement>
         <ui:VisualElement name="friends" class="sheet settings hidden">
             <ui:VisualElement class="row">

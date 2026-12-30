@@ -26,8 +26,21 @@ namespace MarketCrash.UI
             ReachedGoal = old != null && now.Goal.Number > old.Goal.Number ? old.Goal.Number : (int?)null;
             if (old == null) return null;
             if (ReachedGoal != null) return $"{old.Goal.Name}: done! Every farm gets {old.Goal.Pays} coins.";
-            return NewOffer(old, now) ?? NewMessage(old, now) ?? (old.MarketDay.Rumour == null && now.MarketDay.Rumour != null ? RumourChip.Tell(now) : null);
+            return ContestNews(old, now) ?? TownNews(old, now) ?? NewOffer(old, now) ?? NewMessage(old, now) ?? (old.MarketDay.Rumour == null && now.MarketDay.Rumour != null ? RumourChip.Tell(now) : null);
         }
+
+        private static string ContestNews(VillageSnapshot old, VillageSnapshot now)
+        {
+            var last = now.Contest?.Last;
+            var before = old.Contest?.Last;
+            if (last == null || (before != null && before.Rival == last.Rival && before.Ours == last.Ours && before.Theirs == last.Theirs)) return null;
+            return $"The week against {last.Rival} is over. {RankingPage.ResultOf(now.Contest)}";
+        }
+
+        private static string TownNews(VillageSnapshot old, VillageSnapshot now) =>
+            !old.TownOrder.IsDone && now.TownOrder.IsDone && now.TownOrder.Mine > 0
+                ? $"The town has everything it asked for. You get {now.TownOrder.Mine * now.TownOrder.Bonus} coins more."
+                : null;
 
         private static string NewOffer(VillageSnapshot old, VillageSnapshot now)
         {
@@ -43,7 +56,7 @@ namespace MarketCrash.UI
         {
             var known = old.Messages.Select(message => message.Id).DefaultIfEmpty().Max();
             var message = now.Messages.LastOrDefault(candidate => candidate.Farm != now.You && candidate.Id > known);
-            return message == null ? null : $"{UiText.Plain(now.NameOf(message.Farm))}: {message.Text}";
+            return message == null ? null : $"{UiText.Plain(now.NameOf(message.Farm))}: {UiText.Plain(message.Text)}";
         }
     }
 }

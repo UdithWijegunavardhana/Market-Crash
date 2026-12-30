@@ -36,6 +36,8 @@ namespace MarketCrash.World
 
         public Vector3 TagPosition => transform.position + Vector3.up * tagHeight;
 
+        public bool IsWalking => (target - transform.position).magnitude > ArriveDistance;
+
         public void Configure(Animator characterAnimator, Renderer band)
         {
             animator = characterAnimator;
@@ -58,7 +60,15 @@ namespace MarketCrash.World
             target = position;
             speed = Mathf.Max(MinSpeed, Vector3.Distance(transform.position, position) / MaxTravelSeconds);
             if (placed) return;
+            PlaceAt(position, lookDirection);
+        }
+
+        /// <summary>Stands there at once, without walking.</summary>
+        public void PlaceAt(Vector3 position, Vector3 lookDirection)
+        {
             placed = true;
+            target = position;
+            facing = lookDirection;
             transform.SetPositionAndRotation(position, Quaternion.LookRotation(lookDirection));
         }
 
@@ -71,7 +81,7 @@ namespace MarketCrash.World
         private void Update()
         {
             var offset = target - transform.position;
-            var walking = offset.magnitude > ArriveDistance;
+            var walking = IsWalking;
             if (walking) transform.position = Vector3.MoveTowards(transform.position, target, speed * Time.deltaTime);
 
             var direction = walking ? new Vector3(offset.x, 0f, offset.z) : facing;

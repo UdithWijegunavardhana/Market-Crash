@@ -50,7 +50,7 @@ namespace MarketCrash.UI
         {
             var row = UiElements.Box("row");
             row.Add(UiElements.Text($"{UiText.Plain(Village.NameOf(message.Farm))}:", "talk-name"));
-            row.Add(UiElements.Text(message.Text, "talk-text"));
+            row.Add(UiElements.Text(UiText.Plain(message.Text), "talk-text"));
             return row;
         }
     }

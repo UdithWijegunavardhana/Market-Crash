@@ -76,6 +76,7 @@ namespace MarketCrash.UI
             serverField.SetValueWithoutNotify(Client.ServerUrl);
             Client.ConnectionChanged += ShowConnection;
             Client.PlayerChanged += OnPlayerChanged;
+            Client.SentAway += OnSentAway;
             ShowConnection(Client.IsConnected);
         }
 
@@ -154,7 +155,10 @@ namespace MarketCrash.UI
             if (Client == null) return;
             Client.ConnectionChanged -= ShowConnection;
             Client.PlayerChanged -= OnPlayerChanged;
+            Client.SentAway -= OnSentAway;
         }
+
+        private void OnSentAway() => ShowError("The founder of that village has ended your farm there.");
 
         private void ShowConnection(bool connected)
         {

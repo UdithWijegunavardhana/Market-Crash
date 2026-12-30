@@ -7,7 +7,10 @@ using UnityEngine.UIElements;
 
 namespace MarketCrash.UI
 {
-    /// <summary>Brings friends into the open village: with one tap on a friend, or with its code.</summary>
+    /// <summary>
+    /// Brings friends into the open village: with one tap on a friend, or with its code. The founder can also send
+    /// neighbours away.
+    /// </summary>
     public class InvitePage : TogetherPage
     {
         private const string CopyText = "Copy code";
@@ -41,6 +44,7 @@ namespace MarketCrash.UI
             list.Clear();
             var friends = FriendsToInvite();
             foreach (var friend in friends) list.Add(Row(friend));
+            foreach (var farm in NeighboursToRemove()) list.Add(NeighbourRow(farm));
             note.EnableInClassList("hidden", friends.Count > 0);
             note.text = !Village.MarketOnly ? "Neighbours can settle here with this code. To invite friends directly, open a friends' village."
                 : Client.Player == null ? "Send this code to your friends. With an account, made on the home screen, you can invite them directly."
@@ -58,6 +62,18 @@ namespace MarketCrash.UI
             var button = UiElements.SmallButton(isInvited ? "Invited" : "Invite", "button--go", () => Run(Invite(friend.Login)));
             button.SetEnabled(!isInvited);
             return UiElements.PersonRow(friend.Login, friend.Online ? "Online" : "Offline", friend.Online, button);
+        }
+
+        private static IEnumerable<VillageFarm> NeighboursToRemove() =>
+            Village.IsFounder ? Village.Farms.Where(farm => farm.Id != Village.You) : Enumerable.Empty<VillageFarm>();
+
+        private VisualElement NeighbourRow(VillageFarm farm)
+        {
+            var row = UiElements.Box("list-row");
+            row.Add(UiElements.Avatar(UiText.Plain(farm.Name), Village.Farms.IndexOf(farm)));
+            row.Add(UiElements.TitleAndCaption(UiText.Plain(farm.Name), "Their farm goes too, and the code changes"));
+            row.Add(UiElements.ConfirmButton("Send away", () => Run(Client.RemoveNeighbour(farm.Id))));
+            return row;
         }
 
         private async Task Invite(string login)

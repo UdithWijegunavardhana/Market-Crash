@@ -22,6 +22,9 @@ namespace MarketCrash.Net
         /// <summary>Fired on the main thread with every new snapshot, and with null when the village closes.</summary>
         public event Action<VillageSnapshot> VillageChanged;
 
+        /// <summary>Fired on the main thread when the founder of the open village has sent you away.</summary>
+        public event Action SentAway;
+
         /// <summary>The open village, or null.</summary>
         public VillageSnapshot Village { get; private set; }
 
@@ -123,6 +126,14 @@ namespace MarketCrash.Net
         public Task MakeOffer(string to, string crop, int crates, int price) => Call<object>(VillageEvents.Offer, new { to, crop, crates, price });
         public Task AnswerOffer(int offer, bool accept) => Call<object>(VillageEvents.AnswerOffer, new { offer, accept });
         public Task TakeBackOffer(int offer) => Call<object>(VillageEvents.TakeBackOffer, new { offer });
+        /// <summary>Which crop you think most crates will come of. It can be changed until the market opens.</summary>
+        public Task GuessMarket(string crop) => Call<object>(VillageEvents.Guess, new { crop });
+        /// <summary>Lets the slowest plant of a neighbour ripen sooner.</summary>
+        public Task WaterFor(string farm) => Call<object>(VillageEvents.Water, new { farm });
+        /// <summary>Brings crates to the order of the town.</summary>
+        public Task SupplyTown(int crates) => Call<object>(VillageEvents.Supply, new { crates });
+        /// <summary>Sends a neighbour away for good, with the farm. Only for the founder.</summary>
+        public Task RemoveNeighbour(string farm) => Call<object>(VillageEvents.Remove, new { farm });
         /// <summary>Sells everything your animals have ready.</summary>
         public Task CollectProducts() => Call<object>(VillageEvents.Collect, new { });
 
@@ -190,7 +201,14 @@ namespace MarketCrash.Net
             current.OnUnityThread(VillageEvents.State, response =>
             {
                 if (socket != current || !wantsVillage) return;
-                Village = response.GetValue<VillageSnapshot>();
+                var village = response.GetValue<VillageSnapshot>();
+                if (village == null)
+                {
+                    CloseVillage();
+                    SentAway?.Invoke();
+                    return;
+                }
+                Village = village;
                 ClockOffsetMs = Village.ServerTime - DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
                 VillageChanged?.Invoke(Village);
             });

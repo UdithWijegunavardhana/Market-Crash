@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using MarketCrash.Net;
 using UnityEngine;
@@ -24,6 +25,7 @@ namespace MarketCrash.World
         [SerializeField] private Transform[] spots;
 
         private MarketDayReport shown;
+        private int shownCarts;
 
         public void Configure(Crate[] cropCrates, Transform[] pileSpots)
         {
@@ -31,22 +33,30 @@ namespace MarketCrash.World
             spots = pileSpots;
         }
 
+        public GameObject CrateOf(string cropId) => crates.First(crate => crate.cropId == cropId).prefab;
+
+        /// <summary>Shows what the carts have brought so far. Every crop keeps its place while its pile grows.</summary>
         /// <param name="report">Null clears the square.</param>
-        public void Show(MarketDayReport report)
+        /// <param name="unloaded">The farms whose carts are here.</param>
+        public void Show(MarketDayReport report, IReadOnlyCollection<string> unloaded = null)
         {
-            if (report == shown) return;
+            var carts = report == null ? 0 : unloaded.Count;
+            if (report == shown && carts == shownCarts) return;
             shown = report;
+            shownCarts = carts;
             foreach (var spot in spots)
             foreach (Transform old in spot) Destroy(old.gameObject);
             if (report == null) return;
             var biggest = report.Crops.OrderByDescending(sale => sale.Crates).Take(spots.Length).ToList();
-            for (var i = 0; i < biggest.Count; i++) Pile(spots[i], biggest[i]);
+            var loads = report.Farms.Where(farm => unloaded.Contains(farm.Id)).Select(farm => farm.Cart).ToList();
+            for (var i = 0; i < biggest.Count; i++) Pile(spots[i], biggest[i].Crop, loads.Sum(load => load.TryGetValue(biggest[i].Crop, out var count) ? count : 0));
         }
 
-        private void Pile(Transform spot, CropSale sale)
+        private void Pile(Transform spot, string cropId, int count)
         {
-            var prefab = crates.First(crate => crate.cropId == sale.Crop).prefab;
-            var models = Mathf.Clamp(Mathf.CeilToInt((float)sale.Crates / CratesPerModel), 1, MaxModels);
+            if (count == 0) return;
+            var prefab = CrateOf(cropId);
+            var models = Mathf.Clamp(Mathf.CeilToInt((float)count / CratesPerModel), 1, MaxModels);
             for (var i = 0; i < models; i++)
             {
                 var crate = Instantiate(prefab, spot).transform;

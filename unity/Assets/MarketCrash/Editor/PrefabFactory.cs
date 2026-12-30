@@ -50,6 +50,18 @@ namespace MarketCrash.EditorTools
             return shape;
         }
 
+        /// <summary>A plain block, such as a board or a post.</summary>
+        public static void Block(Transform parent, Material paint, Vector3 position, Vector3 size, Quaternion rotation)
+        {
+            var block = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            UnityEngine.Object.DestroyImmediate(block.GetComponent<Collider>());
+            block.transform.SetParent(parent, false);
+            block.transform.localPosition = position;
+            block.transform.localRotation = rotation;
+            block.transform.localScale = size;
+            block.GetComponent<Renderer>().sharedMaterial = paint;
+        }
+
         private static AnimatorController BuildAnimator()
         {
             var path = MeshFactory.Folder + "Farmer.controller";

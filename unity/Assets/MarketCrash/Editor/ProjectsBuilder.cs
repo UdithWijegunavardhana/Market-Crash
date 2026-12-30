@@ -147,20 +147,9 @@ namespace MarketCrash.EditorTools
         private static void Stone(Transform parent, string name, float radius, float height) => PrefabFactory.Shape(parent, name,
             MeshFactory.Lathe(name, 12, new Vector2(radius, 0f), new Vector2(radius, height * 0.9f), new Vector2(radius * 0.92f, height), new Vector2(0f, height)), StonePaint(), Vector3.zero, Vector3.one, Quaternion.identity);
 
-        private static void Block(Transform parent, Material paint, Vector3 position, Vector3 size, float turn) => Shape(parent, paint, position, size, Quaternion.Euler(0f, turn, 0f));
+        private static void Block(Transform parent, Material paint, Vector3 position, Vector3 size, float turn) => PrefabFactory.Block(parent, paint, position, size, Quaternion.Euler(0f, turn, 0f));
 
-        private static void Beam(Transform parent, Material paint, Vector3 position, Vector3 size, Vector3 along) => Shape(parent, paint, position, size, Quaternion.LookRotation(along));
-
-        private static void Shape(Transform parent, Material paint, Vector3 position, Vector3 size, Quaternion rotation)
-        {
-            var block = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            UnityEngine.Object.DestroyImmediate(block.GetComponent<Collider>());
-            block.transform.SetParent(parent, false);
-            block.transform.localPosition = position;
-            block.transform.localRotation = rotation;
-            block.transform.localScale = size;
-            block.GetComponent<Renderer>().sharedMaterial = paint;
-        }
+        private static void Beam(Transform parent, Material paint, Vector3 position, Vector3 size, Vector3 along) => PrefabFactory.Block(parent, paint, position, size, Quaternion.LookRotation(along));
 
         private static Material StonePaint() => MeshFactory.Paint("ProjectStone", new Color(0.72f, 0.7f, 0.66f), 0.05f);
 

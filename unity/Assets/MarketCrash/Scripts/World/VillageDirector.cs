@@ -35,6 +35,7 @@ namespace MarketCrash.World
         [SerializeField] private CameraRig.Shot farmShot;
         [SerializeField] private CameraRig.Shot marketShot;
         [SerializeField] private MarketGoods goods;
+        [SerializeField] private MarketCarts carts;
         [SerializeField] private Projects projects;
         [SerializeField] private NightLights nightLights;
         [SerializeField] private WildLife wildLife;
@@ -45,13 +46,14 @@ namespace MarketCrash.World
         private PartyClient client;
         private float nextRefresh;
         private MarketDayReport shownMarket;
+        private (int entered, int unloaded, bool isOver) shownStep;
         private readonly AnimalCalls animalCalls = new AnimalCalls();
         private readonly Dictionary<string, string[]> lastCrops = new Dictionary<string, string[]>();
         private readonly Dictionary<string, float> backAt = new Dictionary<string, float>();
 
         private bool IsOpen => client.Room == null && client.Village != null;
 
-        public void Configure(Village worldVillage, CameraRig cameraRig, Daylight light, Weather sky, NameTags nameTags, VillageScreen villageScreen, CameraRig.Shot farm, CameraRig.Shot market, MarketGoods marketGoods, Projects villageProjects, NightLights lanterns, WildLife smallLife, Soundscape sounds)
+        public void Configure(Village worldVillage, CameraRig cameraRig, Daylight light, Weather sky, NameTags nameTags, VillageScreen villageScreen, CameraRig.Shot farm, CameraRig.Shot market, MarketGoods marketGoods, MarketCarts marketCarts, Projects villageProjects, NightLights lanterns, WildLife smallLife, Soundscape sounds)
         {
             village = worldVillage;
             rig = cameraRig;
@@ -62,6 +64,7 @@ namespace MarketCrash.World
             farmShot = farm;
             marketShot = market;
             goods = marketGoods;
+            carts = marketCarts;
             projects = villageProjects;
             nightLights = lanterns;
             wildLife = smallLife;
@@ -92,6 +95,7 @@ namespace MarketCrash.World
             if (screen.TryGetFreeArea(out var area)) rig.FreeArea = area;
             rig.Frame(ShotNow());
             if (screen.AtMarket != shownMarket) Render();
+            else if (shownMarket != null) FollowMarket();
             if (Time.time < nextRefresh) return;
             nextRefresh = Time.time + RefreshSeconds;
             ShowNow();
@@ -113,6 +117,7 @@ namespace MarketCrash.World
                 wildLife.Show(false, Vector3.zero);
                 soundscape.Show(false, weather.Rain, weather.WindNow);
                 goods.Show(null);
+                carts.Clear();
                 shownMarket = null;
                 projects.Hide();
                 foreach (var farm in village.Farms)
@@ -123,8 +128,8 @@ namespace MarketCrash.World
                 return;
             }
             var state = client.Village;
+            if (shownMarket != screen.AtMarket) shownStep = default;
             shownMarket = screen.AtMarket;
-            goods.Show(shownMarket);
             projects.Show(state.Goal.Number);
             var gone = village.SetPlayers(state.Farms.Select(farm => new PlayerSummary { Id = farm.Id, Name = farm.Name }).ToList(), state.You);
             foreach (var id in gone) tags.Remove(id);
@@ -142,10 +147,38 @@ namespace MarketCrash.World
             {
                 var farm = farms[resident.Index];
                 resident.Farm.SetOwned(farm.Plots.Count);
-                resident.Farm.ShowTrophy(farm.Trophies > 0);
+                resident.Farm.ShowTrophy(farm.Trophies + farm.Crowns > 0);
                 SendToWork(resident, farm);
             }
+            if (shownMarket == null)
+            {
+                goods.Show(null);
+                carts.Clear();
+            }
+            else FollowMarket();
             ShowNow();
+        }
+
+        /// <summary>Lets carts that are due come down the road, and piles up what they brought.</summary>
+        private void FollowMarket()
+        {
+            var reveal = screen.Reveal;
+            var step = (reveal.Entered, reveal.Unloaded, reveal.IsOver);
+            if (step == shownStep) return;
+            goods.Show(shownMarket, shownMarket.Farms.Where(farm => reveal.HasUnloaded(farm.Id)).Select(farm => farm.Id).ToList());
+            if (!reveal.IsOver)
+                foreach (var arrival in shownMarket.Arrivals.Take(reveal.Entered).Skip(shownStep.entered))
+                    BringCart(arrival.Farm);
+            shownStep = step;
+            ShowNow();
+        }
+
+        private void BringCart(string farmId)
+        {
+            var resident = village.Residents.FirstOrDefault(candidate => candidate.Player.Id == farmId);
+            if (resident == null) return;
+            var load = SaleOf(farmId).Cart.OrderByDescending(item => item.Value).Select(item => goods.CrateOf(item.Key));
+            carts.Bring(resident.Farmer, load, shownMarket.Arrivals.FindIndex(arrival => arrival.Farm == farmId));
         }
 
         /// <summary>Sends the farmer to the plot that was just planted or harvested, and stirs up soil or leaves there.</summary>
@@ -170,22 +203,23 @@ namespace MarketCrash.World
         {
             var sale = SaleOf(farm.Id);
             var speech = SpeechOf(farm.Id);
-            if (sale != null) tags.Set(farm.Id, resident.Farmer, UiText.Plain(farm.Name), $"{UiText.Signed(sale.Earned)} coins", speech: speech);
+            if (sale != null) tags.Set(farm.Id, resident.Farmer, UiText.Plain(farm.Name), screen.Reveal.IsOver ? $"{UiText.Signed(sale.Earned)} coins" : "", speech: speech);
             else tags.Set(farm.Id, resident.Farmer, UiText.Plain(farm.Name), farm.Online ? "" : "Away", "status--waiting", speech);
         }
 
         /// <summary>What a farmer has just said, or nothing.</summary>
         private string SpeechOf(string farmId) =>
-            client.Village.Messages.LastOrDefault(message => message.Farm == farmId && message.At > client.ServerNowMs - SpeechMs)?.Text ?? "";
+            client.Village.Messages.LastOrDefault(message => message.Farm == farmId && message.At > client.ServerNowMs - SpeechMs) is Message said ? UiText.Plain(said.Text) : "";
 
-        /// <summary>What a farmer sold on the market day on show, or null for who stayed at home.</summary>
-        private CartSale SaleOf(string farmId) => shownMarket?.Farms.FirstOrDefault(sale => sale.Id == farmId && sale.Cart.Count > 0);
+        /// <summary>What a farmer sold on the market day on show, or null for who stayed at home or is not here yet.</summary>
+        private CartSale SaleOf(string farmId) =>
+            shownMarket == null || !screen.Reveal.HasEntered(farmId) ? null : shownMarket.Farms.FirstOrDefault(sale => sale.Id == farmId && sale.Cart.Count > 0);
 
         private void Rest(Village.Resident resident)
         {
             var sale = SaleOf(resident.Player.Id);
             if (sale == null) resident.Farmer.GoTo(resident.Farm.FarmerPosition, resident.Farm.Facing, Farmer.Mood.Idle);
-            else resident.Farmer.GoTo(village.SquareSpot(resident.Index), village.SquareFacing, sale.Earned == shownMarket.Farms.Max(other => other.Earned) ? Farmer.Mood.Cheer : Farmer.Mood.Idle);
+            else resident.Farmer.GoTo(village.SquareSpot(resident.Index), village.SquareFacing, screen.Reveal.IsOver && sale.Earned == shownMarket.Farms.Max(other => other.Earned) ? Farmer.Mood.Cheer : Farmer.Mood.Idle);
         }
 
         private void ShowNow()

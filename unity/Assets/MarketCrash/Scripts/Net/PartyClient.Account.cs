@@ -27,10 +27,19 @@ namespace MarketCrash.Net
         private string TokenPref => PrefToken + serverUrl;
 
         /// <summary>Makes an account and moves the farms of this device into it.</summary>
-        public Task SignUp(string login, string password) => StartSession(AccountEvents.SignUp, login, password);
+        /// <returns>The recovery code, which is never sent again.</returns>
+        public Task<string> SignUp(string login, string password) => StartSession(AccountEvents.SignUp, new { login, password, keys = DeviceKeys() });
 
         /// <summary>Farms of this device move into the account too, unless it already has its own farm.</summary>
-        public Task SignIn(string login, string password) => StartSession(AccountEvents.SignIn, login, password);
+        /// <returns>Null, as the recovery code stays the same.</returns>
+        public Task<string> SignIn(string login, string password) => StartSession(AccountEvents.SignIn, new { login, password, keys = DeviceKeys() });
+
+        /// <summary>Sets a new password for who forgot the old one, and signs out all other devices.</summary>
+        /// <returns>A new recovery code. The old one is used up.</returns>
+        public Task<string> Recover(string login, string code, string password) => StartSession(AccountEvents.Recover, new { login, code, password, keys = DeviceKeys() });
+
+        /// <summary>Replaces the recovery code.</summary>
+        public Task<string> NewRecoveryCode(string password) => Call<string>(AccountEvents.NewCode, new { password });
 
         /// <summary>Signs out all other devices.</summary>
         public Task ChangePassword(string old, string password) => Call<object>(AccountEvents.Password, new { old, password });
@@ -40,19 +49,23 @@ namespace MarketCrash.Net
         public Task AskFriend(string login) => Call<object>(FriendEvents.Ask, new { login });
         public Task AnswerFriend(string login, bool accept) => Call<object>(FriendEvents.Answer, new { login, accept });
         public Task RemoveFriend(string login) => Call<object>(FriendEvents.Remove, new { login });
+        /// <summary>Ends a friendship, and refuses all requests from that player. They are not told.</summary>
+        public Task Block(string login) => Call<object>(FriendEvents.Block, new { login });
+        public Task Unblock(string login) => Call<object>(FriendEvents.Unblock, new { login });
         /// <summary>Invites a friend to the open village.</summary>
         public Task InviteFriend(string login) => Call<object>(FriendEvents.Invite, new { login });
         public Task DeclineInvite(string code) => Call<object>(FriendEvents.AnswerInvite, new { code, accept = false });
         /// <summary>Starts a farm in the village of an invite.</summary>
         public Task AcceptInvite(string code, string playerName) => SettleWithFriends(FriendEvents.AnswerInvite, new { code, accept = true, name = playerName });
 
-        private async Task StartSession(string eventName, string login, string password)
+        private async Task<string> StartSession(string eventName, object payload)
         {
-            var session = await Call<Session>(eventName, new { login, password, keys = DeviceKeys() });
+            var session = await Call<Session>(eventName, payload);
             PlayerPrefs.SetString(TokenPref, session.Token);
             DropKeys(session.Claimed);
             PlayerPrefs.Save();
             PlayerChanged?.Invoke(Player);
+            return session.RecoveryCode;
         }
 
         private void ListenToAccount(SocketIOUnity current) =>
