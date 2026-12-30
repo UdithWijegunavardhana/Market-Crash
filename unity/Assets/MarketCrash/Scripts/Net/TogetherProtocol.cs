@@ -72,8 +72,6 @@ namespace MarketCrash.Net
         public string Crop { get; set; }
         public int Crates { get; set; }
         public int Got { get; set; }
-
-        public int Missing => Crates - Got;
     }
 
     /// <summary>Crates that one farmer offers another.</summary>
@@ -86,5 +84,59 @@ namespace MarketCrash.Net
         public int Crates { get; set; }
         /// <summary>For all of them. 0 is a gift.</summary>
         public int Price { get; set; }
+    }
+
+    /// <summary>Four weeks in which some crops grow faster, with a ranking of their own.</summary>
+    public class Season
+    {
+        /// <summary>spring, summer, autumn or winter.</summary>
+        public string Id { get; set; }
+        public string Name { get; set; }
+        public long EndsAt { get; set; }
+        public List<string> Crops { get; set; } = new List<string>();
+        /// <summary>Coins for the best farm.</summary>
+        public int Prize { get; set; }
+        /// <summary>Who won the last season, or null.</summary>
+        public Champion Champion { get; set; }
+    }
+
+    /// <summary>This week against another village, in average coins of a farm.</summary>
+    public class Contest : ContestScore
+    {
+        /// <summary>For every farm of the village that wins.</summary>
+        public int Prize { get; set; }
+        /// <summary>How the last one ended, or null.</summary>
+        public ContestScore Last { get; set; }
+    }
+
+    public class ContestScore
+    {
+        /// <summary>Name of the other village. Null while there is none.</summary>
+        public string Rival { get; set; }
+        public int Ours { get; set; }
+        public int Theirs { get; set; }
+    }
+
+    /// <summary>One crop that the town needs a lot of.</summary>
+    public class TownOrder
+    {
+        public string Crop { get; set; }
+        public int Crates { get; set; }
+        public int Got { get; set; }
+        /// <summary>What you brought.</summary>
+        public int Mine { get; set; }
+        /// <summary>For each crate, at once.</summary>
+        public int Pays { get; set; }
+        /// <summary>More for each crate, if all of them come in time.</summary>
+        public int Bonus { get; set; }
+        public long EndsAt { get; set; }
+
+        public bool IsDone => Got >= Crates;
+    }
+
+    public class MarketStory
+    {
+        public long At { get; set; }
+        public List<string> Lines { get; set; } = new List<string>();
     }
 }

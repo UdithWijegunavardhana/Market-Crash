@@ -2,8 +2,11 @@ import { RoomError } from '@party/engine';
 import { hash } from './chance';
 import { VILLAGE_CROPS, villageCrop, type VillageCropId } from './crops';
 import { estateOf, salePrice } from './estate';
-import { cartOf, knownToAll, MINUTE_MS, type Store, storeOf, storeSize, takeCrates, updateFarm, type Village, type VillageFarm } from './rules';
+import { crowdedCrops, GUESS_PRIZE } from './guess';
+import { cartOf, knownToAll, type Store, storeOf, storeSize, takeCrates, updateFarm, type Village, type VillageFarm } from './rules';
+import { MINUTE_MS } from './time';
 import type { Rumour } from './rumour';
+import { tellStory } from './story';
 
 /** Village time from one market day to the next. A multiple of MARKET_SLOT_MS, so the news of it goes out on time. */
 export const MARKET_DAY_MS = 4 * 60 * MINUTE_MS;
@@ -32,7 +35,9 @@ export interface MarketDayReport {
   wanted: VillageCropId;
   /** Only crops that somebody brought. Prices are for a crate, without the bonus of a house. */
   crops: { crop: VillageCropId; crates: number; price: number; usualPrice: number }[];
-  farms: { id: string; name: string; cart: Store; earned: number }[];
+  farms: { id: string; name: string; cart: Store; earned: number; guessed?: { crop: VillageCropId; right: boolean } }[];
+  /** The carts in the order they came, and the price board after each one. The best sale comes last. Missing on old reports. */
+  arrivals?: { farm: string; prices: Store }[];
 }
 
 export const marketDayAt = (now: number, speed = 1): number => Math.floor((now * speed) / MARKET_DAY_MS);
@@ -43,7 +48,9 @@ export const opensAt = (day: number, speed = 1): number => Math.ceil(((day + 1) 
 /** Crates of an ordinary crop that sell at the usual price. More carts bring more buyers. */
 export const demandOf = (village: Village): number => DEMAND + DEMAND_PER_CART * Math.max(1, cartsOf(village));
 
-const cartsOf = (village: Village): number => village.farms.filter((farm) => storeSize(cartOf(farm)) > 0).length;
+const cartsOf = (village: Village): number => packedFarms(village).length;
+
+const packedFarms = (village: Village): VillageFarm[] => village.farms.filter((farm) => storeSize(cartOf(farm)) > 0);
 
 /** Puts crates from the store on the cart. They stay there until the market opens. */
 export function loadCart(village: Village, farmId: string, crop: unknown, crates: unknown): Village {
@@ -65,27 +72,43 @@ export function settleMarketDay(village: Village, now: number, speed = 1): Villa
   return { ...sold, marketDay: { day, wanted: drawWanted(sold, day), ...(last && { last }) } };
 }
 
-function sellCarts(village: Village, { day, wanted }: MarketDay): Village {
-  const factors = priceFactors(village, wanted);
+function sellCarts(village: Village, { day, wanted, rumour }: MarketDay): Village {
+  const demand = demandOf(village);
+  const factors = priceFactors(village.farms, demand, wanted);
+  const crowded = crowdedCrops(village.farms.map(cartOf));
   const earned = (farm: VillageFarm) =>
     entriesOf(cartOf(farm)).reduce((sum, [crop, crates]) => sum + Math.round(salePrice(estateOf(farm), villageCrop(crop).price) * factors.get(crop)!.factor * crates), 0);
+  const isRight = (farm: VillageFarm) => farm.guess !== undefined && crowded.includes(farm.guess);
+  const arriving = packedFarms(village).sort((a, b) => earned(a) - earned(b));
   const last: MarketDayReport = {
     day,
     wanted,
-    crops: [...factors].map(([crop, { crates, factor }]) => ({ crop, crates, price: Math.round(villageCrop(crop).price * factor), usualPrice: villageCrop(crop).price })),
-    farms: village.farms.map((farm) => ({ id: farm.id, name: farm.name, cart: cartOf(farm), earned: earned(farm) })),
+    crops: [...factors].map(([crop, { crates, factor }]) => ({ crop, crates, price: priceAt(crop, factor), usualPrice: villageCrop(crop).price })),
+    farms: village.farms.map((farm) => ({
+      id: farm.id,
+      name: farm.name,
+      cart: cartOf(farm),
+      earned: earned(farm),
+      ...(farm.guess && { guessed: { crop: farm.guess, right: isRight(farm) } }),
+    })),
+    arrivals: arriving.map(({ id }, i) => ({
+      farm: id,
+      prices: Object.fromEntries([...priceFactors(arriving.slice(0, i + 1), demand, wanted)].map(([crop, { factor }]) => [crop, priceAt(crop, factor)])),
+    })),
   };
   return {
     ...village,
     marketDay: { day, wanted, last },
-    farms: village.farms.map((farm) => ({ ...farm, coins: farm.coins + earned(farm), cart: {} })),
+    stories: tellStory(village, last, rumour),
+    farms: village.farms.map(({ guess: _, ...farm }, i) => ({ ...farm, coins: farm.coins + earned(village.farms[i]) + (isRight(village.farms[i]) ? GUESS_PRIZE : 0), cart: {} })),
   };
 }
 
+const priceAt = (crop: VillageCropId, factor: number): number => Math.round(villageCrop(crop).price * factor);
+
 /** The heart of the game: what everybody brings gets cheap, and what nobody thought of gets dear. */
-function priceFactors(village: Village, wanted: VillageCropId): Map<VillageCropId, { crates: number; factor: number }> {
-  const demand = demandOf(village);
-  const brought = VILLAGE_CROPS.map(({ id }) => ({ id, crates: village.farms.reduce((sum, farm) => sum + (cartOf(farm)[id] ?? 0), 0) }));
+function priceFactors(farms: VillageFarm[], demand: number, wanted: VillageCropId): Map<VillageCropId, { crates: number; factor: number }> {
+  const brought = VILLAGE_CROPS.map(({ id }) => ({ id, crates: farms.reduce((sum, farm) => sum + (cartOf(farm)[id] ?? 0), 0) }));
   return new Map(
     brought
       .filter(({ crates }) => crates > 0)

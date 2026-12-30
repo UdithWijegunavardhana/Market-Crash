@@ -9,9 +9,6 @@ namespace MarketCrash.UI
     /// <summary>Your friends, who wants to be one, and the villages you share with them.</summary>
     public class FriendsPanel
     {
-        private const string RemoveText = "Remove";
-        private const string ConfirmText = "Sure?";
-
         private readonly VisualElement panel;
         private readonly VisualElement list;
         private readonly Label note;
@@ -65,6 +62,7 @@ namespace MarketCrash.UI
             list.Clear();
             foreach (var friend in player.Friends.OrderBy(Order)) list.Add(FriendRow(friend));
             foreach (var farm in player.FriendsFarms) list.Add(VillageRow(farm));
+            foreach (var login in player.Blocked) list.Add(BlockedRow(login));
         }
 
         /// <summary>Requests that wait for you come first, then friends who are online.</summary>
@@ -77,29 +75,18 @@ namespace MarketCrash.UI
             {
                 Friend.Asks => UiElements.PersonRow(login, "Wants to be friends", false,
                     UiElements.SmallButton("Yes", "button--go", () => Run(client.AnswerFriend(login, true))),
-                    UiElements.SmallButton("No", "button--stop", () => Run(client.AnswerFriend(login, false)))),
+                    UiElements.SmallButton("No", "button--stop", () => Run(client.AnswerFriend(login, false))), BlockButton(login)),
                 Friend.Asked => UiElements.PersonRow(login, "Has not answered yet", false,
                     UiElements.SmallButton("Cancel", "button--quiet", () => Run(client.RemoveFriend(login)))),
-                _ => UiElements.PersonRow(login, friend.Online ? "Online" : "Offline", friend.Online, RemoveButton(login)),
+                _ => UiElements.PersonRow(login, friend.Online ? "Online" : "Offline", friend.Online,
+                    UiElements.ConfirmButton("Remove", () => Run(client.RemoveFriend(login))), BlockButton(login)),
             };
         }
 
-        /// <summary>Asks once more before it ends a friendship.</summary>
-        private Button RemoveButton(string login)
-        {
-            Button button = null;
-            button = UiElements.SmallButton(RemoveText, "button--quiet", () =>
-            {
-                if (button.text == ConfirmText)
-                {
-                    Run(client.RemoveFriend(login));
-                    return;
-                }
-                button.text = ConfirmText;
-                button.AddToClassList("button--stop");
-            });
-            return button;
-        }
+        private Button BlockButton(string login) => UiElements.ConfirmButton("Block", () => Run(client.Block(login)));
+
+        private VisualElement BlockedRow(string login) => UiElements.PersonRow(login, "Blocked: cannot ask or invite you", false,
+            UiElements.SmallButton("Unblock", "button--quiet", () => Run(client.Unblock(login))));
 
         private VisualElement VillageRow(PlayerFarm farm)
         {

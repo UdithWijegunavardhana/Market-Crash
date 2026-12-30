@@ -1,6 +1,7 @@
 import { RoomError } from '@party/engine';
 import { type Animal, ANIMALS, type AnimalKind, barnRoom, type Estate, estateOf, refundOf, UPGRADES, type UpgradeId } from './estate';
-import { MINUTE_MS, spend, updateFarm, type Village, type VillageFarm } from './rules';
+import { spend, updateFarm, type Village, type VillageFarm } from './rules';
+import { MINUTE_MS } from './time';
 
 /** Buys the next level of the house, the tools or the barn. */
 export function upgrade(village: Village, farmId: string, what: unknown): Village {

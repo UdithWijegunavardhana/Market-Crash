@@ -8,6 +8,7 @@ namespace MarketCrash.UI
     /// <summary>Builders for the small elements that lists create at runtime.</summary>
     public static class UiElements
     {
+        private const string ConfirmText = "Sure?";
         private const float MinGap = 0.1f;
         private const int Ribbons = 8;
 
@@ -79,6 +80,23 @@ namespace MarketCrash.UI
         /// <summary>A small button for a list row.</summary>
         public static Button SmallButton(string text, string style, Action clicked) =>
             WithClasses(new Button(clicked) { text = text }, new[] { "button", "button--small", "row-button", style });
+
+        /// <summary>A small button for what cannot be undone. It asks once more before it does it.</summary>
+        public static Button ConfirmButton(string text, Action confirmed)
+        {
+            Button button = null;
+            button = SmallButton(text, "button--quiet", () =>
+            {
+                if (button.text == ConfirmText)
+                {
+                    confirmed();
+                    return;
+                }
+                button.text = ConfirmText;
+                button.AddToClassList("button--stop");
+            });
+            return button;
+        }
 
         /// <summary>List row of another player: initial, login, a caption, and what you can do.</summary>
         public static VisualElement PersonRow(string login, string caption, bool online, params Button[] buttons)

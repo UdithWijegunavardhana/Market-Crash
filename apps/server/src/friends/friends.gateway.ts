@@ -27,6 +27,16 @@ export class FriendsGateway {
     return answer(() => (this.friends.remove(s, b?.login), null));
   }
 
+  @SubscribeMessage(FriendEvents.Block)
+  block(@ConnectedSocket() s: Socket, @MessageBody() b: Body): Ack {
+    return answer(() => (this.friends.block(s, b?.login), null));
+  }
+
+  @SubscribeMessage(FriendEvents.Unblock)
+  unblock(@ConnectedSocket() s: Socket, @MessageBody() b: Body): Ack {
+    return answer(() => (this.friends.unblock(s, b?.login), null));
+  }
+
   @SubscribeMessage(FriendEvents.Invite)
   invite(@ConnectedSocket() s: Socket, @MessageBody() b: Body): Ack {
     return answer(() => (this.friends.invite(s, b?.login), null));

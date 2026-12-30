@@ -51,6 +51,14 @@
                     <ui:VisualElement name="rumour-icon" class="icon" picking-mode="Ignore" />
                     <ui:Label name="rumour-label" class="weather-text" picking-mode="Ignore" />
                 </ui:VisualElement>
+                <ui:VisualElement name="market-panel" class="chip-panel hidden">
+                    <ui:Label name="market-news" class="weather-text chip-summary" />
+                    <ui:Label name="guess-note" class="weather-text chip-summary" />
+                    <ui:VisualElement name="guess-row" class="row">
+                        <ui:Button name="guess-button" class="button button--go button--small" />
+                    </ui:VisualElement>
+                    <ui:Label name="guess-error" class="error hidden" />
+                </ui:VisualElement>
                 <ui:VisualElement name="forecast" class="chip-panel chip-cards hidden" />
                 <ui:VisualElement name="store-panel" class="chip-panel hidden">
                     <ui:VisualElement name="store-crates" class="chip-cards" />
@@ -110,8 +118,16 @@
                 <ui:Label name="goal-reward" class="muted together-note" />
                 <ui:VisualElement name="goal-wants" />
                 <ui:Label name="goal-helpers" class="muted together-note" />
+                <ui:Label text="The town orders" class="section-heading" />
+                <ui:Label name="town-note" class="muted together-note" />
+                <ui:VisualElement name="town-wants" />
             </ui:VisualElement>
             <ui:VisualElement name="ranking-page" class="hidden">
+                <ui:VisualElement class="row together-tabs">
+                    <ui:Button name="ranking-week-button" text="This week" class="button button--small button--sky together-tab" />
+                    <ui:Button name="ranking-season-button" class="button button--small button--sky together-tab" />
+                    <ui:Button name="ranking-stories-button" text="Stories" class="button button--small button--sky together-tab" />
+                </ui:VisualElement>
                 <ui:Label name="ranking-note" class="muted together-note" />
                 <ui:ScrollView name="ranking-rows" horizontal-scroller-visibility="Hidden" class="people-list" />
             </ui:VisualElement>
@@ -166,6 +182,9 @@
                         <ui:Button name="buy-button" class="button button--go lock-button" />
                     </ui:VisualElement>
                 </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="neighbour-tools" class="row hidden">
+                <ui:Button name="water-button" class="button button--sky fill" />
             </ui:VisualElement>
             <ui:VisualElement name="market-report" class="hidden">
                 <ui:VisualElement class="row">

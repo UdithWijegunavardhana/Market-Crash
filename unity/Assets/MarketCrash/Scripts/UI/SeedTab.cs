@@ -59,7 +59,10 @@ namespace MarketCrash.UI
             if (seed.Level > level) return $"{seed.Name} opens at level {seed.Level}. Harvests and orders teach you.";
             var harvests = seed.Pickings > 1 ? $"{seed.Pickings} x " : "";
             var likes = seed.Growth.Where(growth => growth.Value > 1f).Select(growth => growth.Key);
-            return $"{seed.Name}: seed {seed.SeedCost}, {harvests}{seed.Crates} crates at {seed.Price}. Likes {string.Join(", ", likes)}.";
+            var extra = Own.StarterSeeds > 0 ? $"Your next {UiText.Plural(Own.StarterSeeds, "seed")} cost half."
+                : Village.Season.Crops.Contains(seed.Id) ? $"In season: grows faster this {Village.Season.Name.ToLowerInvariant()}."
+                : $"Likes {string.Join(", ", likes)}.";
+            return $"{seed.Name}: seed {seed.SeedCost}, {harvests}{seed.Crates} crates at {seed.Price}. {extra}";
         }
 
         private static string SoilNews(string before, VillageCrop now)

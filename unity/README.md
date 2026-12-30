@@ -29,7 +29,8 @@ unity/
           TogetherPanel.cs     The blue button: TalkPage, TradePage, GoalPage, RankingPage and InvitePage (base: TogetherPage)
           RumourChip.cs, VillageNews.cs   What people say about the carts, and what the others just did
           ReminderPlan.cs, Reminders.cs   Notifications for ripe crops and the market, on phones only
-          MarketChip.cs, MarketReport.cs   Next market day, and what happened on the last one
+          MarketChip.cs, MarketPanel.cs   Next market day, and your guess for it
+          MarketReport.cs, MarketReveal.cs   The last market day: first cart by cart, then its story and prices
           TapSounds.cs         A click for every button
           WeatherChip.cs       The weather now. Tap it for the forecast (Forecast.cs, ChipPanel.cs)
           StoreChip.cs         How full your store is. Tap it to see what is inside
@@ -40,7 +41,7 @@ unity/
         World/
           WorldDirector.cs     Turns each RoomSnapshot into a scene: farmers, crops, camera, time of day
           VillageDirector.cs   Does the same for each VillageSnapshot
-          MarketGoods.cs       Crates on the square on a market day
+          MarketGoods.cs, MarketCarts.cs   Crates on the square on a market day, and the carts that bring them
           Projects.cs          What the village built together, and its building site
           AnimalCalls.cs       Hens, sheep and cows that make themselves heard
           EstateView.cs, FarmAnimal.cs   House, barn, tools and animals of a farm
@@ -59,6 +60,7 @@ unity/
         IosPermissions.cs, IosServerAddress.cs   Add the local network text and this computer's address to iOS builds
         VillageBuilder.cs    Builds the World object (SceneryBuilder, PlantBuilder, LifeBuilder, NightBuilder, WeatherBuilder, EstateBuilder, PrefabFactory, MeshFactory and ArtImport help it)
         VillageMap.cs        Where farms, roads, buildings and ponds are. Change the layout here
+        CartBuilder.cs       Handcarts for the market
         GoodsBuilder.cs, AudioBuilder.cs, NatureSounds.cs   Market crates, and the sounds made in code
         IconBuilder.cs       Takes the pictures in UI/Icons/ from the game's own models
       Shaders/               Foliage: leaves and grass that sway in the wind

@@ -40,6 +40,16 @@ export class AccountGateway implements OnGatewayDisconnect {
     return answerLater(async () => (await this.accounts.changePassword(s, b?.old, b?.password), null));
   }
 
+  @SubscribeMessage(AccountEvents.Recover)
+  recover(@ConnectedSocket() s: Socket, @MessageBody() b: Body): Promise<Ack<Session>> {
+    return answerLater(() => this.accounts.recover(s, b?.login, b?.code, b?.password, b?.keys));
+  }
+
+  @SubscribeMessage(AccountEvents.NewCode)
+  newCode(@ConnectedSocket() s: Socket, @MessageBody() b: Body): Promise<Ack<string>> {
+    return answerLater(() => this.accounts.renewCode(s, b?.password));
+  }
+
   @SubscribeMessage(AccountEvents.SignOut)
   signOut(@ConnectedSocket() s: Socket): Ack {
     return answer(() => (this.accounts.signOut(s), null));

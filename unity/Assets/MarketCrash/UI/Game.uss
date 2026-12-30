@@ -484,3 +484,17 @@
 #trade-price .stepper-value {
     width: 110px;
 }
+
+.story-line {
+    margin: 0 8px 8px 8px;
+    white-space: normal;
+}
+
+.story-row .row-title,
+.story-row .row-caption {
+    white-space: normal;
+}
+
+#guess-button {
+    width: 220px;
+}

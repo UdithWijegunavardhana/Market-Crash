@@ -1,4 +1,3 @@
-using System;
 using MarketCrash.Net;
 using UnityEngine.UIElements;
 
@@ -12,13 +11,12 @@ namespace MarketCrash.UI
         private readonly Label cartLabel;
         private readonly VisualElement wantedIcon;
 
-        public MarketChip(VisualElement root, Action tapped)
+        public MarketChip(VisualElement root)
         {
             this.root = root;
             timeLabel = root.Q<Label>("market-time");
             cartLabel = root.Q<Label>("market-cart");
             wantedIcon = root.Q("market-wanted");
-            root.RegisterCallback<ClickEvent>(_ => tapped());
         }
 
         /// <param name="withCart">Whether to tell how full your cart is. Off at a neighbour's farm, where it would look like theirs.</param>

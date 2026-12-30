@@ -25,6 +25,8 @@ packages/
 unity/             Unity 6 (URP) game client. See unity/README.md.
 docs/
   protocol.md      Socket event contract between the server and any client. Start here for client work.
+  hosting.md       How to put the server online, with HTTPS and backups.
+deploy/            Docker Compose setup for that
 ```
 
 Where things go:
@@ -55,7 +57,9 @@ Check it's up: open `http://localhost:3000/health`.
 | Setting | Default | Purpose |
 | --- | --- | --- |
 | `PORT` | `3000` | Port to listen on |
-| `VILLAGE_DB` | `apps/server/data/village.db` | SQLite file with every saved farm. To back it up, stop the server and copy the `data` folder |
+| `VILLAGE_DB` | `apps/server/data/village.db` | SQLite file with every saved farm. To back it up, set `BACKUP_DIR`, or stop the server and copy the `data` folder |
+| `BACKUP_DIR` | none | Folder for a copy of the farms every day. The last 7 are kept |
+| `TRUST_PROXY` | off | Set it to `1` behind an HTTPS proxy, see [docs/hosting.md](docs/hosting.md) |
 | `VILLAGE_SPEED` | `1` | Speeds up growth and weather for testing: `VILLAGE_SPEED=100` ripens beans in 3 seconds |
 
 Node prints an "SQLite is an experimental feature" warning at start. It is harmless.
@@ -69,7 +73,7 @@ pnpm build        # compile everything to dist/
 pnpm server       # start the already-built server
 ```
 
-To play with friends, run the server on a laptop everyone's phones can reach (same Wi-Fi), or deploy `apps/server` anywhere that runs Node (Render, Railway, Fly.io), behind HTTPS for anything public.
+To play with friends, run the server on a laptop everyone's phones can reach (same Wi-Fi), or put it online as in [docs/hosting.md](docs/hosting.md).
 
 ## Run the game client
 
@@ -110,7 +114,20 @@ When the bell rings, all carts are sold at once and the price of each crop depen
 - The town buys double the crates of one crop. Everyone knows which, so think about who else will bring it.
 - Every farm that comes also brings more buyers.
 
-Then the secret is out: the report shows who brought what and what they earned. You are paid even while you are away.
+Then the secret is out. The carts roll in one by one and the prices move with each of them, until the best sale comes last. After that you read the story of the day, who brought what, and what they earned. You are paid even while you are away, and see the carts when you come back.
+
+Before the market opens, tap the market chip to guess which crop most crates will come of. A right guess brings 30 coins. Nobody sees it.
+
+### Seasons
+
+A season lasts 4 weeks. Its crops grow 25% faster, which tempts everyone to grow them. The farm that earns most on market days in a season gets 300 coins, and everybody keeps their farm.
+
+| Season | Grows faster |
+| --- | --- |
+| Spring | Beans, cabbage, strawberry |
+| Summer | Carrot, tomato, eggplant, watermelon |
+| Autumn | Potato, corn, pumpkin |
+| Winter | Beans, rice, chili |
 
 ### Weather
 
@@ -146,17 +163,19 @@ Coins also buy things that everyone in the village can see:
 
 An animal starts its next product when you collect the last one. The shop buys animals back for half their price. Every purchase in the shop leaves at least 8 coins for a seed, and beans never cost more than you have, so nobody gets stuck.
 
-Without an account, a farm belongs to the device that made it, through a secret key stored there, and deleting the app's data loses it. To keep your farms on every device, tap the friends button at the top left of the home screen and create an account. The farms on that device move into it. Nobody can recover a forgotten password.
+Without an account, a farm belongs to the device that made it, through a secret key stored there, and deleting the app's data loses it. To keep your farms on every device, tap the friends button at the top left of the home screen and create an account. The farms on that device move into it. A new account comes with a recovery code. Write it down: it is the only way back in when you forget the password.
 
-With an account you can add friends by their login. In a friends' village, tap the blue button to invite them: they see the invite on their home screen and answer with Join or No. The 5-letter village code works too, also without an account.
+With an account you can add friends by their login. In a friends' village, tap the blue button to invite them: they see the invite on their home screen and answer with Join or No. The 5-letter village code works too, also without an account. Blocked players cannot ask or invite you, and are not told.
 
 The blue button in a village opens everything you do together:
 
 - **Talk**: ready-made lines, such as "I'm bringing carrots!". They don't have to be true.
 - **Trade**: offer a neighbour crates for coins, or as a gift. Nobody else sees it.
-- **Goal**: everyone brings crates for a bridge, a fountain, a flower garden and a golden pumpkin, and later for feasts. When the last crate arrives, every farm gets the reward, and the building stays in the village.
-- **Ranking**: who earned most on this week's market days. The winner gets a trophy beside the house.
-- **Invite**: bring in friends.
+- **Goal**: everyone brings crates for a bridge, a fountain, a flower garden and a golden pumpkin, and later for feasts. When the last crate arrives, every farm gets the reward, and the building stays in the village. Below it is what **the town orders**: 16 crates per farm of one crop, within 2 days. It pays the usual price, and half as much again if all crates come in time. Nobody sees who brought how much, so you may also leave it to the others.
+- **Ranking**: who earned most on this week's market days. The winner gets a trophy beside the house. The same page has the season, the stories of the last market days, and the week against another village: the one whose farms earn more on average wins 100 coins for every farm.
+- **Invite**: bring in friends. Who made the village can also send someone away. Their farm is gone then, and the village gets a new code.
+
+Visit a neighbour with the arrows at the top. You can water one plant there between two markets: it ripens sooner, and you get experience. Who joins a village where somebody has reached level 3 pays half for the first 20 seeds.
 
 Half an hour before the market opens, a rumour goes round, such as "someone is bringing a lot of potatoes". It names nobody, and one in five is wrong. Whatever you load after that stays secret.
 
@@ -211,4 +230,6 @@ The engine handles everything else: codes, host migration, the ready check, time
 
 - Quick matches live in server memory, so a restart ends them. Saved farms are on disk.
 - No password recovery by email, matchmaking or push notifications yet.
-- The client has only been checked with Mac builds, not on a phone yet.
+- Seasons change how fast crops grow, but not yet how the village looks.
+- The Docker setup in `deploy/` has not run on a real server yet.
+- The client is mostly checked with Mac builds. An earlier version ran on an iPhone.

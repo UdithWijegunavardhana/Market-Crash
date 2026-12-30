@@ -18,6 +18,11 @@ export class GameDatabase implements OnModuleDestroy {
     return this.db.prepare(sql);
   }
 
+  /** Writes a complete copy to a new file, also while players are playing. */
+  copyTo(path: string) {
+    this.db.prepare('VACUUM INTO ?').run(path);
+  }
+
   /** Does all of it or, if anything fails, none. */
   together(change: () => void) {
     this.db.exec('BEGIN');
@@ -65,7 +70,20 @@ function open(path: string): DatabaseSync {
       from_id TEXT NOT NULL REFERENCES players (id),
       PRIMARY KEY (player_id, village_id)
     );
+    CREATE TABLE IF NOT EXISTS blocks (
+      player_id TEXT NOT NULL REFERENCES players (id),
+      blocked_id TEXT NOT NULL REFERENCES players (id),
+      PRIMARY KEY (player_id, blocked_id)
+    );
+    CREATE TABLE IF NOT EXISTS contests (
+      week INTEGER NOT NULL,
+      village_id TEXT NOT NULL REFERENCES villages (id),
+      rival_id TEXT REFERENCES villages (id),
+      finished INTEGER NOT NULL DEFAULT 0,
+      PRIMARY KEY (week, village_id)
+    );
   `);
+  if (!db.prepare("SELECT 1 FROM pragma_table_info('players') WHERE name = 'recovery_hash'").get()) db.exec('ALTER TABLE players ADD COLUMN recovery_hash TEXT');
   moveOldAccounts(db);
   return db;
 }

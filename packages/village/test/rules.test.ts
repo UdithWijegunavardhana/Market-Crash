@@ -23,12 +23,12 @@ describe('village farms', () => {
     expect(() => addFarm(village, 'late', 'Late')).toThrow(/no free farms/);
   });
 
-  it('grows a crop in real time and stores it once ripe', () => {
+  it('grows a crop in real time, a quarter faster in its season, and stores it once ripe', () => {
     const planted = plant(start(), 'f1', 1, 'beans', NOW);
     expect(farmOf(planted).coins).toBe(92);
-    expect(farmOf(planted).plots[1]).toEqual({ crop: 'beans', plantedAt: NOW, readyAt: NOW + 5 * MINUTE, crates: 4 });
-    expect(() => harvest(planted, 'f1', [1], NOW + 5 * MINUTE - 1)).toThrow(/not ripe/);
-    const gathered = harvest(planted, 'f1', [1], NOW + 5 * MINUTE);
+    expect(farmOf(planted).plots[1]).toEqual({ crop: 'beans', plantedAt: NOW, readyAt: NOW + 4 * MINUTE, crates: 4 });
+    expect(() => harvest(planted, 'f1', [1], NOW + 4 * MINUTE - 1)).toThrow(/not ripe/);
+    const gathered = harvest(planted, 'f1', [1], NOW + 4 * MINUTE);
     expect(farmOf(gathered)).toMatchObject({ coins: 92, store: { beans: 4 }, xp: 20, soil: [null, 'beans', null] });
     expect(farmOf(gathered).plots[1]).toBeNull();
     expect(() => harvest(gathered, 'f1', [1], NOW + 6 * MINUTE)).toThrow(/Nothing is planted/);
@@ -103,7 +103,7 @@ describe('village farms', () => {
     expect(mine.plots[0]).toMatchObject({ crop: 'beans' });
     const seen = snapshotFor(village, 'f2', new Set(), NOW);
     expect(seen.farms[0].plots).toEqual([{ crop: 'covered', plantedAt: 0, readyAt: 0 }, null, null]);
-    expect(Object.keys(seen.farms[0]).sort()).toEqual(['coming', 'estate', 'id', 'landPrice', 'level', 'name', 'online', 'plots', 'trophies', 'weekEarned']);
+    expect(Object.keys(seen.farms[0]).sort()).toEqual(['coming', 'crowns', 'estate', 'id', 'landPrice', 'level', 'name', 'online', 'plots', 'seasonEarned', 'trophies', 'watered', 'weekEarned']);
     expect(seen.own.coins).toBe(100);
   });
 

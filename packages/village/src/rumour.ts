@@ -1,12 +1,14 @@
 import { chance, hash } from './chance';
 import { VILLAGE_CROPS, type VillageCropId } from './crops';
 import { opensAt } from './marketDay';
-import { cartOf, MINUTE_MS, type Village } from './rules';
+import { cartOf, type Village } from './rules';
+import { MINUTE_MS } from './time';
 
 /** Village time before the market opens. A multiple of MARKET_SLOT_MS, so the news of it goes out on time. */
 export const RUMOUR_MS = 30 * MINUTE_MS;
 
-const A_LOT = 8;
+/** Crates on one cart that people talk about. */
+export const A_LOT = 8;
 const WRONG_CHANCE = 0.2;
 
 /** What people say about the carts. lots and some: somebody brings the crop. quiet: nobody has packed yet. */

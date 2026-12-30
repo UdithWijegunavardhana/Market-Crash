@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  addFarm, CART_ROOM, cartOf, loadCart, MARKET_DAY_MS, MARKET_SLOT_MS, marketDayAt, newVillage, opensAt, sell, settleMarketDay, snapshotFor, type Store, storeOf, type Village,
+  addFarm, CART_ROOM, cartOf, GUESS_PRIZE, loadCart, MARKET_DAY_MS, MARKET_SLOT_MS, marketDayAt, newVillage, opensAt, sell, settleMarketDay, snapshotFor, type Store, storeOf, type Village,
   VILLAGE_CROPS, villageCrop,
 } from '../src';
 
@@ -80,7 +80,7 @@ describe('market day', () => {
     expect(seen.farms.map(({ coming }) => coming)).toEqual([true, false]);
     expect(JSON.stringify([seen.farms, seen.own.cart, seen.marketDay])).not.toContain('potato');
     expect(snapshotFor(village, 'f0', new Set(), NOW).own.cart).toEqual({ potato: 12 });
-    expect(seen.marketDay).toEqual({ opensAt: LATER, wanted: 'pumpkin', demand: 12, cartRoom: CART_ROOM, rumour: null, last: null });
+    expect(seen.marketDay).toEqual({ opensAt: LATER, wanted: 'pumpkin', demand: 12, cartRoom: CART_ROOM, rumour: null, last: null, guessPrize: GUESS_PRIZE });
   });
 
   it('only takes crates that are there and that fit', () => {
