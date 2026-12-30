@@ -49,7 +49,8 @@ unity/
           CameraRig.cs, Daylight.cs, NameTags.cs, Mover.cs
       UI/                    UI Toolkit layouts (.uxml), styles (.uss), Icons/, Fonts/ and PanelSettings
       Editor/
-        ProjectSetup.cs      "Market Crash" menu: scene setup, Mac and Android builds
+        ProjectSetup.cs      "Market Crash" menu: scene setup, Mac, Android and iOS builds
+        IosPermissions.cs, IosServerAddress.cs   Add the local network text and this computer's address to iOS builds
         VillageBuilder.cs    Builds the World object (SceneryBuilder, PlantBuilder, LifeBuilder, NightBuilder, WeatherBuilder, EstateBuilder, PrefabFactory, MeshFactory and ArtImport help it)
         VillageMap.cs        Where farms, roads, buildings and ponds are. Change the layout here
         GoodsBuilder.cs, AudioBuilder.cs, NatureSounds.cs   Market crates, and the sounds made in code
@@ -113,6 +114,19 @@ Needs **Android Build Support** for this editor version, plus an Android SDK, ND
 
 1. Choose **Market Crash > Build Android (Development)**. The result is `Builds/MarketCrash.apk`.
 2. Install it with `adb install -r Builds/MarketCrash.apk`.
+
+## Build for iPhone
+
+Needs a Mac with Xcode, and **iOS Build Support** for this editor version. In Xcode, sign in under **Settings > Accounts**; a free Apple ID is enough. On the iPhone, turn on **Settings > Privacy & Security > Developer Mode**.
+
+1. Choose **Market Crash > Build iOS (Development)**. The result is an Xcode project in `Builds/iOS`.
+2. Open `Builds/iOS/Unity-iPhone.xcodeproj`. Under **Signing & Capabilities** of the `Unity-iPhone` target, pick your team. If Apple says the bundle identifier is taken, change it to one of your own.
+3. Connect the iPhone by cable, choose it at the top of the window and press **Run**. If iOS does not trust the developer, allow it in **Settings > General > VPN & Device Management**.
+4. Allow local network access when iOS asks. The app starts with the Wi-Fi address of the computer that built it. If that address changes, build again or enter the new one under the gear on the home screen.
+
+With a free Apple ID the app stops opening after 7 days. Run it from Xcode again to renew it.
+
+## Play with several players
 
 To play with several real players, build to phones (**File > Build Profiles**) or open a second editor with a tool such as Multiplayer Play Mode, all pointing at the same server.
 

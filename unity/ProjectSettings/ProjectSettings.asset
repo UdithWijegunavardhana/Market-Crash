@@ -184,7 +184,7 @@ PlayerSettings:
   applicationIdentifier:
     Android: com.partygames.marketcrash
     Standalone: com.Unity-Technologies.URP-Blank
-    iPhone: com.Unity-Technologies.URP-Blank
+    iPhone: com.partygames.marketcrash
   buildNumber:
     Standalone: 0
     VisionOS: 0
@@ -269,7 +269,7 @@ PlayerSettings:
   iOSManualSigningProvisioningProfileType: 0
   tvOSManualSigningProvisioningProfileType: 0
   VisionOSManualSigningProvisioningProfileType: 0
-  appleEnableAutomaticSigning: 0
+  appleEnableAutomaticSigning: 1
   iOSRequireARKit: 0
   appleEnableProMotion: 0
   shaderPrecisionModel: 0
