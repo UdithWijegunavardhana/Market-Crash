@@ -27,7 +27,8 @@ unity/
           AccountPanel.cs      Give your farm a login, or sign in to it, on the home screen
           MarketChip.cs, MarketReport.cs   Next market day, and what happened on the last one
           TapSounds.cs         A click for every button
-          WeatherChip.cs       Weather now and next, with a forecast that opens on tap
+          WeatherChip.cs       The weather now. Tap it for the forecast (Forecast.cs, ChipPanel.cs)
+          StoreChip.cs         How full your store is. Tap it to see what is inside
           PickTiles.cs         Row of tiles to pick from: seeds, and things in the shop
           DragScroll.cs, CoinFlight.cs   Drag tile rows with the mouse, coins that fly to your purse
           UiWarmUp.cs          Works around a Unity startup race that scrambled the UI
@@ -84,7 +85,7 @@ To start a fresh URP project instead, create one from the **Universal 3D** templ
 
 1. Start the server from the repository root: `pnpm install && pnpm dev` (see the top-level README). It listens on port 3000.
 2. In Unity, open `Assets/Lobby.unity`. It is already wired. If something is missing, run **Market Crash > Set Up Project**.
-3. Press Play. Choose **Start my farm** for a saved farm, or **Quick match**, then add a bot or two and press **Start game**.
+3. Press Play. Choose **Start my farm** for your own farm, or **Play with friends** for a village that others join with its code.
 
 The server address can be changed in the settings on the home screen (the gear) and is remembered:
 

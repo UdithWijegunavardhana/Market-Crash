@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  addFarm, CART_ROOM, cartOf, loadCart, MARKET_DAY_MS, MARKET_SLOT_MS, marketDayAt, newVillage, opensAt, settleMarketDay, snapshotFor, type Store, storeOf, type Village,
+  addFarm, CART_ROOM, cartOf, loadCart, MARKET_DAY_MS, MARKET_SLOT_MS, marketDayAt, newVillage, opensAt, sell, settleMarketDay, snapshotFor, type Store, storeOf, type Village,
   VILLAGE_CROPS, villageCrop,
 } from '../src';
 
@@ -91,5 +91,15 @@ describe('market day', () => {
     const full = loadCart(village, 'f0', 'potato', CART_ROOM);
     expect(storeOf(full.farms[0])).toEqual({ potato: 6, rice: 2 });
     expect(() => loadCart(full, 'f0', 'rice', 1)).toThrow(/room for 24/);
+  });
+
+  it('is the only place to sell crops in a village made for friends', () => {
+    const friends = { ...villageWith({ potato: 8 }), friends: true };
+    expect(() => sell(friends, 'f0', 'potato', 4, NOW)).toThrow(/market opens/);
+    expect(snapshotFor(friends, 'f0', new Set(), NOW).marketOnly).toBe(true);
+    const sold = settleMarketDay(load(friends, 0, { potato: 8 }), LATER);
+    expect(sold.farms[0].coins).toBeGreaterThan(friends.farms[0].coins);
+    expect(sold.friends).toBe(true);
+    expect(snapshotFor(villageWith({}), 'f0', new Set(), NOW).marketOnly).toBe(false);
   });
 });

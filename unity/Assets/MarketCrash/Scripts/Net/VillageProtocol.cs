@@ -59,6 +59,8 @@ namespace MarketCrash.Net
         public string Code { get; set; }
         public string You { get; set; }
         public int MaxPlots { get; set; }
+        /// <summary>Whether crops are only sold on market days and to customers, as in a village made to play with friends.</summary>
+        public bool MarketOnly { get; set; }
         /// <summary>The weather now and in the next hours, as of ServerTime.</summary>
         public List<WeatherSpell> Weather { get; set; } = new List<WeatherSpell>();
         public List<VillageCrop> Crops { get; set; } = new List<VillageCrop>();

@@ -48,6 +48,8 @@ export interface Village {
   code: string;
   createdAt: number;
   farms: VillageFarm[];
+  /** Set for a village made to play with friends. Its crops are only sold on market days and to customers. */
+  friends?: boolean;
   /** What lies unsold on the market. Missing until the first sale. */
   market?: Market;
   /** Missing until somebody looks at the village. */
@@ -63,8 +65,9 @@ export const cartOf = (farm: VillageFarm): Store => farm.cart ?? {};
 export const storeSize = (store: Store): number => Object.values(store).reduce((sum, crates) => sum + crates, 0);
 export const stored = (farm: VillageFarm): number => storeSize(storeOf(farm));
 
-export function newVillage(id: string, code: string, now: number): Village {
-  return { id, code, createdAt: now, farms: [] };
+/** @param friends Whether it is made to play with friends. */
+export function newVillage(id: string, code: string, now: number, friends = false): Village {
+  return { id, code, createdAt: now, farms: [], ...(friends && { friends }) };
 }
 
 export function addFarm(village: Village, farmId: string, rawName: unknown): Village {

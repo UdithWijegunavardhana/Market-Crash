@@ -59,8 +59,9 @@ export class VillageService implements OnModuleInit, OnModuleDestroy {
     this.viewers.clear();
   }
 
-  found(socket: Socket, name: unknown): FarmKey {
-    return this.settle(socket, newVillage(randomUUID(), this.newCode(), Date.now()), name);
+  /** @param friends True for a village to play with friends in. */
+  found(socket: Socket, name: unknown, friends: unknown): FarmKey {
+    return this.settle(socket, newVillage(randomUUID(), this.newCode(), Date.now(), friends === true), name);
   }
 
   join(socket: Socket, code: unknown, name: unknown): FarmKey {

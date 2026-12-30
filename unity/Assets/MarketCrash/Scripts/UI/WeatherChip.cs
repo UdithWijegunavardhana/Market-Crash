@@ -2,52 +2,61 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using MarketCrash.Net;
-using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace MarketCrash.UI
 {
-    /// <summary>The weather now and next in one line. Tapping it opens and closes the forecast.</summary>
+    /// <summary>The weather now. Tapping it opens a rough forecast for the coming parts of the day.</summary>
     public class WeatherChip
     {
         private readonly VisualElement root;
         private readonly VisualElement icon;
         private readonly Label nowLabel;
         private readonly VisualElement forecast;
-        private long shownUntil;
+        private string shown;
 
-        public WeatherChip(VisualElement root)
+        public WeatherChip(VisualElement root, VisualElement forecast, Action opened)
         {
             this.root = root;
+            this.forecast = forecast;
             nowLabel = root.Q<Label>("weather-label");
             icon = root.Q("weather-icon");
-            forecast = root.Q("forecast");
-            root.RegisterCallback<ClickEvent>(_ => forecast.ToggleInClassList("hidden"));
+            Panel = new ChipPanel(root, forecast, opened);
         }
+
+        public ChipPanel Panel { get; }
 
         /// <param name="ahead">The current spell and the ones after it.</param>
         /// <param name="now">Server time in ms.</param>
         public void Show(IReadOnlyList<WeatherSpell> ahead, long now)
         {
             root.EnableInClassList("hidden", ahead.Count == 0);
-            if (ahead.Count == 0) return;
-            var left = UiText.Duration(Mathf.Max(0, Mathf.CeilToInt((ahead[0].Until - now) / 1000f)));
-            nowLabel.text = ahead.Count == 1 ? UiText.Title(ahead[0].Kind) : $"{UiText.Title(ahead[0].Kind)} {left}, then {ahead[1].Kind}";
+            if (ahead.Count == 0)
+            {
+                Panel.Close();
+                return;
+            }
+            nowLabel.text = UiText.Title(ahead[0].Kind);
             UiElements.SetIcon(icon, ahead[0].Kind);
-            if (ahead[0].Until == shownUntil) return;
-            shownUntil = ahead[0].Until;
-            forecast.Clear();
-            foreach (var spell in ahead.Skip(1)) forecast.Add(BuildRow(spell, now));
+            ShowForecast(Forecast.From(ahead, now, DateTime.Now));
         }
 
-        private static VisualElement BuildRow(WeatherSpell spell, long now)
+        private void ShowForecast(IReadOnlyList<Forecast.Part> parts)
         {
-            var row = UiElements.Box("row", "weather-row");
-            row.Add(UiElements.Icon(spell.Kind));
-            row.Add(UiElements.Text($"{ClockTime(spell.From - now)}  {UiText.Title(spell.Kind)}", "weather-text"));
-            return row;
+            var text = string.Join("|", parts.Select(part => $"{part.Name} {part.Words}"));
+            if (text == shown) return;
+            shown = text;
+            forecast.Clear();
+            foreach (var part in parts) forecast.Add(BuildCard(part));
         }
 
-        private static string ClockTime(long msFromNow) => DateTime.Now.AddMilliseconds(msFromNow).ToString("HH:mm");
+        private static VisualElement BuildCard(Forecast.Part part)
+        {
+            var card = UiElements.Box("chip-card");
+            card.Add(UiElements.Text(part.Name, "chip-card-caption"));
+            card.Add(UiElements.Icon(part.Kind));
+            card.Add(UiElements.Text(part.Words, "chip-card-text"));
+            return card;
+        }
     }
 }

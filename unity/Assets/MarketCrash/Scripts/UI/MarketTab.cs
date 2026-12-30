@@ -7,7 +7,7 @@ namespace MarketCrash.UI
 {
     /// <summary>
     /// Your store and today's prices. Selling a lot at once lowers the price, so it can pay to wait, or to load the cart
-    /// for the next market day.
+    /// for the next market day. In a village with friends the market day is the only place to sell.
     /// </summary>
     public class MarketTab : VillageTab
     {
@@ -26,8 +26,8 @@ namespace MarketCrash.UI
             cartButton = root.Q<Button>("cart-button");
             fewButton.text = $"Sell {Few}";
             fewButton.clicked += () => Sell(Few);
-            cartButton.clicked += LoadCart;
-            allButton.clicked += () => Sell(Own.CratesOf(Tiles.PickedId));
+            cartButton.clicked += () => LoadCart(Fitting(Few));
+            allButton.clicked += SellOrLoadAll;
         }
 
         public override void Refresh()
@@ -35,20 +35,37 @@ namespace MarketCrash.UI
             Tiles.Show(Village.Crops.Where(crop => crop.Level <= Village.Mine.Level || Own.CratesOf(crop.Id) > 0).Select(TileOf).ToList());
             var crop = Village.CropOf(Tiles.PickedId);
             var have = Own.CratesOf(crop.Id);
+            var few = Fitting(Few);
+            var all = Fitting(have);
+            cartButton.text = $"Cart {few}";
+            if (Village.MarketOnly)
+            {
+                Hint = $"{crop.Name}: usually {crop.UsualPrice} a crate. The price is made when the market opens, by what everyone brings.";
+                fewButton.AddToClassList("hidden");
+                cartButton.EnableInClassList("hidden", all <= Few);
+                allButton.text = have == 0 ? "None in store" : all == 0 ? "Your cart is full" : $"Load {all} on the cart";
+                allButton.SetEnabled(all > 0);
+                return;
+            }
             Hint = $"{crop.Name}: {crop.Price} a crate, usually {crop.UsualPrice}. Your store: {Own.Stored} of {Own.StoreRoom}.";
             fewButton.EnableInClassList("hidden", have <= Few);
-            cartButton.EnableInClassList("hidden", ForCart == 0);
-            cartButton.text = $"Cart {ForCart}";
+            cartButton.EnableInClassList("hidden", few == 0);
             allButton.text = have > 0 ? $"Sell {have} for {crop.StoreWorth}" : "None in store";
             allButton.SetEnabled(have > 0);
         }
 
-        /// <summary>Crates that the next tap puts on the cart.</summary>
-        private int ForCart => Math.Min(Few, Math.Min(Own.CratesOf(Tiles.PickedId), Village.MarketDay.CartRoom - Own.Loaded));
+        /// <summary>How many of these crates of the picked crop you have and the cart has room for.</summary>
+        private int Fitting(int crates) => Math.Min(crates, Math.Min(Own.CratesOf(Tiles.PickedId), Village.MarketDay.CartRoom - Own.Loaded));
 
-        private void LoadCart()
+        private void SellOrLoadAll()
         {
-            var crates = ForCart;
+            var have = Own.CratesOf(Tiles.PickedId);
+            if (Village.MarketOnly) LoadCart(Fitting(have));
+            else Sell(have);
+        }
+
+        private void LoadCart(int crates)
+        {
             var free = Village.MarketDay.CartRoom - Own.Loaded - crates;
             Desk.Act(Client.LoadCart(Tiles.PickedId, crates), $"{crates} on the cart, room for {free}. Nobody sees what you bring.");
         }
@@ -59,8 +76,8 @@ namespace MarketCrash.UI
         {
             Id = crop.Id,
             Name = crop.Name,
-            Caption = crop.Price.ToString(),
-            CaptionTone = crop.Price > crop.UsualPrice * ClearlyBetter ? PickTiles.Tone.Good : crop.Price < crop.UsualPrice * ClearlyWorse ? PickTiles.Tone.Bad : PickTiles.Tone.Plain,
+            Caption = (Village.MarketOnly ? crop.UsualPrice : crop.Price).ToString(),
+            CaptionTone = Village.MarketOnly ? PickTiles.Tone.Plain : crop.Price > crop.UsualPrice * ClearlyBetter ? PickTiles.Tone.Good : crop.Price < crop.UsualPrice * ClearlyWorse ? PickTiles.Tone.Bad : PickTiles.Tone.Plain,
             Count = Own.CratesOf(crop.Id),
         };
     }

@@ -42,6 +42,8 @@ export interface VillageSnapshot {
   /** Farm id of the receiver. */
   you: string;
   maxPlots: number;
+  /** Whether crops are only sold on market days and to customers, as in a village made to play with friends. */
+  marketOnly: boolean;
   /** The weather now and in the next hours. The first spell is the current one. */
   weather: WeatherSpell[];
   crops: {
@@ -132,6 +134,7 @@ export function snapshotFor(village: Village, farmId: string, online: ReadonlySe
     code: village.code,
     you: farmId,
     maxPlots: MAX_PLOTS,
+    marketOnly: village.friends ?? false,
     weather: forecast(village.id, now, speed),
     crops: VILLAGE_CROPS.map((crop) => cropFor(village, mine, crop, now, speed)),
     shop: SHOP,

@@ -96,13 +96,13 @@ Separate from rooms. A village is saved on disk and never ends. The source of tr
 
 | Event | Payload | Ack `data` |
 | --- | --- | --- |
-| `village:found` | `{ "name": "Ann" }` | `FarmKey`, for a new village |
+| `village:found` | `{ "name": "Ann", "friends": true }` | `FarmKey`, for a new village. With `friends`, crops there are only sold on market days and to customers, and snapshots say `marketOnly: true` |
 | `village:join` | `{ "code": "MXRHZ", "name": "Ann" }` | `FarmKey`, for a new farm in that village |
 | `village:open` | `{ "key": "…" }` | `{ "login" }`, null without one; reopens a farm after a reconnect or restart |
 | `village:close` | `{}` | `null` |
 | `village:plant` | `{ "plot": 0, "crop": "beans" }` | `null` |
 | `village:harvest` | `{ "plots": [0, 1] }` | `null`, brings ripe crops into the store. If not all fit, the first ones do |
-| `village:sell` | `{ "crop": "beans", "crates": 4 }` | `null`, sells from the store at today's price |
+| `village:sell` | `{ "crop": "beans", "crates": 4 }` | `null`, sells from the store at today's price. Refused in a village with `marketOnly` |
 | `village:loadCart` | `{ "crop": "beans", "crates": 4 }` | `null`, moves crates from the store to the cart for the next market day. They cannot come back |
 | `village:deliver` | `{ "order": 3 }` | `null`, hands over all that an order asks for |
 | `village:decline` | `{ "order": 3 }` | `null`, sends the customer away |

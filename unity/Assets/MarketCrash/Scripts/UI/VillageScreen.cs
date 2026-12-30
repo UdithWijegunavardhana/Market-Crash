@@ -17,6 +17,7 @@ namespace MarketCrash.UI
         private const float MessageSeconds = 4f;
         private const int NoLevel = 0;
 
+        private Button inviteButton;
         private Label coinsLabel;
         private Label plotsLabel;
         private Label levelLabel;
@@ -30,6 +31,7 @@ namespace MarketCrash.UI
         private VisualElement sheet;
         private VisualElement ownTools;
         private WeatherChip weather;
+        private StoreChip store;
         private MarketChip marketChip;
         private MarketReport report;
         private MarketTab market;
@@ -71,7 +73,8 @@ namespace MarketCrash.UI
             visitLabel = Root.Q<Label>("visit-label");
             hintLabel = Root.Q<Label>("hint-label");
             ownTools = Root.Q("own-tools");
-            weather = new WeatherChip(Root.Q("weather-chip"));
+            weather = new WeatherChip(Root.Q("weather-chip"), Root.Q("forecast"), CloseChipPanels);
+            store = new StoreChip(Root.Q("store-chip"), Root.Q("store-panel"), CloseChipPanels);
             marketChip = new MarketChip(Root.Q("market-chip"), TellMarketDay);
             report = new MarketReport(Root.Q("market-report"), Refresh);
             coinFlight = new CoinFlight(Root, coinsPill);
@@ -84,7 +87,8 @@ namespace MarketCrash.UI
             Root.Q("level-pill").RegisterCallback<ClickEvent>(_ => TellLevel());
             Root.Q<Button>("previous-button").clicked += () => Visit(-1);
             Root.Q<Button>("next-button").clicked += () => Visit(1);
-            Root.Q<Button>("copy-button").clicked += CopyCode;
+            inviteButton = Root.Q<Button>("copy-button");
+            inviteButton.clicked += CopyCode;
             Root.Q<Button>("home-button").clicked += Leave;
         }
 
@@ -134,6 +138,7 @@ namespace MarketCrash.UI
                 Say(LevelNews(level));
                 SoundPlayer.Play(Sound.LevelUp);
             }
+            if (shownLevel == NoLevel && Village.MarketOnly && Village.Farms.Count == 1) Say($"This is a village for friends. They join with the code {Village.Code}.");
             shownLevel = level;
             if (Village.Own.Coins > shownCoins && Visiting == 0)
             {
@@ -166,7 +171,9 @@ namespace MarketCrash.UI
             plotsLabel.text = $"{farm.Plots.Count}/{Village.MaxPlots}";
             levelLabel.text = farm.Level.ToString();
             levelBar.style.width = Length.Percent(Village.Own.LevelProgress * 100f);
+            inviteButton.EnableInClassList("hidden", !Village.MarketOnly && Village.Farms.Count < 2);
             weather.Show(Village.WeatherFrom(Client.ServerNowMs), Client.ServerNowMs);
+            store.Show(Village, isMine && AtMarket == null);
             marketChip.Show(Village, Client.ServerNowMs, isMine);
             visitRow.EnableInClassList("hidden", Village.Farms.Count < 2 || AtMarket != null);
             hintLabel.EnableInClassList("hidden", AtMarket != null);
@@ -180,6 +187,12 @@ namespace MarketCrash.UI
         private static string NeighbourHint(VillageFarm farm) => farm.Coming
             ? $"{UiText.Plain(farm.Name)} has packed a cart for the market. With what?"
             : $"{UiText.Plain(farm.Name)} keeps the crops covered. Watch the prices!";
+
+        private void CloseChipPanels()
+        {
+            weather.Panel.Close();
+            store.Panel.Close();
+        }
 
         private void TellMarketDay()
         {
@@ -227,6 +240,7 @@ namespace MarketCrash.UI
             shownCoins = int.MaxValue;
             shownAssets = int.MaxValue;
             report.Close();
+            CloseChipPanels();
             Client.CloseVillage();
         }
 

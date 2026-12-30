@@ -18,9 +18,12 @@
             <ui:Button name="farm-button" class="button button--go button--big">
                 <ui:VisualElement class="icon icon--barn" picking-mode="Ignore" />
             </ui:Button>
-            <ui:Button name="host-button" text="Quick match" class="button">
-                <ui:VisualElement class="icon icon--trophy" picking-mode="Ignore" />
-            </ui:Button>
+            <ui:VisualElement class="row">
+                <ui:Button name="friends-button" class="button fill">
+                    <ui:VisualElement class="icon icon--friends" picking-mode="Ignore" />
+                </ui:Button>
+                <ui:Button name="new-friends-button" text="New" class="button button--sky join-button hidden" />
+            </ui:VisualElement>
             <ui:VisualElement class="row">
                 <ui:TextField name="code-field" max-length="5" placeholder-text="Friend's code" class="field code-field" />
                 <ui:Button name="join-button" text="Join" class="button button--sky join-button" />

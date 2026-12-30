@@ -12,13 +12,12 @@ namespace MarketCrash.UI
     {
         private const string PrefName = "party.playerName";
         private const string DefaultName = "Farmer";
-        private const int VillageCodeLength = 5;
-
         private TextField nameField;
         private TextField codeField;
         private TextField serverField;
         private Button farmButton;
-        private Button hostButton;
+        private Button friendsButton;
+        private Button newFriendsButton;
         private Button joinButton;
         private Label connectionLabel;
         private VisualElement settings;
@@ -36,7 +35,8 @@ namespace MarketCrash.UI
             codeField = Root.Q<TextField>("code-field");
             serverField = Root.Q<TextField>("server-field");
             farmButton = Root.Q<Button>("farm-button");
-            hostButton = Root.Q<Button>("host-button");
+            friendsButton = Root.Q<Button>("friends-button");
+            newFriendsButton = Root.Q<Button>("new-friends-button");
             joinButton = Root.Q<Button>("join-button");
             connectionLabel = Root.Q<Label>("connection-label");
             settings = Root.Q("settings");
@@ -63,8 +63,9 @@ namespace MarketCrash.UI
                 settings.ToggleInClassList("hidden");
             };
             Root.Q<Button>("close-button").clicked += () => settings.AddToClassList("hidden");
-            hostButton.clicked += () => Run(Client.CreateRoom(PlayerName()));
-            joinButton.clicked += () => Run(JoinFriends(codeField.value.Trim()));
+            friendsButton.clicked += () => Run(GoToFriends());
+            newFriendsButton.clicked += () => Run(Client.FoundFriendsVillage(PlayerName()));
+            joinButton.clicked += () => Run(Client.JoinVillage(codeField.value, PlayerName()));
         }
 
         protected override void OnClientReady()
@@ -74,8 +75,13 @@ namespace MarketCrash.UI
             ShowConnection(Client.IsConnected);
         }
 
-        protected override void Render(RoomSnapshot room) =>
+        protected override void Render(RoomSnapshot room)
+        {
+            var hasFriends = Client.FriendsCode.Length > 0;
             farmButton.text = !Client.IsConnected ? "Connecting..." : Client.HasFarm ? "Go to my farm" : "Start my farm";
+            friendsButton.text = hasFriends ? $"Friends' village {Client.FriendsCode}" : "Play with friends";
+            newFriendsButton.EnableInClassList("hidden", !hasFriends);
+        }
 
         private async Task GoToFarm()
         {
@@ -89,9 +95,17 @@ namespace MarketCrash.UI
             }
         }
 
-        /// <summary>Village codes are one letter longer than match codes, so one field serves both.</summary>
-        private Task JoinFriends(string code) =>
-            code.Length == VillageCodeLength ? Client.JoinVillage(code, PlayerName()) : Client.JoinRoom(code, PlayerName());
+        private async Task GoToFriends()
+        {
+            try
+            {
+                await (Client.FriendsCode.Length > 0 ? Client.OpenFriendsVillage(Client.FriendsCode) : Client.FoundFriendsVillage(PlayerName()));
+            }
+            finally
+            {
+                Render(null);
+            }
+        }
 
         protected override void OnDestroy()
         {
@@ -105,7 +119,8 @@ namespace MarketCrash.UI
             connectionLabel.EnableInClassList("status--ready", connected);
             Render(null);
             farmButton.SetEnabled(connected);
-            hostButton.SetEnabled(connected);
+            friendsButton.SetEnabled(connected);
+            newFriendsButton.SetEnabled(connected);
             joinButton.SetEnabled(connected);
         }
 
