@@ -20,7 +20,7 @@ namespace MarketCrash.EditorTools
         private const string UiFolder = "Assets/MarketCrash/UI/";
         private const string PanelPath = UiFolder + "PanelSettings.asset";
         private const string ScenePath = "Assets/Lobby.unity";
-        private const string AndroidId = "com.partygames.marketcrash";
+        private const string PhoneAppId = "com.partygames.marketcrash";
 
         [MenuItem("Market Crash/Set Up Project")]
         public static void SetUp()
@@ -47,6 +47,10 @@ namespace MarketCrash.EditorTools
 
         [MenuItem("Market Crash/Build Android (Development)")]
         public static void BuildAndroid() => Build(BuildTarget.Android, "Builds/MarketCrash.apk");
+
+        /// <summary>Makes an Xcode project. Xcode signs it and puts it on the phone.</summary>
+        [MenuItem("Market Crash/Build iOS (Development)")]
+        public static void BuildIos() => Build(BuildTarget.iOS, "Builds/iOS");
 
         private static void Build(BuildTarget target, string path)
         {
@@ -100,7 +104,9 @@ namespace MarketCrash.EditorTools
             PlayerSettings.resizableWindow = true;
             PlayerSettings.runInBackground = true;
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
-            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, AndroidId);
+            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, PhoneAppId);
+            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.iOS, PhoneAppId);
+            PlayerSettings.iOS.appleEnableAutomaticSigning = true;
             PlayerSettings.Android.forceInternetPermission = true;
         }
 
