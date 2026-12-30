@@ -65,7 +65,7 @@ test('a friends village refuses to sell before the market, also after a restart'
 test('a market day sells the secret carts of everyone together', async () => {
   const folder = mkdtempSync(join(tmpdir(), 'village-'));
   process.env.VILLAGE_DB = join(folder, 'village.db');
-  process.env.VILLAGE_SPEED = '8000';
+  process.env.VILLAGE_SPEED = '4000';
   const server = await startServer();
   try {
     const alice = connect(server.url);

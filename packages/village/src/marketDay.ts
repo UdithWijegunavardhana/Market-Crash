@@ -5,7 +5,7 @@ import { estateOf, salePrice } from './estate';
 import { cartOf, farmLevel, MINUTE_MS, type Store, storeOf, storeSize, takeCrates, updateFarm, type Village, type VillageFarm } from './rules';
 
 /** Village time from one market day to the next. A multiple of MARKET_SLOT_MS, so the news of it goes out on time. */
-export const MARKET_DAY_MS = 8 * 60 * MINUTE_MS;
+export const MARKET_DAY_MS = 4 * 60 * MINUTE_MS;
 export const CART_ROOM = 24;
 
 const DEMAND = 4;

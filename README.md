@@ -102,7 +102,7 @@ A new farm starts with 100 coins and 3 plots. You plant seeds, bring the harvest
 
 ### Market day
 
-Every 8 hours the whole village meets at the market. Until then you load up to 24 crates from your store onto your cart. Nobody sees what is on it, only that you packed one, and what is on the cart stays there.
+Every 4 hours the whole village meets at the market. Until then you load up to 24 crates from your store onto your cart. Nobody sees what is on it, only that you packed one, and what is on the cart stays there.
 
 When the bell rings, all carts are sold at once and the price of each crop depends on what everyone brought together:
 
