@@ -110,6 +110,11 @@ Separate from rooms. A village is saved on disk and never ends. The source of tr
 | `village:upgrade` | `{ "what": "house" }`, `"tools"` or `"barn"` | `null`, buys the next level |
 | `village:buyAnimal` | `{ "kind": "hen" }`, `"sheep"` or `"cow"` | `null` |
 | `village:sellAnimal` | `{ "kind": "hen" }` | `null` |
+| `village:say` | `{ "line": "bringing", "crop": "carrot" }` | `null`, says one of the snapshot's `lines` to the village. `crop` only for lines with `{crop}`. One message every 3 seconds |
+| `village:help` | `{ "crop": "beans", "crates": 4 }` | `null`, brings crates from the store to the village's goal. Takes no more than it needs |
+| `village:offer` | `{ "to": "farmId", "crop": "beans", "crates": 4, "price": 20 }` | `null`. The crates leave the store until there is an answer. `price` is for all of them, and 0 is a gift. At most 5 open offers |
+| `village:answerOffer` | `{ "offer": 7, "accept": true }` | `null`, buys the crates or sends them back |
+| `village:takeBackOffer` | `{ "offer": 7 }` | `null` |
 | `village:collect` | `{}` | `null`, sells everything the animals have ready |
 
 `FarmKey` is `{ "code", "farmId", "key" }`. Save it on the device: the server keeps only a hash of `key`, so a lost key cannot be recovered. For signed-in players `key` is null, because the farm belongs to their account.
@@ -125,14 +130,19 @@ After every change, and whenever prices or weather may change (every 10 minutes)
 | `maxPlots` | most plots a farm can have |
 | `weather` | the next 12 hours as `{ "kind", "from", "until" }`, current spell first. `kind` is `sunny`, `cloudy`, `rain`, `storm` or `heat` |
 | `crops` | `id`, `name`, `level` (to plant it), `seedCost` (for you, now: beans never cost more than your coins), `price` (for your next crate, with the bonus of your house), `usualPrice` (on an ordinary day), `storeWorth` (all you have stored, sold at once), `crates` (per harvest on fresh soil), `pickings` (harvests per planting), `regrowMinutes` (between them), `growMinutes` (ordinary weather, with your tools), `growMinutesNow` (planted now, with the weather to come), `growth` (speed by kind of weather, 1 is ordinary) |
-| `marketDay` | `opensAt` (ms, when all carts are sold), `wanted` (the crop with double demand), `demand` (crates of any other crop that sell at the usual price; grows with every farm that comes), `cartRoom`, `last` (report or null) |
-| `own` | what only you see: `coins`, `xp`, `levelXp` and `nextLevelXp` (where your level begins and ends), `store` (crates by crop), `storeRoom`, `cart` (crates by crop), `soil` (last crop of each plot), `orders` |
-| `farms` | `id`, `name`, `online`, `level`, `coming` (has something on the cart), `plots`, `landPrice` (null at full size), `estate` |
+| `marketDay` | `opensAt` (ms, when all carts are sold), `wanted` (the crop with double demand), `demand` (crates of any other crop that sell at the usual price; grows with every farm that comes), `cartRoom`, `rumour` (null until 30 minutes before the market, see below), `last` (report or null) |
+| `own` | what only you see: `coins`, `xp`, `levelXp` and `nextLevelXp` (where your level begins and ends), `store` (crates by crop), `storeRoom`, `cart` (crates by crop), `soil` (last crop of each plot), `orders`, `offers` (`{ "id", "from", "to", "crop", "crates", "price" }`, to you and from you) |
+| `farms` | `id`, `name`, `online`, `level`, `coming` (has something on the cart), `weekEarned` (coins from this week's market days), `trophies` (weeks won), `plots`, `landPrice` (null at full size), `estate` |
+| `lines`, `messages` | what a farmer can say (`id`, `text`), and the last 20 things said (`id`, `farm`, `text`, `at`), oldest first |
+| `ranking` | `endsAt` (weeks end on Sunday at midnight UTC), `champion` (`{ "farm", "earned" }` of the last week, or null) |
+| `goal` | `project` (`bridge`, `fountain`, `garden`, `statue`, then always `feast`), `name`, `number` (reached before), `wants` (`crop`, `crates`, `got`), `helpers` (crates by farm), `pays` and `xp` (for every farm) |
 | `shop` | `upgrades`: `id`, `name`, `levels` (`name`, `price`, `perk`). `animals`: `kind`, `name`, `price`, `refund`, `product`, `productPrice`, `minutes` |
 
 `estate` is `{ "house", "tools", "barn", "animals" }`. The first three are levels, where 0 is nothing built, and the next level to buy is `levels[level]`. An animal is `{ "kind", "since", "readyAt" }`.
 
 An order is `{ "id", "customer", "wants": [{ "crop", "crates" }], "pays", "xp", "from" }`. It can only be filled after `from`.
+
+A rumour is `{ "kind": "lots" or "some", "crop" }`, or `{ "kind": "quiet" }` when nobody has packed a cart. It is drawn once, from the carts as they are 30 minutes before the market, and one in five names the wrong crop. A village with one farm has none.
 
 A market day report is `{ "day", "wanted", "crops": [{ "crop", "crates", "price", "usualPrice" }], "farms": [{ "id", "name", "cart", "earned" }] }`. Only then does everyone see what the others brought. A market day that nobody came to leaves the last report in place.
 

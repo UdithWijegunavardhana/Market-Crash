@@ -27,6 +27,7 @@ namespace MarketCrash.UI
         private Label waitingBadge;
         private Button musicButton;
         private Button soundsButton;
+        private Button remindersButton;
 
         protected override string ScreenName => "home";
 
@@ -49,6 +50,10 @@ namespace MarketCrash.UI
             musicButton.clicked += () => ShowSound(SoundPlayer.MusicOn = !SoundPlayer.MusicOn, SoundPlayer.SoundsOn);
             soundsButton.clicked += () => ShowSound(SoundPlayer.MusicOn, SoundPlayer.SoundsOn = !SoundPlayer.SoundsOn);
             ShowSound(SoundPlayer.MusicOn, SoundPlayer.SoundsOn);
+            remindersButton = Root.Q<Button>("reminders-button");
+            remindersButton.EnableInClassList("hidden", !Reminders.Supported);
+            remindersButton.clicked += () => ShowReminders(Reminders.On = !Reminders.On);
+            ShowReminders(Reminders.On);
 
             nameField.SetValueWithoutNotify(PlayerPrefs.GetString(PrefName, DefaultName));
             codeField.RegisterValueChangedCallback(e => codeField.SetValueWithoutNotify(e.newValue.ToUpperInvariant()));
@@ -156,6 +161,12 @@ namespace MarketCrash.UI
             connectionLabel.text = connected ? "Connected" : "Connecting...";
             connectionLabel.EnableInClassList("status--ready", connected);
             Render(null);
+        }
+
+        private void ShowReminders(bool on)
+        {
+            remindersButton.text = on ? "Reminders on" : "Reminders off";
+            remindersButton.EnableInClassList("button--quiet", !on);
         }
 
         private void ShowSound(bool music, bool sounds)

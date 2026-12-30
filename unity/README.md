@@ -11,7 +11,7 @@ unity/
         Net/
           Protocol.cs        Event names and snapshot types (mirror of packages/engine/src/protocol.ts)
           PartyClient.cs     Socket.IO connection, actions, auto-resume, server clock offset
-          PartyClient.Village.cs, PartyClient.Account.cs, VillageProtocol.cs, AccountProtocol.cs   The same for saved farms, accounts and friends (mirror of packages/village)
+          PartyClient.Village.cs, PartyClient.Account.cs, VillageProtocol.cs, TogetherProtocol.cs, AccountProtocol.cs   The same for saved farms, accounts and friends (mirror of packages/village)
         Games/
           Farming/
             FarmingModels.cs   Market Crash view, move and config types (mirror of packages/farming)
@@ -26,7 +26,9 @@ unity/
           VillageTab.cs        Base class of its tabs: SeedTab, MarketTab, OrdersTab and ShopTab
           AccountPanel.cs      Create an account or sign in, on the home screen
           FriendsPanel.cs, InviteCard.cs   Friends list, and a friend's invite, on the home screen
-          InvitePanel.cs       Invites friends to the open village
+          TogetherPanel.cs     The blue button: TalkPage, TradePage, GoalPage, RankingPage and InvitePage (base: TogetherPage)
+          RumourChip.cs, VillageNews.cs   What people say about the carts, and what the others just did
+          ReminderPlan.cs, Reminders.cs   Notifications for ripe crops and the market, on phones only
           MarketChip.cs, MarketReport.cs   Next market day, and what happened on the last one
           TapSounds.cs         A click for every button
           WeatherChip.cs       The weather now. Tap it for the forecast (Forecast.cs, ChipPanel.cs)
@@ -39,6 +41,7 @@ unity/
           WorldDirector.cs     Turns each RoomSnapshot into a scene: farmers, crops, camera, time of day
           VillageDirector.cs   Does the same for each VillageSnapshot
           MarketGoods.cs       Crates on the square on a market day
+          Projects.cs          What the village built together, and its building site
           AnimalCalls.cs       Hens, sheep and cows that make themselves heard
           EstateView.cs, FarmAnimal.cs   House, barn, tools and animals of a farm
           Weather.cs           Light, wind, rain and lightning for each kind of weather

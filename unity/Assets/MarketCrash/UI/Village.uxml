@@ -18,8 +18,9 @@
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement class="fill" picking-mode="Ignore" />
-            <ui:Button name="copy-button" class="button button--sky button--round">
+            <ui:Button name="together-button" class="button button--sky button--round">
                 <ui:VisualElement class="icon icon--friends" picking-mode="Ignore" />
+                <ui:Label name="offers-badge" class="badge hidden" picking-mode="Ignore" />
             </ui:Button>
             <ui:Button name="home-button" class="button button--stop button--round">
                 <ui:VisualElement class="icon icon--back" picking-mode="Ignore" />
@@ -46,6 +47,10 @@
                         </ui:VisualElement>
                     </ui:VisualElement>
                 </ui:VisualElement>
+                <ui:VisualElement name="rumour-chip" class="pill rumour-chip hidden">
+                    <ui:VisualElement name="rumour-icon" class="icon" picking-mode="Ignore" />
+                    <ui:Label name="rumour-label" class="weather-text" picking-mode="Ignore" />
+                </ui:VisualElement>
                 <ui:VisualElement name="forecast" class="chip-panel chip-cards hidden" />
                 <ui:VisualElement name="store-panel" class="chip-panel hidden">
                     <ui:VisualElement name="store-crates" class="chip-cards" />
@@ -63,17 +68,62 @@
             </ui:VisualElement>
         </ui:VisualElement>
 
-        <ui:VisualElement name="invite-panel" class="sheet invite-panel hidden">
-            <ui:VisualElement class="row">
-                <ui:Label name="invite-code" class="section-heading fill" />
-                <ui:Button name="copy-code-button" class="button button--small button--sky" />
-                <ui:Button name="invite-close-button" class="button button--stop button--round">
+        <ui:VisualElement name="together" class="sheet together hidden">
+            <ui:VisualElement class="row together-tabs">
+                <ui:Button name="talk-page-button" text="Talk" class="button button--small together-tab" />
+                <ui:Button name="trade-page-button" text="Trade" class="button button--small together-tab" />
+                <ui:Button name="goal-page-button" text="Goal" class="button button--small together-tab" />
+                <ui:Button name="ranking-page-button" text="Ranking" class="button button--small together-tab" />
+                <ui:Button name="invite-page-button" text="Invite" class="button button--small together-tab" />
+                <ui:Button name="together-close-button" class="button button--stop button--round">
                     <ui:VisualElement class="icon icon--close" picking-mode="Ignore" />
                 </ui:Button>
             </ui:VisualElement>
-            <ui:Label name="invite-note" class="muted hint" />
-            <ui:ScrollView name="invite-list" horizontal-scroller-visibility="Hidden" class="people-list" />
-            <ui:Label name="invite-error" class="error hidden" />
+            <ui:VisualElement name="talk-page" class="hidden">
+                <ui:VisualElement name="talk-messages" />
+                <ui:Label name="talk-note" class="muted hint" />
+                <ui:VisualElement name="talk-crop" />
+                <ui:VisualElement name="talk-lines" class="talk-lines" />
+            </ui:VisualElement>
+            <ui:VisualElement name="trade-page" class="hidden">
+                <ui:ScrollView name="trade-offers" horizontal-scroller-visibility="Hidden" class="people-list" />
+                <ui:Label name="trade-note" class="muted hint" />
+                <ui:VisualElement name="trade-maker">
+                    <ui:VisualElement name="trade-to" class="row trade-row">
+                        <ui:Label text="To" class="trade-label" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="trade-crop" class="row trade-row">
+                        <ui:Label text="Crop" class="trade-label" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="row trade-row">
+                        <ui:Label text="Crates" class="trade-label" />
+                        <ui:VisualElement name="trade-crates" />
+                        <ui:VisualElement class="fill" />
+                        <ui:Label text="Coins" class="trade-label" />
+                        <ui:VisualElement name="trade-price" />
+                    </ui:VisualElement>
+                    <ui:Button name="offer-button" class="button button--go" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="goal-page" class="hidden">
+                <ui:Label name="goal-title" class="section-heading" />
+                <ui:Label name="goal-reward" class="muted together-note" />
+                <ui:VisualElement name="goal-wants" />
+                <ui:Label name="goal-helpers" class="muted together-note" />
+            </ui:VisualElement>
+            <ui:VisualElement name="ranking-page" class="hidden">
+                <ui:Label name="ranking-note" class="muted together-note" />
+                <ui:ScrollView name="ranking-rows" horizontal-scroller-visibility="Hidden" class="people-list" />
+            </ui:VisualElement>
+            <ui:VisualElement name="invite-page" class="hidden">
+                <ui:VisualElement class="row">
+                    <ui:Label name="invite-code" class="section-heading fill" />
+                    <ui:Button name="copy-code-button" class="button button--small button--sky" />
+                </ui:VisualElement>
+                <ui:Label name="invite-note" class="muted hint" />
+                <ui:ScrollView name="invite-list" horizontal-scroller-visibility="Hidden" class="people-list" />
+            </ui:VisualElement>
+            <ui:Label name="together-error" class="error hidden" />
         </ui:VisualElement>
 
         <ui:VisualElement class="fill" picking-mode="Ignore" />

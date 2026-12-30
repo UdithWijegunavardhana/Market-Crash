@@ -1,11 +1,15 @@
 import { cleanName, RoomError } from '@party/engine';
 import { landPrice, MAX_PLOTS, START_MONEY, START_PLOTS } from '@party/farming';
-import { CHEAPEST_SEED, CRATES, cratesOf, isVillageCrop, villageCrop, type VillageCropDef, type VillageCropId } from './crops';
+import { CHEAPEST_SEED, CRATES, cratesOf, isVillageCrop, VILLAGE_CROPS, villageCrop, type VillageCropDef, type VillageCropId } from './crops';
 import { type Estate, estateOf, growTime, storeRoom } from './estate';
+import type { Goal } from './goal';
 import { levelOf, xpFor } from './level';
 import type { Market } from './market';
 import type { MarketDay } from './marketDay';
+import type { Offer } from './offers';
 import { firstOrders, type Order } from './orders';
+import type { MarketWeek } from './ranking';
+import type { Message } from './talk';
 import { ripeAt } from './weather';
 
 export const MAX_FARMS = 8;
@@ -41,6 +45,8 @@ export interface VillageFarm {
   /** What each plot grew last. */
   soil?: (VillageCropId | null)[];
   orders?: Order[];
+  /** Weeks in which this farm earned most at the markets. */
+  trophies?: number;
 }
 
 export interface Village {
@@ -54,6 +60,14 @@ export interface Village {
   market?: Market;
   /** Missing until somebody looks at the village. */
   marketDay?: MarketDay;
+  /** Missing until somebody looks at the village, like the goal. */
+  week?: MarketWeek;
+  goal?: Goal;
+  /** What was said last, oldest first. */
+  messages?: Message[];
+  offers?: Offer[];
+  /** Id of the newest message or offer. */
+  lastId?: number;
 }
 
 /** Farms from before there was experience start at the level their land shows, so nobody forgets a crop. */
@@ -64,6 +78,18 @@ export const ordersOf = (farm: VillageFarm): Order[] => farm.orders ?? firstOrde
 export const cartOf = (farm: VillageFarm): Store => farm.cart ?? {};
 export const storeSize = (store: Store): number => Object.values(store).reduce((sum, crates) => sum + crates, 0);
 export const stored = (farm: VillageFarm): number => storeSize(storeOf(farm));
+
+/** Crops that every farmer in the village can grow. */
+export function knownToAll(village: Village): VillageCropDef[] {
+  const lowest = Math.min(...village.farms.map(farmLevel));
+  return VILLAGE_CROPS.filter((crop) => crop.level <= lowest);
+}
+
+/** An id for a message or an offer. Ids are never used twice, so a late answer cannot hit the wrong one. */
+export function nextId(village: Village): { id: number; village: Village } {
+  const id = (village.lastId ?? 0) + 1;
+  return { id, village: { ...village, lastId: id } };
+}
 
 /** @param friends Whether it is made to play with friends. */
 export function newVillage(id: string, code: string, now: number, friends = false): Village {

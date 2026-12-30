@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using MarketCrash.Net;
 using MarketCrash.UI;
+using Unity.Notifications;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
@@ -91,7 +92,7 @@ namespace MarketCrash.EditorTools
             foreach (var type in new[]
                      {
                          typeof(SafeAreaPadding), typeof(HomeScreen), typeof(LobbyScreen), typeof(GameScreen), typeof(VillageScreen),
-                         typeof(ResultsScreen), typeof(TapSounds),
+                         typeof(ResultsScreen), typeof(TapSounds), typeof(Reminders),
                      })
             {
                 if (document.GetComponent(type) == null) document.gameObject.AddComponent(type);
@@ -110,6 +111,7 @@ namespace MarketCrash.EditorTools
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.iOS, PhoneAppId);
             PlayerSettings.iOS.appleEnableAutomaticSigning = true;
             PlayerSettings.Android.forceInternetPermission = true;
+            NotificationSettings.iOSSettings.RequestAuthorizationOnAppLaunch = false;
         }
 
         private static PanelSettings LoadOrCreatePanelSettings()

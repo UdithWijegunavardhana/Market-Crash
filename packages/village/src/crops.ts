@@ -6,6 +6,8 @@ export type VillageCropId = CropId | 'potato' | 'cabbage' | 'corn' | 'strawberry
 export interface VillageCropDef {
   id: VillageCropId;
   name: string;
+  /** For the middle of a sentence. */
+  many: string;
   /** Farmer level that may plant it. */
   level: number;
   seedCost: number;
@@ -23,18 +25,18 @@ const once = { pickings: 1, regrowMinutes: 0 };
 
 /** By level. Quick crops earn more per hour, slow ones more per visit. */
 export const VILLAGE_CROPS: readonly VillageCropDef[] = [
-  { id: 'beans', name: 'Beans', level: 1, seedCost: 8, price: 5, growMinutes: 5, ...once },
-  { id: 'carrot', name: 'Carrot', level: 1, seedCost: 10, price: 6, growMinutes: 15, ...once },
-  { id: 'potato', name: 'Potato', level: 1, seedCost: 12, price: 8, growMinutes: 30, ...once },
-  { id: 'rice', name: 'Rice', level: 2, seedCost: 15, price: 9, growMinutes: 40, ...once },
-  { id: 'cabbage', name: 'Cabbage', level: 3, seedCost: 18, price: 12, growMinutes: 45, ...once },
-  { id: 'tomato', name: 'Tomato', level: 4, seedCost: 40, price: 10, growMinutes: 60, pickings: 3, regrowMinutes: 30 },
-  { id: 'corn', name: 'Corn', level: 5, seedCost: 22, price: 17, growMinutes: 70, ...once },
-  { id: 'strawberry', name: 'Strawberry', level: 6, seedCost: 44, price: 11, growMinutes: 65, pickings: 4, regrowMinutes: 30 },
-  { id: 'chili', name: 'Chili', level: 7, seedCost: 48, price: 15, growMinutes: 80, pickings: 3, regrowMinutes: 40 },
-  { id: 'eggplant', name: 'Eggplant', level: 8, seedCost: 54, price: 18, growMinutes: 90, pickings: 3, regrowMinutes: 45 },
-  { id: 'watermelon', name: 'Watermelon', level: 9, seedCost: 34, price: 31, growMinutes: 100, ...once },
-  { id: 'pumpkin', name: 'Pumpkin', level: 10, seedCost: 36, price: 40, growMinutes: 120, ...once },
+  { id: 'beans', name: 'Beans', many: 'beans', level: 1, seedCost: 8, price: 5, growMinutes: 5, ...once },
+  { id: 'carrot', name: 'Carrot', many: 'carrots', level: 1, seedCost: 10, price: 6, growMinutes: 15, ...once },
+  { id: 'potato', name: 'Potato', many: 'potatoes', level: 1, seedCost: 12, price: 8, growMinutes: 30, ...once },
+  { id: 'rice', name: 'Rice', many: 'rice', level: 2, seedCost: 15, price: 9, growMinutes: 40, ...once },
+  { id: 'cabbage', name: 'Cabbage', many: 'cabbages', level: 3, seedCost: 18, price: 12, growMinutes: 45, ...once },
+  { id: 'tomato', name: 'Tomato', many: 'tomatoes', level: 4, seedCost: 40, price: 10, growMinutes: 60, pickings: 3, regrowMinutes: 30 },
+  { id: 'corn', name: 'Corn', many: 'corn', level: 5, seedCost: 22, price: 17, growMinutes: 70, ...once },
+  { id: 'strawberry', name: 'Strawberry', many: 'strawberries', level: 6, seedCost: 44, price: 11, growMinutes: 65, pickings: 4, regrowMinutes: 30 },
+  { id: 'chili', name: 'Chili', many: 'chilies', level: 7, seedCost: 48, price: 15, growMinutes: 80, pickings: 3, regrowMinutes: 40 },
+  { id: 'eggplant', name: 'Eggplant', many: 'eggplants', level: 8, seedCost: 54, price: 18, growMinutes: 90, pickings: 3, regrowMinutes: 45 },
+  { id: 'watermelon', name: 'Watermelon', many: 'watermelons', level: 9, seedCost: 34, price: 31, growMinutes: 100, ...once },
+  { id: 'pumpkin', name: 'Pumpkin', many: 'pumpkins', level: 10, seedCost: 36, price: 40, growMinutes: 120, ...once },
 ];
 
 export const CHEAPEST_SEED = Math.min(...VILLAGE_CROPS.map((crop) => crop.seedCost));

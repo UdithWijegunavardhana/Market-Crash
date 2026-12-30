@@ -3,9 +3,15 @@ import { CRATES, VILLAGE_CROPS, type VillageCropDef, type VillageCropId } from '
 import { type AnimalDef, type AnimalKind, ANIMALS, type Estate, estateOf, growTime, refundOf, salePrice, storeRoom, type UpgradeDef, type UpgradeId, UPGRADES } from './estate';
 import { xpFor } from './level';
 import { cratePrices } from './market';
-import { CART_ROOM, demandOf, type MarketDayReport, opensAt, settleMarketDay } from './marketDay';
+import { projectOf } from './goal';
+import { CART_ROOM, demandOf, type MarketDayReport, opensAt } from './marketDay';
+import { type Offer, offersOf } from './offers';
 import type { Order } from './orders';
+import { earnedOf, weekEndsAt } from './ranking';
 import { cartOf, farmIn, farmLevel, MINUTE_MS, ordersOf, type Planting, seedCost, type Store, storeOf, storeSize, type Village, type VillageFarm, xpOf } from './rules';
+import type { Rumour } from './rumour';
+import { LINES, messagesOf, wordsOf } from './talk';
+import { upToDate } from './upToDate';
 import { forecast, growthOf, ripeAt, type WeatherKind, type WeatherSpell } from './weather';
 
 /** Client to server unless noted. Every client message is answered with an Ack, like the room events. */
@@ -25,6 +31,11 @@ export const VillageEvents = {
   LoadCart: 'village:loadCart',
   Deliver: 'village:deliver',
   Decline: 'village:decline',
+  Say: 'village:say',
+  Help: 'village:help',
+  Offer: 'village:offer',
+  AnswerOffer: 'village:answerOffer',
+  TakeBackOffer: 'village:takeBackOffer',
   /** Server to client: a VillageSnapshot after every change. */
   State: 'village:state',
 } as const;
@@ -50,6 +61,8 @@ export interface VillageSnapshot {
   crops: {
     id: VillageCropId;
     name: string;
+    /** Such as "carrots", for the middle of a sentence. */
+    many: string;
     /** Farmer level that may plant it. */
     level: number;
     /** For you, now: the cheapest seed never costs more than you have. */
@@ -85,6 +98,8 @@ export interface VillageSnapshot {
     /** Crates of any other crop that sell at the usual price, all carts together. Grows with every farm that comes. */
     demand: number;
     cartRoom: number;
+    /** From half an hour before the market opens. Sometimes wrong. */
+    rumour: Rumour | null;
     /** The last one that anybody came to. */
     last: MarketDayReport | null;
   };
@@ -104,6 +119,31 @@ export interface VillageSnapshot {
     soil: (VillageCropId | null)[];
     /** Some may only start later. */
     orders: Order[];
+    /** Offers to you and from you. Nobody else sees them. */
+    offers: Offer[];
+  };
+  /** What a farmer can say. The text has {crop} where one goes. */
+  lines: { id: string; text: string }[];
+  /** What was said last, oldest first. */
+  messages: { id: number; farm: string; text: string; at: number }[];
+  ranking: {
+    endsAt: number;
+    /** Who won the last week, or null. */
+    champion: { farm: string; earned: number } | null;
+  };
+  /** What everybody works on together. */
+  goal: {
+    /** bridge, fountain, garden, statue or feast. The first ones are built in this order. */
+    project: string;
+    name: string;
+    /** How many were reached before. */
+    number: number;
+    wants: { crop: VillageCropId; crates: number; got: number }[];
+    /** Crates by farm. */
+    helpers: Record<string, number>;
+    /** What every farm gets in the end. */
+    pays: number;
+    xp: number;
   };
   farms: {
     id: string;
@@ -112,6 +152,10 @@ export interface VillageSnapshot {
     level: number;
     /** Whether there is anything on the cart. What it is stays secret until the market. */
     coming: boolean;
+    /** Coins from the market days of this week. */
+    weekEarned: number;
+    /** Weeks won. */
+    trophies: number;
     /** Null where nothing is planted. A neighbour's crops are secret, so theirs only say that there is something. */
     plots: (Planting | typeof COVERED | null)[];
     /** Price of the next plot, or null when the farm is full size. */
@@ -128,7 +172,8 @@ const SHOP: VillageSnapshot['shop'] = {
   animals: (Object.keys(ANIMALS) as AnimalKind[]).map((kind) => ({ kind, ...ANIMALS[kind], refund: refundOf(kind) })),
 };
 
-export function snapshotFor(village: Village, farmId: string, online: ReadonlySet<string>, now: number, speed = 1): VillageSnapshot {
+export function snapshotFor(saved: Village, farmId: string, online: ReadonlySet<string>, now: number, speed = 1): VillageSnapshot {
+  const village = upToDate(saved, now, speed);
   const mine = farmIn(village, farmId);
   return {
     serverTime: now,
@@ -139,14 +184,20 @@ export function snapshotFor(village: Village, farmId: string, online: ReadonlySe
     weather: forecast(village.id, now, speed),
     crops: VILLAGE_CROPS.map((crop) => cropFor(village, mine, crop, now, speed)),
     shop: SHOP,
-    marketDay: marketDaySide(village, now, speed),
-    own: ownSide(mine),
+    marketDay: marketDaySide(village, speed),
+    own: ownSide(village, mine),
+    lines: LINES.map(({ id, text }) => ({ id, text })),
+    messages: messagesOf(village).map((message) => ({ id: message.id, farm: message.farm, text: wordsOf(message), at: message.at })),
+    ranking: { endsAt: weekEndsAt(village.week!.week, speed), champion: village.week!.champion ?? null },
+    goal: goalSide(village),
     farms: village.farms.map((farm) => ({
       id: farm.id,
       name: farm.name,
       online: online.has(farm.id),
       level: farmLevel(farm),
       coming: storeSize(cartOf(farm)) > 0,
+      weekEarned: earnedOf(village, farm.id),
+      trophies: farm.trophies ?? 0,
       plots: farm === mine ? farm.plots : farm.plots.map((planting) => planting && COVERED),
       landPrice: farm.plots.length < MAX_PLOTS ? landPrice(farm.plots.length) : null,
       estate: estateOf(farm),
@@ -155,7 +206,7 @@ export function snapshotFor(village: Village, farmId: string, online: ReadonlySe
 }
 
 function cropFor(village: Village, farm: VillageFarm, crop: VillageCropDef, now: number, speed: number): VillageSnapshot['crops'][number] {
-  const { id, name, level, pickings } = crop;
+  const { id, name, many, level, pickings } = crop;
   const estate = estateOf(farm);
   const growMs = growTime(estate, crop.growMinutes * MINUTE_MS);
   const have = storeOf(farm)[id] ?? 0;
@@ -163,6 +214,7 @@ function cropFor(village: Village, farm: VillageFarm, crop: VillageCropDef, now:
   return {
     id,
     name,
+    many,
     level,
     seedCost: seedCost(farm, crop),
     price: prices[0],
@@ -177,12 +229,17 @@ function cropFor(village: Village, farm: VillageFarm, crop: VillageCropDef, now:
   };
 }
 
-function marketDaySide(village: Village, now: number, speed: number): VillageSnapshot['marketDay'] {
-  const { day, wanted, last = null } = settleMarketDay(village, now, speed).marketDay!;
-  return { opensAt: opensAt(day, speed), wanted, demand: demandOf(village), cartRoom: CART_ROOM, last };
+function marketDaySide(village: Village, speed: number): VillageSnapshot['marketDay'] {
+  const { day, wanted, rumour = null, last = null } = village.marketDay!;
+  return { opensAt: opensAt(day, speed), wanted, demand: demandOf(village), cartRoom: CART_ROOM, rumour, last };
 }
 
-function ownSide(farm: VillageFarm): VillageSnapshot['own'] {
+function goalSide(village: Village): VillageSnapshot['goal'] {
+  const { number, wants, got, helpers, pays, xp } = village.goal!;
+  return { ...projectOf(number), number, wants: wants.map(({ crop, crates }) => ({ crop, crates, got: got[crop] ?? 0 })), helpers, pays, xp };
+}
+
+function ownSide(village: Village, farm: VillageFarm): VillageSnapshot['own'] {
   const level = farmLevel(farm);
   return {
     coins: farm.coins,
@@ -194,5 +251,6 @@ function ownSide(farm: VillageFarm): VillageSnapshot['own'] {
     cart: cartOf(farm),
     soil: farm.plots.map((_, i) => farm.soil?.[i] ?? null),
     orders: ordersOf(farm),
+    offers: offersOf(village).filter(({ from, to }) => from === farm.id || to === farm.id),
   };
 }

@@ -16,6 +16,7 @@ namespace MarketCrash.World
     {
         private const float RefreshSeconds = 1f;
         private const float WorkSeconds = 5f;
+        private const long SpeechMs = 8000;
         private const float SproutGrowth = 0.02f;
         private const int GrowthSteps = 40;
         private const int MorningHour = 6;
@@ -34,6 +35,7 @@ namespace MarketCrash.World
         [SerializeField] private CameraRig.Shot farmShot;
         [SerializeField] private CameraRig.Shot marketShot;
         [SerializeField] private MarketGoods goods;
+        [SerializeField] private Projects projects;
         [SerializeField] private NightLights nightLights;
         [SerializeField] private WildLife wildLife;
         [SerializeField] private Soundscape soundscape;
@@ -49,7 +51,7 @@ namespace MarketCrash.World
 
         private bool IsOpen => client.Room == null && client.Village != null;
 
-        public void Configure(Village worldVillage, CameraRig cameraRig, Daylight light, Weather sky, NameTags nameTags, VillageScreen villageScreen, CameraRig.Shot farm, CameraRig.Shot market, MarketGoods marketGoods, NightLights lanterns, WildLife smallLife, Soundscape sounds)
+        public void Configure(Village worldVillage, CameraRig cameraRig, Daylight light, Weather sky, NameTags nameTags, VillageScreen villageScreen, CameraRig.Shot farm, CameraRig.Shot market, MarketGoods marketGoods, Projects villageProjects, NightLights lanterns, WildLife smallLife, Soundscape sounds)
         {
             village = worldVillage;
             rig = cameraRig;
@@ -60,6 +62,7 @@ namespace MarketCrash.World
             farmShot = farm;
             marketShot = market;
             goods = marketGoods;
+            projects = villageProjects;
             nightLights = lanterns;
             wildLife = smallLife;
             soundscape = sounds;
@@ -87,11 +90,18 @@ namespace MarketCrash.World
         {
             if (!IsOpen) return;
             if (screen.TryGetFreeArea(out var area)) rig.FreeArea = area;
-            rig.Frame(screen.AtMarket != null ? marketShot : village.Farms[screen.Visiting].ToWorld(farmShot));
+            rig.Frame(ShotNow());
             if (screen.AtMarket != shownMarket) Render();
             if (Time.time < nextRefresh) return;
             nextRefresh = Time.time + RefreshSeconds;
             ShowNow();
+        }
+
+        private CameraRig.Shot ShotNow()
+        {
+            if (screen.AtMarket != null) return marketShot;
+            if (screen.AtGoal is int goal && projects.TryGetShot(goal, out var site)) return site;
+            return village.Farms[screen.Visiting].ToWorld(farmShot);
         }
 
         private void Render()
@@ -104,12 +114,18 @@ namespace MarketCrash.World
                 soundscape.Show(false, weather.Rain, weather.WindNow);
                 goods.Show(null);
                 shownMarket = null;
-                foreach (var farm in village.Farms) farm.Estate.ShowPlain();
+                projects.Hide();
+                foreach (var farm in village.Farms)
+                {
+                    farm.Estate.ShowPlain();
+                    farm.ShowTrophy(false);
+                }
                 return;
             }
             var state = client.Village;
             shownMarket = screen.AtMarket;
             goods.Show(shownMarket);
+            projects.Show(state.Goal.Number);
             var gone = village.SetPlayers(state.Farms.Select(farm => new PlayerSummary { Id = farm.Id, Name = farm.Name }).ToList(), state.You);
             foreach (var id in gone) tags.Remove(id);
             for (var i = village.Residents.Count; i < village.Farms.Count; i++)
@@ -117,6 +133,7 @@ namespace MarketCrash.World
                 village.Farms[i].SetOwned(0);
                 village.Farms[i].Clear();
                 village.Farms[i].Estate.ShowPlain();
+                village.Farms[i].ShowTrophy(false);
             }
 
             var farms = state.MineFirst;
@@ -125,8 +142,8 @@ namespace MarketCrash.World
             {
                 var farm = farms[resident.Index];
                 resident.Farm.SetOwned(farm.Plots.Count);
+                resident.Farm.ShowTrophy(farm.Trophies > 0);
                 SendToWork(resident, farm);
-                Tag(resident, farm);
             }
             ShowNow();
         }
@@ -152,9 +169,14 @@ namespace MarketCrash.World
         private void Tag(Village.Resident resident, VillageFarm farm)
         {
             var sale = SaleOf(farm.Id);
-            if (sale != null) tags.Set(farm.Id, resident.Farmer, UiText.Plain(farm.Name), $"{UiText.Signed(sale.Earned)} coins");
-            else tags.Set(farm.Id, resident.Farmer, UiText.Plain(farm.Name), farm.Online ? "" : "Away", "status--waiting");
+            var speech = SpeechOf(farm.Id);
+            if (sale != null) tags.Set(farm.Id, resident.Farmer, UiText.Plain(farm.Name), $"{UiText.Signed(sale.Earned)} coins", speech: speech);
+            else tags.Set(farm.Id, resident.Farmer, UiText.Plain(farm.Name), farm.Online ? "" : "Away", "status--waiting", speech);
         }
+
+        /// <summary>What a farmer has just said, or nothing.</summary>
+        private string SpeechOf(string farmId) =>
+            client.Village.Messages.LastOrDefault(message => message.Farm == farmId && message.At > client.ServerNowMs - SpeechMs)?.Text ?? "";
 
         /// <summary>What a farmer sold on the market day on show, or null for who stayed at home.</summary>
         private CartSale SaleOf(string farmId) => shownMarket?.Farms.FirstOrDefault(sale => sale.Id == farmId && sale.Cart.Count > 0);
@@ -183,6 +205,7 @@ namespace MarketCrash.World
             {
                 var farm = farms[resident.Index];
                 if (shownMarket != null || !backAt.TryGetValue(farm.Id, out var back) || Time.time >= back) Rest(resident);
+                Tag(resident, farm);
                 resident.Farm.Show(farm.Plots.Select(planting => (planting?.Crop, GrowthOf(planting, now))).ToList());
                 resident.Farm.Estate.Show(farm.Estate.House, farm.Estate.Barn, farm.Estate.Tools, farm.Estate.Animals.Select(animal => (animal.Kind, animal.IsReady(now))).ToList());
             }

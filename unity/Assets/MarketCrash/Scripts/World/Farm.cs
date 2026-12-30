@@ -14,6 +14,7 @@ namespace MarketCrash.World
         [SerializeField] private Transform farmerSpot;
         [SerializeField] private GameObject vacantSign;
         [SerializeField] private EstateView estate;
+        [SerializeField] private GameObject trophy;
 
         private int ownedPlots;
 
@@ -21,13 +22,18 @@ namespace MarketCrash.World
         public Vector3 Facing => transform.forward;
         public EstateView Estate => estate;
 
-        public void Configure(PlotView[] plotViews, Transform spot, GameObject sign, EstateView estateView)
+        public void Configure(PlotView[] plotViews, Transform spot, GameObject sign, EstateView estateView, GameObject cup)
         {
             plots = plotViews;
             farmerSpot = spot;
             vacantSign = sign;
             estate = estateView;
+            trophy = cup;
+            ShowTrophy(false);
         }
+
+        /// <summary>The cup beside the house, for farmers who won a week.</summary>
+        public void ShowTrophy(bool won) => trophy.SetActive(won);
 
         /// <param name="owned">Plots the farmer owns, or 0 for a farm nobody took.</param>
         public void SetOwned(int owned)
