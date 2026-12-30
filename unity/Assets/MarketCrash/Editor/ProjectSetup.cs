@@ -54,6 +54,8 @@ namespace MarketCrash.EditorTools
 
         private static void Build(BuildTarget target, string path)
         {
+            if (EditorUserBuildSettings.activeBuildTarget != target)
+                EditorUserBuildSettings.SwitchActiveBuildTarget(BuildPipeline.GetBuildTargetGroup(target), target);
             SetUp();
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
