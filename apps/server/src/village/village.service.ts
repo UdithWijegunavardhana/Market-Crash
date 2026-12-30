@@ -1,7 +1,6 @@
 import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { RoomError } from '@party/engine';
 import {
-  type AccountInfo,
   addFarm,
   buyAnimal,
   buyLand,
@@ -22,8 +21,12 @@ import {
   type Village,
   VillageEvents,
 } from '@party/village';
-import { createHash, randomBytes, randomInt, randomUUID } from 'node:crypto';
+import { randomInt, randomUUID } from 'node:crypto';
 import type { Socket } from 'socket.io';
+import { PlayerStore } from '../account/player.store';
+import { Players } from '../account/players';
+import { FriendsStore } from '../friends/friends.store';
+import { hashSecret, newSecret } from '../secret';
 import { type FarmOwner, VillageStore } from './village.store';
 
 // No I, O, 0 or 1 so codes are easy to read out loud. One letter longer than room codes, so clients can tell them apart.
@@ -32,12 +35,8 @@ const CODE_LENGTH = 5;
 /** Timers may fire a moment early, so the new prices and weather are surely in force. */
 const NEWS_MARGIN_MS = 50;
 
-/** Whose farm a socket looks at, and the key it came with. */
-interface Viewing extends FarmOwner {
-  keyHash: string;
-}
-
-const hash = (key: string) => createHash('sha256').update(key).digest('hex');
+/** More than any device has. */
+const MAX_CLAIMS = 50;
 
 /** Applies the village rules, saves every change at once and shows it to everyone looking at that village. */
 @Injectable()
@@ -47,7 +46,12 @@ export class VillageService implements OnModuleInit, OnModuleDestroy {
   private readonly viewers = new Map<string, Set<Socket>>();
   private newsTimer?: NodeJS.Timeout;
 
-  constructor(private readonly store: VillageStore) {}
+  constructor(
+    private readonly store: VillageStore,
+    private readonly playerStore: PlayerStore,
+    private readonly players: Players,
+    private readonly friends: FriendsStore,
+  ) {}
 
   onModuleInit() {
     this.awaitNews();
@@ -61,43 +65,52 @@ export class VillageService implements OnModuleInit, OnModuleDestroy {
 
   /** @param friends True for a village to play with friends in. */
   found(socket: Socket, name: unknown, friends: unknown): FarmKey {
+    const player = this.players.find(socket);
+    if (friends !== true && player && this.hasOwnFarm(player.id)) throw new RoomError('bad_state', 'You already have your own farm');
     return this.settle(socket, newVillage(randomUUID(), this.newCode(), Date.now(), friends === true), name);
   }
 
+  /** Signed-in players who live there already just go back to their farm. */
   join(socket: Socket, code: unknown, name: unknown): FarmKey {
     const village = typeof code === 'string' ? this.store.byCode(code.trim().toUpperCase()) : undefined;
     if (!village) throw new RoomError('not_found', 'No village with that code');
-    return this.settle(socket, this.load(village.id), name);
+    const player = this.players.find(socket);
+    const home = player && this.playerStore.farmsOf(player.id).find(({ villageId }) => villageId === village.id);
+    if (!home) return this.settle(socket, this.load(village.id), name);
+    this.show(socket, home);
+    return { code: village.code, farmId: home.farmId, key: null };
   }
 
-  open(socket: Socket, key: unknown): AccountInfo {
-    const keyHash = hash(typeof key === 'string' ? key : '');
-    const owner = this.store.ownerOf(keyHash);
+  /** Opens a farm of the signed-in player, or else the one that a key belongs to. */
+  open(socket: Socket, key: unknown, farmId: unknown) {
+    const player = this.players.find(socket);
+    const owner = farmId ? player && this.playerStore.farmsOf(player.id).find((farm) => farm.farmId === farmId) : this.store.ownerOf(hashSecret(key));
     if (!owner) throw new RoomError('not_found', 'This server does not know your farm');
-    this.show(socket, { ...owner, keyHash });
-    return { login: this.store.loginOf(owner.farmId) ?? null };
+    this.show(socket, owner);
   }
 
-  /** Gives one more device its own key to a farm. */
-  admit(socket: Socket, { villageId, farmId }: FarmOwner): FarmKey {
-    const key = newKey();
-    const { code } = this.load(villageId);
-    this.store.addKey(hash(key), { villageId, farmId });
-    this.show(socket, { villageId, farmId, keyHash: hash(key) });
-    return { code, farmId, key };
+  /**
+   * Moves farms from keys on a device to a player. A farm is left alone when it is someone else's, or when the player
+   * has an own farm or one in that village already.
+   * @returns the keys whose farms are the player's now. They are useless from here on.
+   */
+  claim(playerId: string, keys: unknown): string[] {
+    const texts = Array.isArray(keys) ? keys.slice(0, MAX_CLAIMS).filter((key): key is string => typeof key === 'string') : [];
+    return texts.filter((key) => {
+      const farm = this.store.ownerOf(hashSecret(key));
+      if (!farm) return false;
+      const owner = this.playerStore.ownerOf(farm.farmId);
+      if (owner ? owner !== playerId : !this.hasRoomFor(playerId, farm)) return false;
+      if (!owner) this.playerStore.addFarm(playerId, farm);
+      this.store.removeKeys(farm.farmId);
+      return true;
+    });
   }
 
-  /** @param farmId Set it to make sure that the socket still looks at the same farm. */
-  viewing(socket: Socket, farmId?: string): Viewing {
+  viewing(socket: Socket): FarmOwner {
     const viewing = ownerOf(socket);
-    if (!viewing || (farmId && viewing.farmId !== farmId)) throw new RoomError('bad_state', 'Open your farm first');
+    if (!viewing) throw new RoomError('bad_state', 'Open your farm first');
     return viewing;
-  }
-
-  /** Closes the farm of this socket on all other devices. */
-  closeOthers(socket: Socket) {
-    const { villageId, farmId } = this.viewing(socket);
-    for (const viewer of [...(this.viewers.get(villageId) ?? [])]) if (viewer !== socket && ownerOf(viewer)?.farmId === farmId) this.close(viewer);
   }
 
   close(socket: Socket) {
@@ -162,15 +175,31 @@ export class VillageService implements OnModuleInit, OnModuleDestroy {
     }, msToNextSlot(Date.now(), this.speed) + NEWS_MARGIN_MS);
   }
 
-  private settle(socket: Socket, village: Village, name: unknown): FarmKey {
-    const farmId = randomUUID();
-    const key = newKey();
-    this.store.saveWithOwner(addFarm(village, farmId, name), farmId, hash(key));
-    this.show(socket, { villageId: village.id, farmId, keyHash: hash(key) });
-    return { code: village.code, farmId, key };
+  private hasRoomFor(playerId: string, { villageId }: FarmOwner): boolean {
+    if (this.playerStore.farmsOf(playerId).some((farm) => farm.villageId === villageId)) return false;
+    return this.store.byId(villageId)?.friends || !this.hasOwnFarm(playerId);
   }
 
-  private show(socket: Socket, owner: Viewing) {
+  private hasOwnFarm(playerId: string): boolean {
+    return this.playerStore.farmsOf(playerId).some(({ villageId }) => !this.store.byId(villageId)?.friends);
+  }
+
+  private settle(socket: Socket, village: Village, name: unknown): FarmKey {
+    const player = this.players.find(socket);
+    const farm = { villageId: village.id, farmId: randomUUID() };
+    const key = player ? null : newSecret();
+    this.store.saveNewFarm(addFarm(village, farm.farmId, name), () => {
+      if (key) this.store.addKey(hashSecret(key), farm);
+      if (!player) return;
+      this.playerStore.addFarm(player.id, farm);
+      this.friends.removeInvite(player.id, village.id);
+    });
+    this.show(socket, farm);
+    this.players.tell(...this.playerStore.playersIn(village.id));
+    return { code: village.code, farmId: farm.farmId, key };
+  }
+
+  private show(socket: Socket, owner: FarmOwner) {
     this.close(socket);
     socket.data.farm = owner;
     const viewers = this.viewers.get(owner.villageId) ?? new Set();
@@ -212,10 +241,6 @@ export class VillageService implements OnModuleInit, OnModuleDestroy {
   }
 }
 
-function newKey(): string {
-  return randomBytes(32).toString('base64url');
-}
-
-function ownerOf(socket: Socket): Viewing | undefined {
-  return socket.data.farm as Viewing | undefined;
+function ownerOf(socket: Socket): FarmOwner | undefined {
+  return socket.data.farm as FarmOwner | undefined;
 }

@@ -97,8 +97,8 @@ Separate from rooms. A village is saved on disk and never ends. The source of tr
 | Event | Payload | Ack `data` |
 | --- | --- | --- |
 | `village:found` | `{ "name": "Ann", "friends": true }` | `FarmKey`, for a new village. With `friends`, crops there are only sold on market days and to customers, and snapshots say `marketOnly: true` |
-| `village:join` | `{ "code": "MXRHZ", "name": "Ann" }` | `FarmKey`, for a new farm in that village |
-| `village:open` | `{ "key": "…" }` | `{ "login" }`, null without one; reopens a farm after a reconnect or restart |
+| `village:join` | `{ "code": "MXRHZ", "name": "Ann" }` | `FarmKey`, for a new farm in that village. Signed-in players who have a farm there go back to it |
+| `village:open` | `{ "key": "…" }`, or `{ "farmId": "…" }` for a farm of the signed-in player | `null`, reopens a farm after a reconnect or restart |
 | `village:close` | `{}` | `null` |
 | `village:plant` | `{ "plot": 0, "crop": "beans" }` | `null` |
 | `village:harvest` | `{ "plots": [0, 1] }` | `null`, brings ripe crops into the store. If not all fit, the first ones do |
@@ -112,15 +112,7 @@ Separate from rooms. A village is saved on disk and never ends. The source of tr
 | `village:sellAnimal` | `{ "kind": "hen" }` | `null` |
 | `village:collect` | `{}` | `null`, sells everything the animals have ready |
 
-`FarmKey` is `{ "code", "farmId", "key" }`. Save it on the device: the server keeps only a hash of `key`, so a lost key cannot be recovered. A farm with a login can be opened without it:
-
-| Event | Payload | Ack `data` |
-| --- | --- | --- |
-| `account:protect` | `{ "login": "ann", "password": "…" }` | `{ "login" }`. Gives the open farm a login, or its login a new password, which makes all keys on other devices useless |
-| `account:signIn` | `{ "login": "ann", "password": "…" }` | `FarmKey` with `login`: a new key for this device, and the farm is open |
-| `account:signOut` | `{}` | `null`. Makes this device's key useless. Refused while the farm has no login |
-
-Logins have 3 to 20 letters, digits or `_`, in any case. Passwords have 8 to 72 characters and only a salted scrypt hash is saved. After 5 wrong tries for a login, or 30 tries in all, an address has to wait 15 minutes.
+`FarmKey` is `{ "code", "farmId", "key" }`. Save it on the device: the server keeps only a hash of `key`, so a lost key cannot be recovered. For signed-in players `key` is null, because the farm belongs to their account.
 
 Village codes have 5 letters and room codes have 4.
 
@@ -199,3 +191,33 @@ Each season runs `talk` (timed, chat open) → `plant` (secret, send a move) →
 - `me` is null for spectators.
 
 All money and plot numbers are whole numbers. Event factors are decimals.
+
+## Accounts and friends (`account:*`, `friends:*`)
+
+An account holds all farms of a player, so they can be opened from any device. The source of truth is `packages/village/src/account.ts` and `friends.ts`, mirrored in `AccountProtocol.cs`.
+
+| Event | Payload | Ack `data` |
+| --- | --- | --- |
+| `account:signUp` | `{ "login": "ann", "password": "…", "keys": ["…"] }` | `Session`. `keys` are the farm keys on this device, the player's own farm first |
+| `account:signIn` | the same | `Session` |
+| `account:resume` | `{ "token": "…" }` | `null`. Send it after every connect, before `village:open` |
+| `account:password` | `{ "old": "…", "password": "…" }` | `null`, signs out all other devices |
+| `account:signOut` | `{}` | `null`, makes this device's token useless |
+| `friends:ask` | `{ "login": "bob" }` | `null`. If they asked first, you are friends at once |
+| `friends:answer` | `{ "login": "bob", "accept": true }` | `null` |
+| `friends:remove` | `{ "login": "bob" }` | `null`, ends a friendship or takes back a request |
+| `friends:invite` | `{ "login": "bob" }` | `null`, invites a friend to the village that is open. It must be one made with `friends` |
+| `friends:answerInvite` | `{ "code": "MXRHZ", "accept": true, "name": "Bob" }` | `FarmKey` of the new farm, or `null` after turning it down |
+
+`Session` is `{ "login", "token", "claimed" }`. Save the token. `claimed` lists the keys whose farms moved into the account: forget those, and keep the others. A farm stays behind when the account has its own farm already, or lives in the same village.
+
+After every change the server sends `account:state` to all devices of the player. It is `null` when this device was signed out, and otherwise a `PlayerSnapshot`:
+
+| Field | Notes |
+| --- | --- |
+| `login` | Friends find each other by it |
+| `farms` | `[{ "farmId", "code", "friends", "farmers" }]`. `friends` is false for the player's own farm |
+| `friends` | `[{ "login", "online", "status" }]`. `status` is `friend`, `asked` (you asked them) or `asks` (they asked you) |
+| `invites` | `[{ "code", "from", "farmers" }]` |
+
+Logins have 3 to 20 letters, digits or `_`, in any case. Passwords have 8 to 72 characters and only a salted scrypt hash is saved. After 5 wrong tries for a login, or 30 tries in all, an address has to wait 15 minutes. A player can send 30 friend requests in that time.

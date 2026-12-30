@@ -26,26 +26,7 @@ namespace MarketCrash.Net
         public const string State = "village:state";
     }
 
-    /// <summary>Mirror of packages/village/src/account.ts.</summary>
-    public static class AccountEvents
-    {
-        public const string Protect = "account:protect";
-        public const string SignIn = "account:signIn";
-        public const string SignOut = "account:signOut";
-    }
-
-    public class AccountInfo
-    {
-        /// <summary>Null while the farm has no login.</summary>
-        public string Login { get; set; }
-    }
-
-    public class SignedInFarm : FarmKey
-    {
-        public string Login { get; set; }
-    }
-
-    /// <summary>Without a login, the key is the only way back to the farm.</summary>
+    /// <summary>Without an account, the key is the only way back to the farm. With one it is null.</summary>
     public class FarmKey
     {
         public string Code { get; set; }

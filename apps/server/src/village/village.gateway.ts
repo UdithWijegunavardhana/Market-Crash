@@ -6,7 +6,7 @@ import {
   WebSocketGateway,
 } from '@nestjs/websockets';
 import type { Ack } from '@party/engine';
-import { type AccountInfo, type FarmKey, VillageEvents } from '@party/village';
+import { type FarmKey, VillageEvents } from '@party/village';
 import type { Socket } from 'socket.io';
 import { answer } from '../answer';
 import { VillageService } from './village.service';
@@ -33,8 +33,8 @@ export class VillageGateway implements OnGatewayDisconnect {
   }
 
   @SubscribeMessage(VillageEvents.Open)
-  open(@ConnectedSocket() s: Socket, @MessageBody() b: Body): Ack<AccountInfo> {
-    return answer(() => this.villages.open(s, b?.key));
+  open(@ConnectedSocket() s: Socket, @MessageBody() b: Body): Ack {
+    return answer(() => (this.villages.open(s, b?.key, b?.farmId), null));
   }
 
   @SubscribeMessage(VillageEvents.Close)

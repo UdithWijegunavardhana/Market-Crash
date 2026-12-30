@@ -10,3 +10,4 @@ export * from './trade';
 export * from './weather';
 export * from './protocol';
 export * from './account';
+export * from './friends';

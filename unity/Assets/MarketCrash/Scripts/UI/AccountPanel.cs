@@ -1,44 +1,48 @@
-using System;
 using System.Threading.Tasks;
 using MarketCrash.Net;
 using UnityEngine.UIElements;
 
 namespace MarketCrash.UI
 {
-    /// <summary>Gives your farm a login, or opens a farm you already have on another device.</summary>
+    /// <summary>Make an account or sign in. When signed in: change the password, or sign out.</summary>
     public class AccountPanel
     {
         private readonly VisualElement panel;
         private readonly Label title;
         private readonly Label note;
+        private readonly Label error;
         private readonly TextField loginField;
+        private readonly TextField oldPasswordField;
         private readonly TextField passwordField;
         private readonly Button saveButton;
-        private readonly Button signOutButton;
+        private readonly Button otherButton;
 
         private PartyClient client;
+        private bool hasAccount;
 
-        /// <param name="run">Runs an action and shows the server's refusal, if any.</param>
-        public AccountPanel(VisualElement root, Action<Task> run)
+        public AccountPanel(VisualElement root)
         {
             panel = root.Q("account");
             title = panel.Q<Label>("account-title");
             note = panel.Q<Label>("account-note");
+            error = panel.Q<Label>("account-error");
             loginField = panel.Q<TextField>("login-field");
+            oldPasswordField = panel.Q<TextField>("old-password-field");
             passwordField = panel.Q<TextField>("password-field");
             saveButton = panel.Q<Button>("account-save-button");
-            signOutButton = panel.Q<Button>("sign-out-button");
-            saveButton.clicked += () => run(Save());
-            signOutButton.clicked += () => run(SignOut());
+            otherButton = panel.Q<Button>("account-other-button");
+            saveButton.clicked += () => UiActions.Run(Save(), error);
+            otherButton.clicked += UseOther;
             panel.Q<Button>("account-close-button").clicked += Close;
         }
 
-        public void Toggle(PartyClient partyClient)
+        private bool IsSignedIn => client.Player != null;
+
+        public void Open(PartyClient partyClient)
         {
             client = partyClient;
-            panel.ToggleInClassList("hidden");
-            passwordField.value = "";
-            loginField.value = client.Login;
+            panel.RemoveFromClassList("hidden");
+            UiActions.SetError(error, "");
             Refresh();
         }
 
@@ -46,37 +50,51 @@ namespace MarketCrash.UI
 
         private void Refresh(string news = null)
         {
-            var hasLogin = client.HasFarm && client.Login.Length > 0;
-            title.text = hasLogin ? "Your login" : client.HasFarm ? "Save your farm" : "Sign in to your farm";
-            note.text = news ?? (hasLogin ? "A new password signs out your other devices."
-                : client.HasFarm ? "With a login you can open this farm on any device. Write the password down: nobody can recover it."
-                : "Use the login you made on your other device.");
-            saveButton.text = hasLogin ? "Change password" : client.HasFarm ? "Save" : "Sign in";
-            loginField.SetEnabled(!hasLogin);
-            signOutButton.EnableInClassList("hidden", !hasLogin);
+            oldPasswordField.value = "";
+            passwordField.value = "";
+            loginField.EnableInClassList("hidden", IsSignedIn);
+            oldPasswordField.EnableInClassList("hidden", !IsSignedIn);
+            passwordField.label = IsSignedIn ? "New password" : "Password";
+            title.text = IsSignedIn ? client.Player.Login : hasAccount ? "Sign in" : "Create an account";
+            note.text = news ?? (IsSignedIn ? "A new password signs out your other devices."
+                : hasAccount ? "All your farms are waiting for you."
+                : "Keep your farms on every device and play with friends. Write the password down: nobody can recover it.");
+            saveButton.text = IsSignedIn ? "Change" : hasAccount ? "Sign in" : "Create";
+            otherButton.text = IsSignedIn ? "Sign out" : hasAccount ? "I'm new here" : "I have one";
+            otherButton.EnableInClassList("button--stop", IsSignedIn);
         }
 
         private async Task Save()
         {
-            var password = passwordField.value;
-            if (!client.HasFarm)
+            if (IsSignedIn)
             {
-                await client.SignIn(loginField.value, password);
-                Close();
+                await client.ChangePassword(oldPasswordField.value, passwordField.value);
+                Refresh("Your password is changed.");
                 return;
             }
-            var hadLogin = client.Login.Length > 0;
-            await client.ProtectFarm(loginField.value, password);
-            passwordField.value = "";
-            loginField.value = client.Login;
-            Refresh(hadLogin ? "Your password is changed." : $"Saved! Sign in as {client.Login} on your other devices.");
+            await (hasAccount ? client.SignIn(loginField.value, passwordField.value) : client.SignUp(loginField.value, passwordField.value));
+            Refresh(client.HasFarmLeftBehind
+                ? "You are signed in. Your account has its own farm already, so the one made on this device stays here. Sign out to play it."
+                : "You are signed in. Your farms are safe, and friends can find you by this login.");
+        }
+
+        private void UseOther()
+        {
+            if (IsSignedIn)
+            {
+                UiActions.Run(SignOut(), error);
+                return;
+            }
+            hasAccount = !hasAccount;
+            UiActions.SetError(error, "");
+            Refresh();
         }
 
         private async Task SignOut()
         {
             await client.SignOut();
-            loginField.value = "";
-            Refresh("You are signed out on this device. Your farm is safe.");
+            hasAccount = true;
+            Refresh("You are signed out on this device. Your farms are safe.");
         }
     }
 }

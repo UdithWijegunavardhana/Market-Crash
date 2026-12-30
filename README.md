@@ -146,7 +146,9 @@ Coins also buy things that everyone in the village can see:
 
 An animal starts its next product when you collect the last one. The shop buys animals back for half their price. Every purchase in the shop leaves at least 8 coins for a seed, and beans never cost more than you have, so nobody gets stuck.
 
-A farm belongs to the device that made it, through a secret key stored there. To open it on other devices too, tap the friends button at the top left of the home screen and give it a login and password. Without a login, deleting the app's data loses the farm. Nobody can recover a forgotten password, but any device that still has the farm can set a new one.
+Without an account, a farm belongs to the device that made it, through a secret key stored there, and deleting the app's data loses it. To keep your farms on every device, tap the friends button at the top left of the home screen and create an account. The farms on that device move into it. Nobody can recover a forgotten password.
+
+With an account you can add friends by their login. In a friends' village, tap the blue button to invite them: they see the invite on their home screen and answer with Join or No. The 5-letter village code works too, also without an account.
 
 Passwords are hashed on the server but travel as they are over plain `http`. Put the server behind HTTPS before you let players outside your own network in.
 

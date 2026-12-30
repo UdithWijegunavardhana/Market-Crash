@@ -499,6 +499,30 @@
     background-color: var(--color-panel-edge);
 }
 
+.row-button {
+    margin-left: 10px;
+}
+
+.people-list {
+    max-height: 480px;
+}
+
+.badge {
+    position: absolute;
+    top: -10px;
+    right: -8px;
+    min-width: 46px;
+    padding: 1px 10px;
+    border-width: 4px;
+    border-color: var(--color-panel);
+    border-radius: 24px;
+    background-color: var(--color-stop);
+    -unity-font-definition: url("Fonts/LilitaOne-Regular.ttf");
+    font-size: 26px;
+    color: var(--color-text-light);
+    -unity-text-align: middle-center;
+}
+
 .hidden {
     display: none;
 }

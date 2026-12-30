@@ -1,4 +1,6 @@
-// The login half of PartyClient: one farm on several devices.
+// The account half of PartyClient: signing in, friends and invites.
+using System;
+using System.Linq;
 using System.Threading.Tasks;
 using UnityEngine;
 
@@ -6,57 +8,100 @@ namespace MarketCrash.Net
 {
     public partial class PartyClient
     {
-        private const string PrefLogin = "party.login:";
+        private const string PrefToken = "party.accountToken:";
 
-        /// <summary>The login of the farm on this device. Empty while it has none.</summary>
-        public string Login => PlayerPrefs.GetString(PrefLogin + serverUrl, "");
+        /// <summary>Fired on the main thread with every new snapshot, and with null after signing out.</summary>
+        public event Action<PlayerSnapshot> PlayerChanged;
 
-        /// <summary>Gives your farm a login, or its login a new password. The server only does this for an open farm.</summary>
-        public async Task ProtectFarm(string login, string password)
+        /// <summary>The signed-in player, or null.</summary>
+        public PlayerSnapshot Player { get; private set; }
+
+        /// <summary>Connected, and the server knows who you are if you are signed in on this device.</summary>
+        public bool IsReady => IsConnected && identified;
+
+        /// <summary>An account holds one farm of your own. A second one made on this device stays here, for when you sign out.</summary>
+        public bool HasFarmLeftBehind => Player != null && PlayerPrefs.HasKey(FarmKeyPref);
+
+        private bool identified;
+
+        private string TokenPref => PrefToken + serverUrl;
+
+        /// <summary>Makes an account and moves the farms of this device into it.</summary>
+        public Task SignUp(string login, string password) => StartSession(AccountEvents.SignUp, login, password);
+
+        /// <summary>Farms of this device move into the account too, unless it already has its own farm.</summary>
+        public Task SignIn(string login, string password) => StartSession(AccountEvents.SignIn, login, password);
+
+        /// <summary>Signs out all other devices.</summary>
+        public Task ChangePassword(string old, string password) => Call<object>(AccountEvents.Password, new { old, password });
+
+        public Task SignOut() => Call<object>(AccountEvents.SignOut, new { });
+
+        public Task AskFriend(string login) => Call<object>(FriendEvents.Ask, new { login });
+        public Task AnswerFriend(string login, bool accept) => Call<object>(FriendEvents.Answer, new { login, accept });
+        public Task RemoveFriend(string login) => Call<object>(FriendEvents.Remove, new { login });
+        /// <summary>Invites a friend to the open village.</summary>
+        public Task InviteFriend(string login) => Call<object>(FriendEvents.Invite, new { login });
+        public Task DeclineInvite(string code) => Call<object>(FriendEvents.AnswerInvite, new { code, accept = false });
+        /// <summary>Starts a farm in the village of an invite.</summary>
+        public Task AcceptInvite(string code, string playerName) => SettleWithFriends(FriendEvents.AnswerInvite, new { code, accept = true, name = playerName });
+
+        private async Task StartSession(string eventName, string login, string password)
         {
-            await Call<AccountInfo>(VillageEvents.Open, new { key = PlayerPrefs.GetString(FarmKeyPref) });
-            try
-            {
-                Remember(await Call<AccountInfo>(AccountEvents.Protect, new { login, password }));
-            }
-            finally
-            {
-                CloseVillage();
-            }
+            var session = await Call<Session>(eventName, new { login, password, keys = DeviceKeys() });
+            PlayerPrefs.SetString(TokenPref, session.Token);
+            DropKeys(session.Claimed);
+            PlayerPrefs.Save();
+            PlayerChanged?.Invoke(Player);
         }
 
-        /// <summary>Opens the farm of a login, and keeps a key to it on this device.</summary>
-        public async Task SignIn(string login, string password)
-        {
-            if (HasFarm) throw new ActionException("This device already has a farm. Sign out of it first.");
-            wantsVillage = true;
-            try
+        private void ListenToAccount(SocketIOUnity current) =>
+            current.OnUnityThread(AccountEvents.State, response =>
             {
-                var farm = await Call<SignedInFarm>(AccountEvents.SignIn, new { login, password });
-                KeepKey(FarmKeyPref, farm.Key);
-                Remember(new AccountInfo { Login = farm.Login });
-            }
-            catch (ActionException)
-            {
-                CloseVillage();
-                throw;
-            }
-        }
+                if (socket != current) return;
+                Player = response.GetValue<PlayerSnapshot>();
+                if (Player == null) ForgetSession();
+                PlayerChanged?.Invoke(Player);
+            });
 
-        /// <summary>Forgets the farm on this device. Its login still opens it.</summary>
-        public async Task SignOut()
+        private void ForgetSession()
         {
-            await Call<AccountInfo>(VillageEvents.Open, new { key = PlayerPrefs.GetString(FarmKeyPref) });
-            await Call<object>(AccountEvents.SignOut, new { });
-            PlayerPrefs.DeleteKey(FarmKeyPref);
-            Remember(new AccountInfo());
+            PlayerPrefs.DeleteKey(TokenPref);
+            PlayerPrefs.Save();
             CloseVillage();
         }
 
-        private void Remember(AccountInfo account)
+        /// <summary>After every connect: signs in again, and goes back to the farm that was open.</summary>
+        private async Task Return()
         {
-            PlayerPrefs.SetString(PrefLogin + serverUrl, account?.Login ?? "");
-            PlayerPrefs.Save();
+            if (!await Identify()) return;
+            identified = true;
+            PlayerChanged?.Invoke(Player);
+            await ReopenVillage();
+        }
+
+        /// <returns>False when the connection was lost again.</returns>
+        private async Task<bool> Identify()
+        {
+            while (PlayerPrefs.HasKey(TokenPref))
+            {
+                try
+                {
+                    await Call<object>(AccountEvents.Resume, new { token = PlayerPrefs.GetString(TokenPref) });
+                    return true;
+                }
+                catch (ActionException e) when (e.Code == "not_allowed")
+                {
+                    Player = null;
+                    ForgetSession();
+                }
+                catch (ActionException e)
+                {
+                    Debug.LogWarning($"[PartyClient] Could not sign in again: {e.Message}");
+                    if (e.Code != "timeout") return false;
+                }
+            }
+            return IsConnected;
         }
     }
 }
