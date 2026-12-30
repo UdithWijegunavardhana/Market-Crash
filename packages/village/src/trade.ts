@@ -5,8 +5,9 @@ import { cratePrices, withSupply } from './market';
 import { newOrder, NEXT_ORDER_MINUTES, type Order } from './orders';
 import { farmIn, farmLevel, MINUTE_MS, ordersOf, type Store, storeOf, takeCrates, updateFarm, type Village, type VillageFarm, without, xpOf } from './rules';
 
-/** Sells crates from the store at today's price, which falls with every crate. */
+/** Sells crates from the store at today's price, which falls with every crate. Friends wait for the market day instead. */
 export function sell(village: Village, farmId: string, crop: unknown, crates: unknown, now: number, speed = 1): Village {
+  if (village.friends) throw new RoomError('bad_move', 'Here crops are sold when the market opens. Load your cart.');
   const farm = farmIn(village, farmId);
   const taken = takeCrates(farm, crop, crates);
   const earned = cratePrices(village, estateOf(farm), taken.crop, taken.crates, now, speed).reduce((sum, price) => sum + price, 0);

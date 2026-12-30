@@ -24,7 +24,7 @@ export class VillageGateway implements OnGatewayDisconnect {
 
   @SubscribeMessage(VillageEvents.Found)
   found(@ConnectedSocket() s: Socket, @MessageBody() b: Body): Ack<FarmKey> {
-    return answer(() => this.villages.found(s, b?.name));
+    return answer(() => this.villages.found(s, b?.name, b?.friends));
   }
 
   @SubscribeMessage(VillageEvents.Join)

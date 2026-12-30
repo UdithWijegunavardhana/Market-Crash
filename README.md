@@ -2,8 +2,8 @@
 
 Multiplayer party games played on phones. The first game is **Market Crash**, a farming game with two ways to play:
 
-- **My farm**: a saved farm in a village shared with friends. Crops grow in real time, even while the app and server are off.
-- **Quick match**: everyone plants in secret and crowded crops crash in price.
+- **My farm**: your own saved farm. Crops grow in real time, even while the app and server are off.
+- **Play with friends**: a village of up to 8 farms with the same real-time rules. Everyone grows in secret and loads a cart, and the price is made when the market opens, by what everyone brought.
 
 The project has two halves:
 
@@ -77,22 +77,22 @@ See [unity/README.md](unity/README.md): Unity 6000.7.1f1 with URP, SocketIOUnity
 
 ## How saved farms work
 
-A new farm starts with 100 coins and 3 plots. You plant seeds, bring the harvest into your store as crates, and sell the crates at the market or to customers. Ripe crops wait for you and never rot. More land costs more each time, up to 12 plots. Up to 8 farms share a village, and friends join with its 5-letter code. What others grow stays secret: their plots are under covers.
+A new farm starts with 100 coins and 3 plots. You plant seeds, bring the harvest into your store as crates, and sell the crates at the market or to customers. Ripe crops wait for you and never rot. More land costs more each time, up to 12 plots. **Play with friends** makes a separate village for up to 8 farms, and friends join with its 5-letter code. Crops there are only sold when the market opens, and to customers. What others grow stays secret: their plots are under covers.
 
 | Crop | Level | Seed | Usual price per crate | First harvest | Harvests per planting |
 | --- | --- | --- | --- | --- | --- |
 | Beans | 1 | 8 | 5 | 5 min | 1 |
 | Carrot | 1 | 10 | 6 | 15 min | 1 |
 | Potato | 1 | 12 | 8 | 30 min | 1 |
-| Rice | 2 | 15 | 9 | 1 h | 1 |
-| Cabbage | 3 | 18 | 12 | 1.5 h | 1 |
-| Tomato | 4 | 40 | 10 | 2 h | 3, every hour |
-| Corn | 5 | 22 | 17 | 3 h | 1 |
-| Strawberry | 6 | 44 | 11 | 2.5 h | 4, every hour |
-| Chili | 7 | 48 | 15 | 4 h | 3, every 2 h |
-| Eggplant | 8 | 54 | 18 | 5 h | 3, every 2.5 h |
-| Watermelon | 9 | 34 | 31 | 6 h | 1 |
-| Pumpkin | 10 | 36 | 40 | 8 h | 1 |
+| Rice | 2 | 15 | 9 | 40 min | 1 |
+| Cabbage | 3 | 18 | 12 | 45 min | 1 |
+| Tomato | 4 | 40 | 10 | 1 h | 3, every 30 min |
+| Corn | 5 | 22 | 17 | 1 h 10 min | 1 |
+| Strawberry | 6 | 44 | 11 | 1 h 5 min | 4, every 30 min |
+| Chili | 7 | 48 | 15 | 1 h 20 min | 3, every 40 min |
+| Eggplant | 8 | 54 | 18 | 1.5 h | 3, every 45 min |
+| Watermelon | 9 | 34 | 31 | 1 h 40 min | 1 |
+| Pumpkin | 10 | 36 | 40 | 2 h | 1 |
 
 - **Levels.** Harvests and orders give experience, and higher levels open new crops.
 - **Soil.** A plot gives 4 crates. The same crop twice in a row gives 3. Any other crop after beans gives 5.
@@ -114,7 +114,7 @@ Then the secret is out: the report shows who brought what and what they earned. 
 
 ### Weather
 
-Everyone in a village has the same weather, which can change every hour: sun, clouds, rain, storms and heat. It speeds growth up or slows it down, differently for each crop, so the 12-hour forecast helps you choose. Weather never destroys crops.
+Everyone in a village has the same weather, which can change every hour: sun, clouds, rain, storms and heat. It speeds growth up or slows it down, differently for each crop, so the forecast for the next 12 hours, in four parts of the day, helps you choose. Weather never destroys crops.
 
 | Growing speed | Sunny | Cloudy | Rain | Storm | Heat |
 | --- | --- | --- | --- | --- | --- |
@@ -153,6 +153,8 @@ Passwords are hashed on the server but travel as they are over plain `http`. Put
 The light on your farm follows your own clock: morning, noon, evening and night, with lanterns and fireflies after dark. Plants sway in the wind, more in a storm. This is only for looks and doesn't change growth.
 
 ## How a quick match plays
+
+This is the older game in rounds. The server still offers it, but the app's home screen no longer does.
 
 Each season has three phases:
 

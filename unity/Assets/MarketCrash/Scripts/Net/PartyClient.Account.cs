@@ -33,7 +33,7 @@ namespace MarketCrash.Net
             try
             {
                 var farm = await Call<SignedInFarm>(AccountEvents.SignIn, new { login, password });
-                KeepFarmKey(farm.Key);
+                KeepKey(FarmKeyPref, farm.Key);
                 Remember(new AccountInfo { Login = farm.Login });
             }
             catch (ActionException)

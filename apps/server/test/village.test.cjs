@@ -42,6 +42,26 @@ function connect(url) {
   return player;
 }
 
+test('a friends village refuses to sell before the market, also after a restart', async () => {
+  const folder = mkdtempSync(join(tmpdir(), 'village-'));
+  process.env.VILLAGE_DB = join(folder, 'village.db');
+  process.env.VILLAGE_SPEED = '8000';
+  let server = await startServer();
+  try {
+    const { key } = await connect(server.url).send('village:found', { name: 'Alice', friends: true });
+    await server.app.close();
+    server = await startServer();
+    const alice = connect(server.url);
+    await alice.send('village:open', { key });
+    await alice.until(() => alice.state.marketOnly);
+    await assert.rejects(alice.send('village:sell', { crop: 'beans', crates: 1 }), /market opens/);
+  } finally {
+    sockets.forEach((socket) => socket.close());
+    await server.app.close();
+    rmSync(folder, { recursive: true, force: true });
+  }
+});
+
 test('a market day sells the secret carts of everyone together', async () => {
   const folder = mkdtempSync(join(tmpdir(), 'village-'));
   process.env.VILLAGE_DB = join(folder, 'village.db');

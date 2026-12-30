@@ -33,10 +33,23 @@
                     <ui:VisualElement name="market-wanted" class="icon" picking-mode="Ignore" />
                     <ui:Label name="market-cart" class="weather-text" picking-mode="Ignore" />
                 </ui:VisualElement>
-                <ui:VisualElement name="weather-chip" class="pill weather-chip hidden">
-                    <ui:VisualElement name="weather-icon" class="icon" />
-                    <ui:Label name="weather-label" class="weather-text" />
-                    <ui:VisualElement name="forecast" class="weather-ahead hidden" />
+                <ui:VisualElement class="row" picking-mode="Ignore">
+                    <ui:VisualElement name="weather-chip" class="pill hidden">
+                        <ui:VisualElement name="weather-icon" class="icon" picking-mode="Ignore" />
+                        <ui:Label name="weather-label" class="weather-text" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="store-chip" class="pill hidden">
+                        <ui:VisualElement class="icon icon--barn" picking-mode="Ignore" />
+                        <ui:Label name="store-label" class="weather-text" picking-mode="Ignore" />
+                        <ui:VisualElement class="level-track" picking-mode="Ignore">
+                            <ui:VisualElement name="store-bar" class="level-bar" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:VisualElement name="forecast" class="chip-panel chip-cards hidden" />
+                <ui:VisualElement name="store-panel" class="chip-panel hidden">
+                    <ui:VisualElement name="store-crates" class="chip-cards" />
+                    <ui:Label name="store-summary" class="weather-text chip-summary" />
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement name="visit-row" class="pill visit-row hidden">
